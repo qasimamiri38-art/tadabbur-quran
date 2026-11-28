@@ -16,7 +16,7 @@
   const SETTINGS_KEY = "tadabburAdhanSettings";
   const LOCATION_KEY = "tadabburSmartAdhanLocations";
   const FIRED_KEY = "tadabburShortAdhanLastFired";
-  const SHORT_SECONDS = 6.5;
+  const SHORT_SECONDS = 4.2;
 
   const audioFiles = {
     mishary: "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Mishary_Al_Afasy_-_HQ_(مشاري_العفاسي).mp3",
@@ -145,13 +145,26 @@
       test.className = "adhan-test-button";
       test.textContent = "▶ آزمایش نوع اعلان";
       test.style.cssText = "grid-column:1/-1;width:100%;margin-top:6px;";
-      test.addEventListener("click", () => {
+      test.addEventListener("click", async () => {
         const settings = read(SETTINGS_KEY);
         settings[prayer] = settings[prayer] || {};
         settings[prayer].type = type.value;
         settings[prayer].sound = sound ? sound.value : "mishary";
         settings[prayer].enabled = true;
-        playAlert(prayer, settings, true);
+
+        // A test button is itself a user gesture. Unlock audio here so the
+        // user does not need to discover and press a separate setup button.
+        if (type.value === "full" || type.value === "beep") {
+          try {
+            audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+            await audioContext.resume();
+            unlocked = true;
+          } catch (error) {
+            status("برای پخش صدا، دکمهٔ فعال‌سازی پخش اذان را یک‌بار لمس کن.");
+            return;
+          }
+        }
+        await playAlert(prayer, settings, true);
       });
       row.appendChild(test);
     });
