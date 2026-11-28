@@ -491,26 +491,43 @@ if (sdkScript) {
   });
 }
 
-window.OneSignalDeferred.push(async (OneSignal) => {
-  try {
-    await OneSignal.init({
-      appId: "f47577a6-ffad-430c-840e-05618c1b6312",
-      serviceWorkerPath: workerPath,
-      serviceWorkerParam: {
-        scope: appBase.pathname
-      }
-    });
+// iOS/iPadOS Web Push is available only when the site is launched
+// as a Home Screen web app, not from an ordinary Safari tab.
+const isIOSDevice =
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isHomeScreenWebApp =
+  window.matchMedia("(display-mode: standalone)").matches ||
+  window.navigator.standalone === true;
 
-    oneSignalInstance = OneSignal;
-    oneSignalInitError = null;
+if (isIOSDevice && !isHomeScreenWebApp) {
+  oneSignalInitError = new Error(
+    "برای فعال‌سازی اعلان در آیفون و آیپد، سایت را از Safari با گزینه Add to Home Screen و Open as Web App به صفحهٔ اصلی اضافه کنید و سپس از آیکون جدید باز کنید."
+  );
+} else {
+  window.OneSignalDeferred.push(async (OneSignal) => {
+    try {
+      await OneSignal.init({
+        appId: "f47577a6-ffad-430c-840e-05618c1b6312",
+        serviceWorkerPath: workerPath,
+        serviceWorkerParam: {
+          scope: appBase.pathname
+        }
+      });
 
-  } catch (error) {
-    oneSignalInitError = error;
-    console.error("OneSignal initialization:", error);
-  }
+      oneSignalInstance = OneSignal;
+      oneSignalInitError = null;
 
-  updateOneSignalButton();
-});
+    } catch (error) {
+      oneSignalInitError = error;
+      console.error("OneSignal initialization:", error);
+    }
+
+    updateOneSignalButton();
+  });
+}
+
+updateOneSignalButton();
 
 document.addEventListener("DOMContentLoaded", () => {
   const button = document.getElementById("enableAdhanNotifications");
@@ -628,7 +645,7 @@ document.addEventListener("DOMContentLoaded", () => {
 setTimeout(() => {
   if (!oneSignalInstance && !oneSignalInitError) {
     oneSignalInitError = new Error(
-      "پاسخی از سامانه OneSignal دریافت نشد."
+      "راه‌اندازی OneSignal در ۱۵ ثانیه کامل نشد؛ اتصال شبکه، محدودیت‌های مرورگر و وضعیت Service Worker را بررسی کنید."
     );
     updateOneSignalButton();
   }
