@@ -460,12 +460,20 @@ const workerPath = new URL("sw.js", appBase).pathname;
 
 let oneSignalInstance = null;
 let oneSignalInitError = null;
+let oneSignalNeedsHomeScreenInstall = false;
 
 function updateOneSignalButton() {
   const button = document.getElementById("enableAdhanNotifications");
   const status = document.getElementById("onesignalStatus");
 
   if (!button || !status) return;
+
+  if (oneSignalNeedsHomeScreenInstall) {
+    button.disabled = true;
+    status.textContent =
+      "برای فعال‌سازی اعلان در آیفون و آیپد، در Safari دکمهٔ Share را بزنید، Add to Home Screen را انتخاب کنید، گزینهٔ Open as Web App را روشن کرده و Add را بزنید؛ سپس برنامه را از آیکون صفحهٔ اصلی باز کنید.";
+    return;
+  }
 
   if (oneSignalInstance) {
     button.disabled = false;
@@ -501,9 +509,9 @@ const isHomeScreenWebApp =
   window.navigator.standalone === true;
 
 if (isIOSDevice && !isHomeScreenWebApp) {
-  oneSignalInitError = new Error(
-    "برای فعال‌سازی اعلان در آیفون و آیپد، سایت را از Safari با گزینه Add to Home Screen و Open as Web App به صفحهٔ اصلی اضافه کنید و سپس از آیکون جدید باز کنید."
-  );
+  // iOS/iPadOS Safari tabs cannot request Web Push permission.
+  // Show installation guidance and do not start OneSignal in this context.
+  oneSignalNeedsHomeScreenInstall = true;
 } else {
   window.OneSignalDeferred.push(async (OneSignal) => {
     try {
