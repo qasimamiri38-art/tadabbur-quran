@@ -16,6 +16,7 @@
   const SETTINGS_KEY = "tadabburAdhanSettings";
   const LOCATION_KEY = "tadabburSmartAdhanLocations";
   const FIRED_KEY = "tadabburShortAdhanLastFired";
+  // Short Adhan: play only the opening two Takbirs, then stop.
   const SHORT_SECONDS = 4.2;
 
   const audioFiles = {
@@ -221,13 +222,13 @@
 
     return audio.play().then(() => {
       status(shortMode
-        ? "اعلان کوتاه اذان " + prayer + " در حال پخش است."
+        ? "دو تکبیر اول اذان " + prayer + " در حال پخش است."
         : "اذان کامل " + prayer + " در حال پخش است.");
       if (shortMode) {
         stopTimer = setTimeout(() => {
           audio.pause();
           audio.currentTime = 0;
-          status("پخش اعلان کوتاه پایان یافت.");
+          status("دو تکبیر پخش شد؛ ادامهٔ اذان پخش نمی‌شود.");
         }, SHORT_SECONDS * 1000);
       }
       return true;
@@ -258,7 +259,7 @@
     }
 
     if (type === "beep") {
-      // Short preview from the selected Adhan recording.
+      // Play only the opening two Takbirs from the selected Adhan recording.
       return await playAdhan(prayer, item, true);
     }
 
