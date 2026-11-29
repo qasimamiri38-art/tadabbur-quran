@@ -277,133 +277,165 @@
     const premiumStyle = document.createElement("style");
     premiumStyle.id = "tadabbur-reciter-premium-cards";
     premiumStyle.textContent = `
+      /* Ornate mosque-inspired reciter cards matching the approved reference. */
       #reciters .reciter-grid {
+        display:grid!important;
         grid-template-columns:repeat(2,minmax(0,1fr))!important;
-        gap:22px!important;
+        gap:18px!important;
         align-items:stretch;
       }
       #reciters .reciter-card {
-        position:relative;
-        min-height:0;
-        border:2px solid #cda84e!important;
-        border-radius:26px!important;
-        background:linear-gradient(155deg,#123c2c 0%,#071c14 78%)!important;
-        box-shadow:0 12px 30px #0008, inset 0 0 0 1px #f1d58a44!important;
-        transition:transform .2s ease, box-shadow .2s ease;
-      }
-      #reciters .reciter-card:active { transform:scale(.985); }
-      #reciters .reciter-photo {
-        height:300px!important;
+        position:relative!important;
+        display:block!important;
+        aspect-ratio:1.46/1;
+        min-height:300px;
+        padding:0!important;
+        overflow:hidden!important;
+        border:3px solid #d8ad3d!important;
+        border-radius:34px!important;
         background:
-          radial-gradient(ellipse at 50% 40%,#41634a 0%,#163b2b 48%,#071b14 100%)!important;
+          radial-gradient(ellipse at 50% 24%,rgba(27,92,72,.55),transparent 48%),
+          linear-gradient(145deg,#062b25,#031b18 72%,#02120f)!important;
+        box-shadow:0 10px 28px #0009,inset 0 0 0 2px #f6d77a55!important;
         isolation:isolate;
+        text-align:center!important;
       }
-      /* Keep the portraits unobstructed: no decorative overlays or empty badges. */
-      #reciters .reciter-photo::before,
-      #reciters .reciter-photo::after {
-        content:none!important;
-        display:none!important;
+      #reciters .reciter-card::before {
+        content:"";
+        position:absolute;
+        z-index:2;
+        inset:7px;
+        border:1px solid rgba(239,198,91,.85);
+        border-radius:27px;
+        pointer-events:none;
+        background:
+          radial-gradient(ellipse at 0% 0%,rgba(218,178,73,.18),transparent 34%),
+          radial-gradient(ellipse at 100% 0%,rgba(218,178,73,.18),transparent 34%);
+        box-shadow:inset 0 0 24px #d9b65c18;
+      }
+      #reciters .reciter-card::after {
+        content:"✥";
+        position:absolute;
+        z-index:4;
+        top:12px;
+        left:12px;
+        width:39px;
+        height:39px;
+        display:grid;
+        place-items:center;
+        border:2px solid #e6c45e;
+        border-radius:50%;
+        color:#f4d77e;
+        background:#06241e;
+        font-size:22px;
+        pointer-events:none;
+      }
+      #reciters .reciter-photo {
+        position:absolute!important;
+        inset:0!important;
+        width:100%!important;
+        height:100%!important;
+        overflow:hidden!important;
+        background:
+          radial-gradient(ellipse at 50% 65%,#a77b35 0 2%,transparent 3%),
+          linear-gradient(180deg,#0d4439,#061f1b 70%,#02130f)!important;
+        z-index:0;
+      }
+      #reciters .reciter-photo::before {
+        content:"";
+        position:absolute;
+        z-index:1;
+        inset:0;
+        pointer-events:none;
+        background:
+          linear-gradient(180deg,rgba(2,22,19,.04) 0%,rgba(2,22,19,.02) 38%,rgba(2,22,19,.65) 67%,#021712 100%),
+          radial-gradient(ellipse at 50% 18%,transparent 28%,rgba(1,17,14,.34) 100%);
       }
       #reciters .reciter-photo img {
-        object-fit:cover!important;
-        object-position:center 22%!important;
-        filter:saturate(.92) contrast(1.04);
-      }
-      /* All four reciter portraits use the same frame, crop, and card proportions. */
-      #reciters .reciter-card[data-edition="ar.abdulbasit"] .reciter-photo,
-      #reciters .reciter-card[data-edition="ar.alafasy"] .reciter-photo {
-        height:300px!important;
-        background:#081b13!important;
-      }
-      #reciters .reciter-card[data-edition="ar.abdulbasit"] .reciter-photo img,
-      #reciters .reciter-card[data-edition="ar.alafasy"] .reciter-photo img {
+        display:block!important;
         width:100%!important;
         height:100%!important;
         object-fit:cover!important;
         object-position:center 22%!important;
-        background:#081b13!important;
+        filter:saturate(1.03) contrast(1.04);
       }
       #reciters .reciter-fallback[hidden] { display:none!important; }
       #reciters .reciter-fallback:not([hidden]) {
-        position:absolute; inset:0; z-index:3;
-        display:grid; place-items:center;
-        color:#e5c575; font-size:58px;
+        position:absolute;inset:0;z-index:1;
+        display:grid;place-items:center;
+        color:#f0d078;font-size:58px;
       }
       #reciters .reciter-index {
-        z-index:4;
-        top:15px!important; right:15px!important;
-        width:42px; height:42px; padding:0!important;
-        display:grid; place-items:center;
-        border:2px solid #e5c575!important;
+        position:absolute!important;
+        z-index:5!important;
+        top:13px!important;
+        right:13px!important;
+        width:43px!important;
+        height:43px!important;
+        display:grid!important;
+        place-items:center!important;
+        border:2px solid #f1d477!important;
         border-radius:50%!important;
-        background:#06180feF!important;
-        color:#f2d58a!important;
-        font-size:18px!important;
-        box-shadow:0 3px 12px #0008;
+        background:#031a16ed!important;
+        color:#fff0ae!important;
+        font-size:20px!important;
+        box-shadow:0 2px 10px #0008;
       }
       #reciters .reciter-card-body {
-        position:relative;
-        z-index:3;
+        position:absolute!important;
+        z-index:3!important;
+        inset:auto 0 0!important;
         display:flex!important;
-        flex:1;
-        flex-direction:column;
-        align-items:stretch;
-        gap:8px!important;
-        padding:20px 22px 22px!important;
+        flex-direction:column!important;
+        align-items:center!important;
+        gap:5px!important;
+        width:100%!important;
+        box-sizing:border-box!important;
+        padding:62px 16px 17px!important;
+        background:linear-gradient(180deg,transparent 0%,rgba(1,24,19,.82) 28%,#021a15 100%)!important;
         text-align:center!important;
-        background:linear-gradient(180deg,#0a2419 0%,#07170f 100%);
+        direction:rtl!important;
       }
       #reciters .reciter-card h3 {
-        color:#f0ce78!important;
-        font-size:clamp(17px,2vw,22px)!important;
-        line-height:1.8!important;
-        text-align:center!important;
+        color:#fff!important;
+        font-size:clamp(17px,2.1vw,27px)!important;
+        font-weight:900!important;
+        line-height:1.6!important;
+        text-shadow:0 2px 5px #000,0 0 12px #000!important;
         margin:0!important;
       }
       #reciters .reciter-card p {
-        color:#e2d9c6!important;
-        font-size:14px!important;
-        text-align:center!important;
-        margin:0 0 6px!important;
+        color:#f0d17a!important;
+        font-size:clamp(13px,1.4vw,18px)!important;
+        font-weight:700!important;
+        line-height:1.6!important;
+        text-shadow:0 2px 4px #000!important;
+        margin:0 0 5px!important;
       }
       #reciters .reciter-tap {
         display:flex!important;
-        align-items:center;
-        justify-content:center;
-        gap:12px;
-        width:100%;
-        box-sizing:border-box;
-        min-height:56px;
-        margin-top:auto!important;
-        padding:12px 16px!important;
-        border:2px solid #d9b65f!important;
+        align-items:center!important;
+        justify-content:center!important;
+        width:min(76%,520px)!important;
+        min-height:48px!important;
+        box-sizing:border-box!important;
+        margin:4px auto 0!important;
+        padding:9px 16px!important;
+        border:2px solid #dcb84f!important;
         border-radius:999px!important;
-        background:linear-gradient(100deg,#087447,#075333 70%,#063c29)!important;
+        background:linear-gradient(180deg,#087b50,#03452f)!important;
         color:#fff!important;
-        font-size:16px!important;
-        font-weight:800!important;
-        text-align:center!important;
-        box-shadow:0 5px 15px #0005,inset 0 1px #ffffff22;
+        font-size:clamp(14px,1.6vw,20px)!important;
+        font-weight:900!important;
+        text-shadow:0 1px 2px #0008;
+        box-shadow:0 4px 13px #0008,inset 0 1px #ffffff33!important;
       }
       #reciters .reciter-credit {
-        text-align:center!important;
-        margin-top:3px!important;
-        color:#c9b982!important;
+        display:none!important;
       }
-      #reciters .reciter-credit a { color:#e5c575!important; }
       #reciters .reciter-card.selected {
-        border:3px solid #f1d27b!important;
-        box-shadow:0 0 0 4px #d8b66b33,0 14px 34px #0009!important;
-      }
-      #reciters .reciter-library-head {
-        border:2px solid #cda84e!important;
-        border-radius:24px!important;
-        background:linear-gradient(125deg,#0b2a1d,#173e2c 55%,#0b2016)!important;
-        box-shadow:inset 0 0 0 1px #f1d58a22,0 8px 22px #0005;
-      }
-      #reciters .reciter-library-head h2 {
-        color:#f0ce78!important;
-        letter-spacing:.2px;
+        border-color:#ffe58c!important;
+        box-shadow:0 0 0 3px #f2d47755,0 12px 30px #000b!important;
       }
       #reciters .reciter-status,
       #reciters .reciter-player,
@@ -413,11 +445,15 @@
         background:linear-gradient(145deg,#123526,#081b12)!important;
       }
       @media(max-width:700px) {
-        #reciters .reciter-grid { grid-template-columns:1fr!important; gap:17px!important; }
-        #reciters .reciter-photo { height:290px!important; }
+        #reciters .reciter-grid { grid-template-columns:1fr!important;gap:16px!important; }
+        #reciters .reciter-card { aspect-ratio:1.35/1;min-height:270px; }
+        #reciters .reciter-card-body { padding:54px 12px 13px!important; }
+        #reciters .reciter-card h3 { font-size:19px!important; }
+        #reciters .reciter-card p { font-size:14px!important; }
+        #reciters .reciter-tap { min-height:44px!important;width:82%!important; }
       }
       @media(min-width:701px) and (max-width:1100px) {
-        #reciters .reciter-photo { height:260px!important; }
+        #reciters .reciter-card { aspect-ratio:1.38/1;min-height:270px; }
       }
     `;
     document.head.appendChild(style);
