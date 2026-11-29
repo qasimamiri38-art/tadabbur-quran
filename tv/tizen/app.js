@@ -3,7 +3,9 @@
 var API="https://api.alquran.cloud/v1",TRANSLATION="dari_badkhashani";
 var audioEdition={"ar.alafasy":"ar.alafasy","ar.abdulbasit":"ar.abdulbasitmurattal","ar.husary":"ar.husary"};
 var reciterNames={"ar.alafasy":"استاد مشاری بن راشد العفاسی","ar.abdulbasit":"استاد عبدالباسط عبدالصمد","ar.husary":"استاد محمود خلیل الحصری"};
-var state={screen:"home",surahs:[],selected:1,current:1,reciter:"ar.alafasy",ayahs:[],audioAyahs:[],index:0,playing:false,loading:false};
+var saved={};try{saved=JSON.parse(localStorage.getItem("tadabbur-tv-session")||"{}");}catch(e){}
+var state={screen:"home",surahs:[],selected:1,current:Number(saved.current)||1,reciter:audioEdition[saved.reciter]?saved.reciter:"ar.alafasy",ayahs:[],audioAyahs:[],index:Math.max(0,Number(saved.index)||0),playing:false,loading:false};
+function saveSession(){try{localStorage.setItem("tadabbur-tv-session",JSON.stringify({current:state.current,reciter:state.reciter,index:state.index}));}catch(e){}}
 var $=function(id){return document.getElementById(id);},audio=new Audio();audio.preload="auto";
 function status(t){$("readerStatus").textContent=t;}
 function focusFirst(){var s=document.querySelector(".screen.active"),b=s&&s.querySelector("button:not([disabled])");if(b)b.focus();}
@@ -39,12 +41,13 @@ function stopAudio(){audio.pause();audio.removeAttribute("src");audio.load();sta
 function playCurrent(){
  if(!state.audioAyahs.length||state.loading)return;
  var a=state.audioAyahs[state.index];if(!a||!a.audio){status("فایل صوتی این آیه پیدا نشد.");return;}
+ saveSession();
  audio.src=a.audio;audio.play().then(function(){state.playing=true;$("playPause").textContent="⏸ مکث";status("در حال تلاوت آیهٔ "+(state.index+1)+" از "+state.audioAyahs.length);})
  .catch(function(e){state.playing=false;$("playPause").textContent="▶ ادامه";status("برای شروع پخش، OK را بزنید. "+e.message);});highlight();
 }
-function openSurah(n,autoplay){
+function openSurah(n,autoplay,startIndex){
  if(state.loading)return;
- state.current=n;state.selected=n;state.index=0;stopAudio();state.loading=true;
+ state.current=n;state.selected=n;state.index=Math.max(0,Number(startIndex)||0);stopAudio();state.loading=true;saveSession();
  $("readerTitle").textContent=state.surahs[n-1]?state.surahs[n-1].name:"سورهٔ "+n;
  $("readerSubtitle").textContent="قاری: "+reciterNames[state.reciter];status("در حال دریافت متن قرآن و ترجمهٔ دری…");show("readerScreen");
  Promise.all([
@@ -56,17 +59,17 @@ function openSurah(n,autoplay){
   if(!texts.length||texts.length!==state.audioAyahs.length)throw Error("متن یا صوت کامل دریافت نشد");
   var map={};translations.forEach(function(t){var k=Number(t.aya||t.aya_number||t.verse_number);if(k)map[k]=t.translation||t.text||"";});
   state.ayahs=texts.map(function(a){return {text:a.text,numberInSurah:a.numberInSurah,translation:map[a.numberInSurah]||""};});
-  renderAyahs();state.loading=false;status("آمادهٔ تلاوت · "+reciterNames[state.reciter]);if(autoplay)playCurrent();
+  renderAyahs();state.loading=false;if(state.index>=state.audioAyahs.length)state.index=0;highlight();saveSession();status("آمادهٔ تلاوت مستقل از موبایل · "+reciterNames[state.reciter]);if(autoplay)playCurrent();
  }).catch(function(e){state.loading=false;status("خطا در دریافت محتوا: "+e.message);});
 }
-audio.addEventListener("ended",function(){state.playing=false;state.index++;if(state.index<state.audioAyahs.length){playCurrent();return;}if(state.current<114){status("سوره به پایان رسید؛ سورهٔ بعدی در حال آماده‌شدن است…");openSurah(state.current+1,true);}else{state.index=state.audioAyahs.length-1;$("playPause").textContent="▶ پخش";status("تلاوت قرآن به پایان رسید. خداوند قبول فرماید.");}});
+audio.addEventListener("ended",function(){state.playing=false;state.index++;saveSession();if(state.index<state.audioAyahs.length){playCurrent();return;}if(state.current<114){status("سوره به پایان رسید؛ سورهٔ بعدی روی خود تلویزیون آغاز می‌شود…");state.index=0;openSurah(state.current+1,true,0);}else{state.index=state.audioAyahs.length-1;saveSession();$("playPause").textContent="▶ پخش";status("تلاوت قرآن به پایان رسید. خداوند قبول فرماید.");}});
 audio.addEventListener("error",function(){state.playing=false;$("playPause").textContent="▶ تلاش دوباره";status("در دریافت فایل صوتی مشکل پیش آمد؛ دوباره پخش را بزنید.");});
 $("playPause").addEventListener("click",function(){if(state.playing){audio.pause();state.playing=false;$("playPause").textContent="▶ ادامه";}else if(audio.src){audio.play().then(function(){state.playing=true;$("playPause").textContent="⏸ مکث";}).catch(function(){status("پخش ممکن نشد؛ دوباره تلاش کنید.");});}else playCurrent();});
 $("stopPlayback").addEventListener("click",stopAudio);
 $("prevSurah").addEventListener("click",function(){if(state.current>1)openSurah(state.current-1);});
 $("nextSurah").addEventListener("click",function(){if(state.current<114)openSurah(state.current+1);});
 $("openSurahs").addEventListener("click",function(){show("surahScreen");});
-$("resume").addEventListener("click",function(){openSurah(state.current||1);});
+$("resume").addEventListener("click",function(){openSurah(state.current||1,true,state.index||0);});
 $("openReciters").addEventListener("click",function(){show("reciterScreen");});
 $("openAbout").addEventListener("click",function(){show("aboutScreen");});
 $("homeFromSurahs").addEventListener("click",function(){show("home");});
@@ -74,7 +77,7 @@ $("homeFromReciters").addEventListener("click",function(){show("home");});
 $("backHome").addEventListener("click",function(){show("home");});
 $("backToSurahs").addEventListener("click",function(){stopAudio();show("surahScreen");});
 $("readSelected").addEventListener("click",function(){openSurah(state.selected);});
-document.querySelectorAll("[data-reciter]").forEach(function(b){b.addEventListener("click",function(){state.reciter=b.dataset.reciter;$("reciterStatus").textContent="قاری انتخاب‌شده: "+reciterNames[state.reciter];$("readerSubtitle").textContent="قاری: "+reciterNames[state.reciter];document.querySelectorAll("[data-reciter]").forEach(function(x){x.classList.toggle("selected",x===b);});});});
+document.querySelectorAll("[data-reciter]").forEach(function(b){b.addEventListener("click",function(){state.reciter=b.dataset.reciter;saveSession();$("reciterStatus").textContent="قاری انتخاب‌شده: "+reciterNames[state.reciter];$("readerSubtitle").textContent="قاری: "+reciterNames[state.reciter];document.querySelectorAll("[data-reciter]").forEach(function(x){x.classList.toggle("selected",x===b);});});});
 function keyHandler(e){var k=e.keyCode;if(k===10009||k===27){e.preventDefault();if(state.screen==="readerScreen"){stopAudio();show("surahScreen");}else if(state.screen!=="home")show("home");return;}
  if((k===13||k===23)&&state.screen==="surahScreen"){var a=document.activeElement;if(a&&a.classList.contains("surah-item")){e.preventDefault();openSurah(Number(a.dataset.number));}return;}
  if((k===415||k===179||k===19)&&state.screen==="readerScreen"){e.preventDefault();if(k===19){audio.pause();state.playing=false;$("playPause").textContent="▶ ادامه";}else $("playPause").click();return;}
