@@ -510,8 +510,15 @@ const isHomeScreenWebApp =
 
 if (isIOSDevice && !isHomeScreenWebApp) {
   // iOS/iPadOS Safari tabs cannot request Web Push permission.
-  // Show installation guidance and do not start OneSignal in this context.
+  // Keep ordinary PWA caching available, but do not initialize OneSignal here.
   oneSignalNeedsHomeScreenInstall = true;
+  window.addEventListener("load", () => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register(workerPath, {
+        scope: appBase.pathname
+      }).catch(error => console.warn("PWA Service Worker registration:", error));
+    }
+  });
 } else {
   window.OneSignalDeferred.push(async (OneSignal) => {
     try {
