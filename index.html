@@ -1811,6 +1811,24 @@ async function playAudio(number) {
     }
 
     let audioAyahs = [];
+    // Fetch the following surah's audio before the current surah ends.
+    // This reduces the boundary delay, although iOS may still suspend page JavaScript in background.
+    let nextSurahAudioCache = new Map();
+    async function prefetchSurahAudio(surahNumber) {
+      if (surahNumber > 114 || nextSurahAudioCache.has(surahNumber)) return;
+      const pending = (async () => {
+        const response = await fetch("https://api.alquran.cloud/v1/surah/" + surahNumber + "/" + audioEdition);
+        if (!response.ok) throw new Error("منبع صوتی سورهٔ بعدی پاسخ نداد");
+        const result = await response.json();
+        const ayahs = result?.data?.ayahs;
+        if (!Array.isArray(ayahs) || !ayahs.length || ayahs.some(ayah => !ayah.audio)) {
+          throw new Error("فایل صوتی سورهٔ بعدی کامل نیست");
+        }
+        return ayahs;
+      })();
+      nextSurahAudioCache.set(surahNumber, pending);
+      try { await pending; } catch (_) { nextSurahAudioCache.delete(surahNumber); }
+    }
     // Warm the next ayah in the browser cache while the current ayah is playing.
     const nextAyahPreloader = new Audio();
     nextAyahPreloader.preload = "auto";
@@ -1922,7 +1940,14 @@ async function playAudio(number) {
         }
         index = 0;
         try {
-          await loadAudioAyahsForSurah(nextSurah);
+          const prefetched = nextSurahAudioCache.get(nextSurah);
+          if (prefetched) {
+            audioAyahs = await prefetched;
+            nextSurahAudioCache.delete(nextSurah);
+            preloadedAyahUrl = "";
+          } else {
+            await loadAudioAyahsForSurah(nextSurah);
+          }
         } catch (error) {
           handlePlaybackError(error);
           return;
@@ -1933,6 +1958,11 @@ async function playAudio(number) {
       }
 
       const v = verses[index];
+      // Start loading the next surah's audio while the last two ayahs are playing.
+      if (index >= verses.length - 2) {
+        const currentSurah = Number(v.surah);
+        if (currentSurah < 114) prefetchSurahAudio(currentSurah + 1);
+      }
       setActive(v);
       document.getElementById("ayah-" + v.surah + "-" + v.n)
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
