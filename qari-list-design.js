@@ -273,6 +273,157 @@
       }
     `;
 
+    // Premium emerald-and-gold reciter cards inspired by the approved concept.
+    const premiumStyle = document.createElement("style");
+    premiumStyle.id = "tadabbur-reciter-premium-cards";
+    premiumStyle.textContent = `
+      #reciters .reciter-grid {
+        grid-template-columns:repeat(2,minmax(0,1fr))!important;
+        gap:22px!important;
+        align-items:stretch;
+      }
+      #reciters .reciter-card {
+        position:relative;
+        min-height:0;
+        border:2px solid #cda84e!important;
+        border-radius:26px!important;
+        background:linear-gradient(155deg,#123c2c 0%,#071c14 78%)!important;
+        box-shadow:0 12px 30px #0008, inset 0 0 0 1px #f1d58a44!important;
+        transition:transform .2s ease, box-shadow .2s ease;
+      }
+      #reciters .reciter-card:active { transform:scale(.985); }
+      #reciters .reciter-photo {
+        height:300px!important;
+        background:
+          radial-gradient(ellipse at 50% 40%,#41634a 0%,#163b2b 48%,#071b14 100%)!important;
+        isolation:isolate;
+      }
+      #reciters .reciter-photo::before {
+        content:"";
+        position:absolute;
+        z-index:1;
+        inset:0;
+        pointer-events:none;
+        background:
+          linear-gradient(180deg,transparent 48%,rgba(4,25,17,.25) 68%,#071c14 100%),
+          radial-gradient(ellipse at center,transparent 48%,rgba(5,20,13,.32) 100%);
+      }
+      #reciters .reciter-photo::after {
+        content:"";
+        position:absolute;
+        z-index:2;
+        left:14px; bottom:13px;
+        width:48px; height:48px;
+        border:1px solid #e2c16b;
+        border-radius:50%;
+        background:rgba(4,28,19,.82);
+        box-shadow:0 0 0 4px rgba(216,182,107,.12);
+        pointer-events:none;
+      }
+      #reciters .reciter-photo img {
+        object-fit:cover!important;
+        object-position:center 22%!important;
+        filter:saturate(.92) contrast(1.04);
+      }
+      #reciters .reciter-fallback[hidden] { display:none!important; }
+      #reciters .reciter-fallback:not([hidden]) {
+        position:absolute; inset:0; z-index:3;
+        display:grid; place-items:center;
+        color:#e5c575; font-size:58px;
+      }
+      #reciters .reciter-index {
+        z-index:4;
+        top:15px!important; right:15px!important;
+        width:42px; height:42px; padding:0!important;
+        display:grid; place-items:center;
+        border:2px solid #e5c575!important;
+        border-radius:50%!important;
+        background:#06180feF!important;
+        color:#f2d58a!important;
+        font-size:18px!important;
+        box-shadow:0 3px 12px #0008;
+      }
+      #reciters .reciter-card-body {
+        position:relative;
+        z-index:3;
+        display:flex!important;
+        flex:1;
+        flex-direction:column;
+        align-items:stretch;
+        gap:8px!important;
+        padding:20px 22px 22px!important;
+        text-align:center!important;
+        background:linear-gradient(180deg,#0a2419 0%,#07170f 100%);
+      }
+      #reciters .reciter-card h3 {
+        color:#f0ce78!important;
+        font-size:clamp(17px,2vw,22px)!important;
+        line-height:1.8!important;
+        text-align:center!important;
+        margin:0!important;
+      }
+      #reciters .reciter-card p {
+        color:#e2d9c6!important;
+        font-size:14px!important;
+        text-align:center!important;
+        margin:0 0 6px!important;
+      }
+      #reciters .reciter-tap {
+        display:flex!important;
+        align-items:center;
+        justify-content:center;
+        gap:12px;
+        width:100%;
+        box-sizing:border-box;
+        min-height:56px;
+        margin-top:auto!important;
+        padding:12px 16px!important;
+        border:2px solid #d9b65f!important;
+        border-radius:999px!important;
+        background:linear-gradient(100deg,#087447,#075333 70%,#063c29)!important;
+        color:#fff!important;
+        font-size:16px!important;
+        font-weight:800!important;
+        text-align:center!important;
+        box-shadow:0 5px 15px #0005,inset 0 1px #ffffff22;
+      }
+      #reciters .reciter-credit {
+        text-align:center!important;
+        margin-top:3px!important;
+        color:#c9b982!important;
+      }
+      #reciters .reciter-credit a { color:#e5c575!important; }
+      #reciters .reciter-card.selected {
+        border:3px solid #f1d27b!important;
+        box-shadow:0 0 0 4px #d8b66b33,0 14px 34px #0009!important;
+      }
+      #reciters .reciter-library-head {
+        border:2px solid #cda84e!important;
+        border-radius:24px!important;
+        background:linear-gradient(125deg,#0b2a1d,#173e2c 55%,#0b2016)!important;
+        box-shadow:inset 0 0 0 1px #f1d58a22,0 8px 22px #0005;
+      }
+      #reciters .reciter-library-head h2 {
+        color:#f0ce78!important;
+        letter-spacing:.2px;
+      }
+      #reciters .reciter-status,
+      #reciters .reciter-player,
+      #reciters .reciter-future {
+        border:1px solid #cda84e!important;
+        border-radius:20px!important;
+        background:linear-gradient(145deg,#123526,#081b12)!important;
+      }
+      @media(max-width:700px) {
+        #reciters .reciter-grid { grid-template-columns:1fr!important; gap:17px!important; }
+        #reciters .reciter-photo { height:290px!important; }
+      }
+      @media(min-width:701px) and (max-width:1100px) {
+        #reciters .reciter-photo { height:260px!important; }
+      }
+    `;
+    document.head.appendChild(premiumStyle);
+
     document.head.appendChild(style);
 
     const heading = section.querySelector(".reciter-library-head h2");
