@@ -309,6 +309,18 @@
         object-position:center 22%!important;
         filter:saturate(.92) contrast(1.04);
       }
+      /* Show the complete faces of the first two featured reciters. */
+      #reciters .reciter-card[data-edition="ar.abdulbasit"] .reciter-photo,
+      #reciters .reciter-card[data-edition="ar.alafasy"] .reciter-photo {
+        height:360px!important;
+        background:#081b13!important;
+      }
+      #reciters .reciter-card[data-edition="ar.abdulbasit"] .reciter-photo img,
+      #reciters .reciter-card[data-edition="ar.alafasy"] .reciter-photo img {
+        object-fit:contain!important;
+        object-position:center center!important;
+        background:#081b13!important;
+      }
       #reciters .reciter-fallback[hidden] { display:none!important; }
       #reciters .reciter-fallback:not([hidden]) {
         position:absolute; inset:0; z-index:3;
