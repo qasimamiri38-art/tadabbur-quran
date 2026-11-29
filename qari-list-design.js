@@ -422,9 +422,8 @@
         #reciters .reciter-photo { height:260px!important; }
       }
     `;
-    document.head.appendChild(premiumStyle);
-
     document.head.appendChild(style);
+    document.head.appendChild(premiumStyle);
 
     const heading = section.querySelector(".reciter-library-head h2");
     const intro = section.querySelector(".reciter-library-head p");
