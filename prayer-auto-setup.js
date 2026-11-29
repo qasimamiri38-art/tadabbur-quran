@@ -503,7 +503,7 @@
 
     const pushStatus = byId("onesignalStatus");
     if (pushStatus) {
-      pushStatus.textContent = "برای ثبت دستگاه، ابتدا اوقات نماز را تنظیم کن و سپس اجازهٔ اعلان را بده. ارسال زمان‌بندی‌شدهٔ اذان به سرویس سرور هم نیاز دارد.";
+      pushStatus.textContent = "زمان‌بندی سرور برای بررسی و ارسال اعلان‌های پنج نماز فعال است. برای ثبت اوقات امروز، «تنظیم خودکار پنج وقت نماز» را بزن و سپس اجازهٔ اعلان را فعال کن."
     }
     const pushButton = byId("enableAdhanNotifications");
     if (pushButton) pushButton.textContent = "🔔 اجازهٔ اعلان و ثبت دستگاه";
