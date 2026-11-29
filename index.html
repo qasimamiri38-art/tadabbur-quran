@@ -1811,6 +1811,28 @@ async function playAudio(number) {
     }
 
     let audioAyahs = [];
+    // Warm the next ayah in the browser cache while the current ayah is playing.
+    const nextAyahPreloader = new Audio();
+    nextAyahPreloader.preload = "auto";
+    nextAyahPreloader.playsInline = true;
+    let preloadedAyahUrl = "";
+    function preloadNextAyah() {
+      const nextEntry = audioAyahs[index + 1];
+      const nextUrl = nextEntry && nextEntry.audio;
+      if (!nextUrl || nextUrl === preloadedAyahUrl) return;
+      preloadedAyahUrl = nextUrl;
+      nextAyahPreloader.src = nextUrl;
+      nextAyahPreloader.load();
+    }
+    // Request a media playback session on browsers that support the API.
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+    } catch (_) {}
+    a.preload = "auto";
+    a.playsInline = true;
+    a.setAttribute("playsinline", "");
+    a.setAttribute("webkit-playsinline", "");
+
     const audioEdition = selectedReciter === "ar.abdulbasit"
       ? "ar.abdulbasitmurattal"
       : selectedReciter;
@@ -1829,6 +1851,7 @@ async function playAudio(number) {
         throw new Error("فایل صوتی کامل برای این سوره و قاری پیدا نشد.");
       }
       audioAyahs = ayahs;
+      preloadedAyahUrl = "";
     }
 
     function surahRequiresOpeningBasmala(surahNumber) {
@@ -1866,6 +1889,12 @@ async function playAudio(number) {
         a.onerror = () => handlePlaybackError(new Error("پخش بسم‌الله ناموفق بود"));
         a.src = basmalaAudio;
         a.load();
+        // Prepare the first ayah before Bismillah finishes.
+        if (audioAyahs[0]?.audio) {
+          preloadedAyahUrl = audioAyahs[0].audio;
+          nextAyahPreloader.src = preloadedAyahUrl;
+          nextAyahPreloader.load();
+        }
         await a.play();
       } catch (error) {
         handlePlaybackError(error);
@@ -1923,6 +1952,8 @@ async function playAudio(number) {
       a.onerror = () => handlePlaybackError(new Error("فایل صوتی آیه " + v.n + " بارگذاری نشد"));
       a.src = ayahAudioUrl;
       a.load();
+      // Fetch the following ayah while this one is still playing.
+      preloadNextAyah();
 
       try {
         const mediaSession = navigator.mediaSession;
