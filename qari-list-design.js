@@ -298,27 +298,11 @@
           radial-gradient(ellipse at 50% 40%,#41634a 0%,#163b2b 48%,#071b14 100%)!important;
         isolation:isolate;
       }
-      #reciters .reciter-photo::before {
-        content:"";
-        position:absolute;
-        z-index:1;
-        inset:0;
-        pointer-events:none;
-        background:
-          linear-gradient(180deg,transparent 48%,rgba(4,25,17,.25) 68%,#071c14 100%),
-          radial-gradient(ellipse at center,transparent 48%,rgba(5,20,13,.32) 100%);
-      }
+      /* Keep the portraits unobstructed: no decorative overlays or empty badges. */
+      #reciters .reciter-photo::before,
       #reciters .reciter-photo::after {
-        content:"";
-        position:absolute;
-        z-index:2;
-        left:14px; bottom:13px;
-        width:48px; height:48px;
-        border:1px solid #e2c16b;
-        border-radius:50%;
-        background:rgba(4,28,19,.82);
-        box-shadow:0 0 0 4px rgba(216,182,107,.12);
-        pointer-events:none;
+        content:none!important;
+        display:none!important;
       }
       #reciters .reciter-photo img {
         object-fit:cover!important;
