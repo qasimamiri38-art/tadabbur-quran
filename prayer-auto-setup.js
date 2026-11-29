@@ -376,7 +376,7 @@
       const field = byId("pt-" + name);
       if (!field) return;
       const raw = String(timings[name] || "").trim();
-      const normalized = raw.match(/\\d{1,2}:\\d{2}/);
+      const normalized = raw.match(/\d{1,2}:\d{2}/);
       field.textContent = normalized ? normalized[0].padStart(5, "0") : raw;
     });
     const box = byId("prayerTimes");
