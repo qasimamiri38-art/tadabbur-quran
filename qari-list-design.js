@@ -314,21 +314,8 @@
         box-shadow:inset 0 0 24px #d9b65c18;
       }
       #reciters .reciter-card::after {
-        content:"✥";
-        position:absolute;
-        z-index:4;
-        top:12px;
-        left:12px;
-        width:39px;
-        height:39px;
-        display:grid;
-        place-items:center;
-        border:2px solid #e6c45e;
-        border-radius:50%;
-        color:#f4d77e;
-        background:#06241e;
-        font-size:22px;
-        pointer-events:none;
+        content:none!important;
+        display:none!important;
       }
       #reciters .reciter-photo {
         position:absolute!important;
@@ -348,15 +335,14 @@
         inset:0;
         pointer-events:none;
         background:
-          linear-gradient(180deg,rgba(2,22,19,.04) 0%,rgba(2,22,19,.02) 38%,rgba(2,22,19,.65) 67%,#021712 100%),
-          radial-gradient(ellipse at 50% 18%,transparent 28%,rgba(1,17,14,.34) 100%);
+          linear-gradient(180deg,rgba(2,22,19,0) 0%,rgba(2,22,19,0) 58%,rgba(2,22,19,.20) 72%,rgba(2,22,19,.78) 100%);
       }
       #reciters .reciter-photo img {
         display:block!important;
         width:100%!important;
         height:100%!important;
         object-fit:cover!important;
-        object-position:center 22%!important;
+        object-position:center 16%!important;
         filter:saturate(1.03) contrast(1.04);
       }
       #reciters .reciter-fallback[hidden] { display:none!important; }
