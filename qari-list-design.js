@@ -309,16 +309,18 @@
         object-position:center 22%!important;
         filter:saturate(.92) contrast(1.04);
       }
-      /* Show the complete faces of the first two featured reciters. */
+      /* All four reciter portraits use the same frame, crop, and card proportions. */
       #reciters .reciter-card[data-edition="ar.abdulbasit"] .reciter-photo,
       #reciters .reciter-card[data-edition="ar.alafasy"] .reciter-photo {
-        height:360px!important;
+        height:300px!important;
         background:#081b13!important;
       }
       #reciters .reciter-card[data-edition="ar.abdulbasit"] .reciter-photo img,
       #reciters .reciter-card[data-edition="ar.alafasy"] .reciter-photo img {
-        object-fit:contain!important;
-        object-position:center center!important;
+        width:100%!important;
+        height:100%!important;
+        object-fit:cover!important;
+        object-position:center 22%!important;
         background:#081b13!important;
       }
       #reciters .reciter-fallback[hidden] { display:none!important; }
