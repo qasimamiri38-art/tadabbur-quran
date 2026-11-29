@@ -64,7 +64,7 @@
       '<div id="tadabburIndependentCode" style="grid-column:1/-1;display:none;text-align:center;padding:12px;border:1px dashed #d9b66c;border-radius:12px;line-height:1.9"></div>',
       '<div class="tv-volume"><span>صدای تلویزیون</span><input id="tadabburTvVolume" type="range" min="0" max="1" step="0.05" value="0.8" disabled></div>',
       '<div id="tvConnectStatus" role="status" aria-live="polite">برای Google Cast از Chrome سازگار استفاده کن؛ در آیفون و آیپد گزینهٔ AirPlay را آزمایش کن.</div>',
-      '<div class="tv-compat">برای نمایش متن قرآن روی تلویزیون، گیرندهٔ اختصاصی Google Cast تدبر القرآن لازم است. AirPlay فعلی فقط صدای تلاوت را منتقل می‌کند. تلویزیون Samsung سازگار با Google Cast می‌تواند پس از ثبت گیرنده، صفحهٔ اختصاصی را نمایش دهد.</div>',
+      '<div class="tv-compat">برای تلویزیون Samsung: مرورگر اینترنت تلویزیون را باز کن، نشانی tv-receiver.html را که پس از ساخت کد نشان داده می‌شود وارد کن، کد ۱۶ رقمی را بنویس و روی «اتصال» و سپس «شروع تلاوت روی تلویزیون» بزن. صدا روی خود تلویزیون پخش می‌شود و پس از آغاز می‌توانی آیپد را ببندی. این روش از مرورگر تلویزیون استفاده می‌کند و هنوز اپ بومیِ قابل نصب از فروشگاه Samsung نیست. AirPlay فعلی برای انتقال صداست؛ برای نمایش تصویر و متن از Screen Mirroring استفاده کن.</div>',
       '<audio id="audio" controls preload="none" style="grid-column:1/-1;width:100%;min-width:0"></audio>'
     ].join("");
     anchor.insertAdjacentElement("afterend", panel);
