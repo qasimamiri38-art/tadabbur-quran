@@ -118,6 +118,11 @@
         object-position:center 25%;
       }
 
+      /* The HTML hidden attribute must win over the gallery's display:grid rule. */
+      #reciters .reciter-fallback[hidden] {
+        display:none!important;
+      }
+
       #reciters .reciter-fallback {
         position:absolute;
         inset:0;
