@@ -515,6 +515,27 @@ if (isIOSDevice && !isHomeScreenWebApp) {
 } else {
   window.OneSignalDeferred.push(async (OneSignal) => {
     try {
+      // Register the app's combined PWA + OneSignal worker first. This avoids
+      // racing OneSignal.init() against the separate window-load registration.
+      if (!("serviceWorker" in navigator)) {
+        throw new Error("این مرورگر از Service Worker پشتیبانی نمی‌کند.");
+      }
+
+      const workerRegistration = await navigator.serviceWorker.register(
+        workerPath,
+        { scope: appBase.pathname }
+      );
+
+      if (!workerRegistration.active) {
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((_, reject) => setTimeout(
+            () => reject(new Error("Service Worker در زمان مناسب فعال نشد.")),
+            12000
+          ))
+        ]);
+      }
+
       await OneSignal.init({
         appId: "f47577a6-ffad-430c-840e-05618c1b6312",
         serviceWorkerPath: workerPath,
@@ -653,11 +674,11 @@ document.addEventListener("DOMContentLoaded", () => {
 setTimeout(() => {
   if (!oneSignalInstance && !oneSignalInitError) {
     oneSignalInitError = new Error(
-      "راه‌اندازی OneSignal در ۱۵ ثانیه کامل نشد؛ اتصال شبکه، محدودیت‌های مرورگر و وضعیت Service Worker را بررسی کنید."
+      "اتصال OneSignal بیش از ۴۵ ثانیه زمان برد؛ صفحه را تازه کنید و وضعیت نصب برنامه و اتصال اینترنت را بررسی کنید."
     );
     updateOneSignalButton();
   }
-}, 15000);
+}, 45000);
 
       
 
@@ -2023,7 +2044,8 @@ $("resume").onclick=()=>{const x=read("tadabbur-last",null);if(x){$("surah").val
 let installEvent=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e;$("install").hidden=false});
 $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await installEvent.userChoice;installEvent=null;$("install").hidden=true}};
 (async()=>{try{await initEditions();await initSurahs();await initAllSurahMemorize();await loadSurah()}catch(e){status("اتصال به منبع قرآن برقرار نشد: "+e.message)}})();
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+// Service Worker registration is coordinated with OneSignal initialization above
+// to avoid concurrent registrations of the same worker and scope.
 // بازی تعاملی حفظ قرآن
 (function () {
   let countOne = 0;
