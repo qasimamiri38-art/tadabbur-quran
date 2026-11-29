@@ -277,41 +277,35 @@
     const premiumStyle = document.createElement("style");
     premiumStyle.id = "tadabbur-reciter-premium-cards";
     premiumStyle.textContent = `
-      /* Ornate mosque-inspired reciter cards matching the approved reference. */
+      /* Clean, bright portrait cards: no badges or dark overlays on faces. */
       #reciters .reciter-grid {
         display:grid!important;
         grid-template-columns:repeat(2,minmax(0,1fr))!important;
         gap:18px!important;
-        align-items:stretch;
       }
       #reciters .reciter-card {
         position:relative!important;
         display:block!important;
-        aspect-ratio:1.46/1;
-        min-height:300px;
+        aspect-ratio:1.42/1;
+        min-height:290px;
         padding:0!important;
         overflow:hidden!important;
         border:3px solid #d8ad3d!important;
-        border-radius:34px!important;
-        background:
-          radial-gradient(ellipse at 50% 24%,rgba(27,92,72,.55),transparent 48%),
-          linear-gradient(145deg,#062b25,#031b18 72%,#02120f)!important;
-        box-shadow:0 10px 28px #0009,inset 0 0 0 2px #f6d77a55!important;
+        border-radius:30px!important;
+        background:#031d18!important;
+        box-shadow:0 8px 22px #0008,inset 0 0 0 1px #f6d77a55!important;
         isolation:isolate;
-        text-align:center!important;
       }
       #reciters .reciter-card::before {
-        content:"";
-        position:absolute;
-        z-index:2;
-        inset:7px;
-        border:1px solid rgba(239,198,91,.85);
-        border-radius:27px;
-        pointer-events:none;
-        background:
-          radial-gradient(ellipse at 0% 0%,rgba(218,178,73,.18),transparent 34%),
-          radial-gradient(ellipse at 100% 0%,rgba(218,178,73,.18),transparent 34%);
-        box-shadow:inset 0 0 24px #d9b65c18;
+        content:""!important;
+        position:absolute!important;
+        z-index:4!important;
+        inset:6px!important;
+        border:1px solid #e8c86c!important;
+        border-radius:24px!important;
+        background:none!important;
+        box-shadow:none!important;
+        pointer-events:none!important;
       }
       #reciters .reciter-card::after {
         content:none!important;
@@ -319,106 +313,91 @@
       }
       #reciters .reciter-photo {
         position:absolute!important;
-        inset:0!important;
+        inset:0 0 39% 0!important;
         width:100%!important;
-        height:100%!important;
+        height:61%!important;
         overflow:hidden!important;
-        background:
-          radial-gradient(ellipse at 50% 65%,#a77b35 0 2%,transparent 3%),
-          linear-gradient(180deg,#0d4439,#061f1b 70%,#02130f)!important;
-        z-index:0;
+        background:#17382d!important;
+        z-index:0!important;
       }
-      #reciters .reciter-photo::before {
-        content:"";
-        position:absolute;
-        z-index:1;
-        inset:0;
-        pointer-events:none;
-        background:
-          linear-gradient(180deg,rgba(2,22,19,0) 0%,rgba(2,22,19,0) 58%,rgba(2,22,19,.20) 72%,rgba(2,22,19,.78) 100%);
+      #reciters .reciter-photo::before,
+      #reciters .reciter-photo::after {
+        content:none!important;
+        display:none!important;
+        background:none!important;
       }
       #reciters .reciter-photo img {
         display:block!important;
         width:100%!important;
         height:100%!important;
         object-fit:cover!important;
-        object-position:center 16%!important;
-        filter:saturate(1.03) contrast(1.04);
+        object-position:center 18%!important;
+        filter:none!important;
+        opacity:1!important;
       }
       #reciters .reciter-fallback[hidden] { display:none!important; }
       #reciters .reciter-fallback:not([hidden]) {
         position:absolute;inset:0;z-index:1;
         display:grid;place-items:center;
-        color:#f0d078;font-size:58px;
+        color:#f0d078;font-size:54px;
       }
       #reciters .reciter-index {
         position:absolute!important;
-        z-index:5!important;
-        top:13px!important;
-        right:13px!important;
-        width:43px!important;
-        height:43px!important;
-        display:grid!important;
-        place-items:center!important;
+        z-index:6!important;
+        top:13px!important;right:13px!important;
+        width:42px!important;height:42px!important;
+        display:grid!important;place-items:center!important;
         border:2px solid #f1d477!important;
         border-radius:50%!important;
-        background:#031a16ed!important;
+        background:#031a16!important;
         color:#fff0ae!important;
-        font-size:20px!important;
-        box-shadow:0 2px 10px #0008;
+        font-size:19px!important;
+        box-shadow:0 2px 8px #0007!important;
       }
       #reciters .reciter-card-body {
         position:absolute!important;
         z-index:3!important;
-        inset:auto 0 0!important;
+        inset:auto 0 0 0!important;
         display:flex!important;
         flex-direction:column!important;
         align-items:center!important;
+        justify-content:center!important;
         gap:5px!important;
         width:100%!important;
+        min-height:40%!important;
         box-sizing:border-box!important;
-        padding:62px 16px 17px!important;
-        background:linear-gradient(180deg,transparent 0%,rgba(1,24,19,.82) 28%,#021a15 100%)!important;
+        padding:12px 14px 14px!important;
+        background:linear-gradient(180deg,#06251d 0%,#031a14 100%)!important;
         text-align:center!important;
         direction:rtl!important;
       }
       #reciters .reciter-card h3 {
         color:#fff!important;
-        font-size:clamp(17px,2.1vw,27px)!important;
+        font-size:clamp(16px,2vw,24px)!important;
         font-weight:900!important;
-        line-height:1.6!important;
-        text-shadow:0 2px 5px #000,0 0 12px #000!important;
+        line-height:1.5!important;
+        text-shadow:none!important;
         margin:0!important;
       }
       #reciters .reciter-card p {
         color:#f0d17a!important;
-        font-size:clamp(13px,1.4vw,18px)!important;
+        font-size:clamp(12px,1.4vw,17px)!important;
         font-weight:700!important;
-        line-height:1.6!important;
-        text-shadow:0 2px 4px #000!important;
-        margin:0 0 5px!important;
+        line-height:1.5!important;
+        text-shadow:none!important;
+        margin:0 0 4px!important;
       }
       #reciters .reciter-tap {
-        display:flex!important;
-        align-items:center!important;
-        justify-content:center!important;
-        width:min(76%,520px)!important;
-        min-height:48px!important;
-        box-sizing:border-box!important;
-        margin:4px auto 0!important;
-        padding:9px 16px!important;
-        border:2px solid #dcb84f!important;
-        border-radius:999px!important;
+        display:flex!important;align-items:center!important;justify-content:center!important;
+        width:min(82%,500px)!important;min-height:44px!important;
+        box-sizing:border-box!important;margin:4px auto 0!important;padding:8px 12px!important;
+        border:2px solid #dcb84f!important;border-radius:999px!important;
         background:linear-gradient(180deg,#087b50,#03452f)!important;
-        color:#fff!important;
-        font-size:clamp(14px,1.6vw,20px)!important;
-        font-weight:900!important;
-        text-shadow:0 1px 2px #0008;
-        box-shadow:0 4px 13px #0008,inset 0 1px #ffffff33!important;
+        color:#fff!important;font-size:clamp(13px,1.5vw,18px)!important;
+        font-weight:900!important;text-shadow:none!important;
+        box-shadow:0 3px 10px #0006!important;
       }
-      #reciters .reciter-credit {
-        display:none!important;
-      }
+      #reciters .reciter-credit { display:none!important; }
       #reciters .reciter-card.selected {
         border-color:#ffe58c!important;
         box-shadow:0 0 0 3px #f2d47755,0 12px 30px #000b!important;
@@ -426,20 +405,18 @@
       #reciters .reciter-status,
       #reciters .reciter-player,
       #reciters .reciter-future {
-        border:1px solid #cda84e!important;
-        border-radius:20px!important;
+        border:1px solid #cda84e!important;border-radius:20px!important;
         background:linear-gradient(145deg,#123526,#081b12)!important;
       }
       @media(max-width:700px) {
         #reciters .reciter-grid { grid-template-columns:1fr!important;gap:16px!important; }
-        #reciters .reciter-card { aspect-ratio:1.35/1;min-height:270px; }
-        #reciters .reciter-card-body { padding:54px 12px 13px!important; }
-        #reciters .reciter-card h3 { font-size:19px!important; }
-        #reciters .reciter-card p { font-size:14px!important; }
-        #reciters .reciter-tap { min-height:44px!important;width:82%!important; }
+        #reciters .reciter-card { aspect-ratio:1.35/1;min-height:280px; }
+        #reciters .reciter-card h3 { font-size:18px!important; }
+        #reciters .reciter-card p { font-size:13px!important; }
+        #reciters .reciter-tap { min-height:42px!important;width:84%!important; }
       }
       @media(min-width:701px) and (max-width:1100px) {
-        #reciters .reciter-card { aspect-ratio:1.38/1;min-height:270px; }
+        #reciters .reciter-card { aspect-ratio:1.38/1;min-height:280px; }
       }
     `;
     document.head.appendChild(style);
