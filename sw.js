@@ -1,5 +1,5 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v54";
+const CACHE = "tadabbur-quran-v55";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -15,7 +15,7 @@ const APP_SHELL = [
   "./qari-audio-fix.js",
   "./prayer-auto-setup.js",
   "./qari-list-design.js",
-  "./short-adhan-playback.js?v=20261130-3",
+  "./short-adhan-playback.js?v=20261130-4",
 ];
 
 self.addEventListener("install", event => {
