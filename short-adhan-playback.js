@@ -18,7 +18,7 @@
   const FIRED_KEY = "tadabburShortAdhanLastFired";
   // First-pass short alert cutoff. Reciter pacing varies, so verify this
   // against the selected recordings before treating it as an exact two-Takbir clip.
-  const SHORT_ADHAN_SECONDS = 8;
+  const SHORT_ADHAN_SECONDS = 11;
 
   const audioFiles = {
     mishary: "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Mishary_Al_Afasy_-_HQ_(مشاري_العفاسي).mp3",
