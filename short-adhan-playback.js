@@ -2,7 +2,7 @@
  * Foreground prayer-alert playback for Tadabbur Al-Quran.
  * Supports all alert types while the app is open:
  * full = play the selected Adhan to completion;
- * beep = play the selected Adhan recording briefly (initial 8-second cutoff);
+ * beep = play the selected Adhan recording briefly (initial 14-second cutoff);
  * vibration = vibrate when the browser/device supports it;
  * silent = show a quiet on-screen reminder;
  * none = do nothing.
@@ -18,7 +18,7 @@
   const FIRED_KEY = "tadabburShortAdhanLastFired";
   // First-pass short alert cutoff. Reciter pacing varies, so verify this
   // against the selected recordings before treating it as an exact two-Takbir clip.
-  const SHORT_ADHAN_SECONDS = 11;
+  const SHORT_ADHAN_SECONDS = 14;
 
   const audioFiles = {
     mishary: "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Mishary_Al_Afasy_-_HQ_(مشاري_العفاسي).mp3",
