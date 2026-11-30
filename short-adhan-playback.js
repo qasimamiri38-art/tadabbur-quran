@@ -153,18 +153,62 @@
         settings[prayer].sound = sound ? sound.value : "mishary";
         settings[prayer].enabled = true;
 
-        // A test button is itself a user gesture. Unlock audio here so the
-        // user does not need to discover and press a separate setup button.
+        // Keep audio.play() directly inside the button's user gesture.
+        // Awaiting AudioContext.resume() first can lose iOS Safari's
+        // transient user activation and make the test appear unresponsive.
         if (type.value === "full" || type.value === "beep") {
-          try {
-            audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
-            await audioContext.resume();
-            unlocked = true;
-          } catch (error) {
-            status("برای پخش صدا، دکمهٔ فعال‌سازی پخش اذان را یک‌بار لمس کن.");
+          unlocked = true;
+          await playAlert(prayer, settings, true);
+          return;
+        }
+
+        if (type.value === "silent") {
+          if (!("Notification" in window)) {
+            status("این مرورگر اعلان محلی را پشتیبانی نمی‌کند؛ برای آزمایش بی‌صدا از اعلان سرور استفاده می‌شود.");
             return;
           }
+          try {
+            let permission = Notification.permission;
+            if (permission === "default") permission = await Notification.requestPermission();
+            if (permission !== "granted") {
+              status("اجازهٔ اعلان داده نشده است؛ اعلان بی‌صدا آزمایش نشد.");
+              return;
+            }
+            const registration = await navigator.serviceWorker?.ready;
+            if (registration?.showNotification) {
+              await registration.showNotification("یادآوری نماز " + prayer, {
+                body: "این یک آزمایش اعلان بی‌صدای تدبّر القرآن است.",
+                tag: "tadabbur-test-" + prayer,
+                silent: true,
+                icon: "./icon-512.png"
+              });
+              status("اعلان بی‌صدا برای " + prayer + " فرستاده شد.");
+            } else {
+              new Notification("یادآوری نماز " + prayer, {
+                body: "این یک آزمایش اعلان بی‌صدای تدبّر القرآن است.",
+                silent: true
+              });
+              status("اعلان بی‌صدا برای " + prayer + " نمایش داده شد.");
+            }
+          } catch (error) {
+            status("آزمایش اعلان انجام نشد؛ اجازهٔ اعلان و نصب اپ را بررسی کن.");
+            console.warn("Silent notification test failed:", error);
+          }
+          return;
         }
+
+        if (type.value === "vibration") {
+          if (typeof navigator.vibrate === "function") {
+            const supported = navigator.vibrate([350, 180, 350]);
+            status(supported
+              ? "آزمایش لرزش برای " + prayer + " اجرا شد."
+              : "این دستگاه لرزش وب را نپذیرفت.");
+          } else {
+            status("آیفون و Safari در نسخهٔ وب از لرزش پشتیبانی نمی‌کنند؛ این گزینه به اپ بومی نیاز دارد.");
+          }
+          return;
+        }
+
         await playAlert(prayer, settings, true);
       });
       row.appendChild(test);
