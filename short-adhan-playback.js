@@ -2,7 +2,7 @@
  * Foreground prayer-alert playback for Tadabbur Al-Quran.
  * Supports all alert types while the app is open:
  * full = play the selected Adhan to completion;
- * beep = play the selected short Adhan recording to completion;
+ * beep = play the selected Adhan recording briefly (initial 8-second cutoff);
  * vibration = vibrate when the browser/device supports it;
  * silent = show a quiet on-screen reminder;
  * none = do nothing.
@@ -16,7 +16,9 @@
   const SETTINGS_KEY = "tadabburAdhanSettings";
   const LOCATION_KEY = "tadabburSmartAdhanLocations";
   const FIRED_KEY = "tadabburShortAdhanLastFired";
-  // Short Adhan uses the selected short recording and plays it to its natural end.
+  // First-pass short alert cutoff. Reciter pacing varies, so verify this
+  // against the selected recordings before treating it as an exact two-Takbir clip.
+  const SHORT_ADHAN_SECONDS = 8;
 
   const audioFiles = {
     mishary: "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Mishary_Al_Afasy_-_HQ_(مشاري_العفاسي).mp3",
@@ -257,18 +259,39 @@
     audio.load();
 
     audio.onended = () => {
+      if (stopTimer) {
+        clearTimeout(stopTimer);
+        stopTimer = null;
+      }
       status("اذان " + prayer + " پایان یافت.");
     };
     audio.onerror = () => {
+      if (stopTimer) {
+        clearTimeout(stopTimer);
+        stopTimer = null;
+      }
       status("فایل صوتی اذان بارگذاری نشد؛ منبع صدا یا اتصال اینترنت را بررسی کن.");
     };
 
     return audio.play().then(() => {
-      status(shortMode
-        ? "دو تکبیر اول اذان " + prayer + " در حال پخش است."
-        : "اذان کامل " + prayer + " در حال پخش است.");
+      if (shortMode) {
+        if (stopTimer) clearTimeout(stopTimer);
+        stopTimer = setTimeout(() => {
+          audio.pause();
+          audio.currentTime = 0;
+          stopTimer = null;
+          status("نمونهٔ کوتاه اذان " + prayer + " پایان یافت.");
+        }, SHORT_ADHAN_SECONDS * 1000);
+        status("نمونهٔ کوتاه اذان " + prayer + " در حال پخش است.");
+      } else {
+        status("اذان کامل " + prayer + " در حال پخش است.");
+      }
       return true;
     }).catch((error) => {
+      if (stopTimer) {
+        clearTimeout(stopTimer);
+        stopTimer = null;
+      }
       status("پخش صدا انجام نشد؛ دکمهٔ فعال‌سازی صدا را دوباره لمس کن و اینترنت را بررسی کن.");
       console.warn("Adhan audio playback failed:", error);
       return false;
