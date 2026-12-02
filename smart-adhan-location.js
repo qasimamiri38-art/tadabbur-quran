@@ -168,8 +168,14 @@
     $("smartAdhanSaveWork").addEventListener("click", () => savePlace("work", $("smartAdhanLocationStatus")));
     $("smartAdhanStart").addEventListener("click", () => startMonitoring($("smartAdhanLocationStatus")));
     refreshLabels();
+    // Do not request geolocation automatically when the app opens.
+    // iOS may show the location permission dialog again after an "Allow Once"
+    // choice. Start monitoring only after the user taps the explicit button.
     const saved = read(KEY);
-    if (saved.enabled && saved.home) startMonitoring($("smartAdhanLocationStatus"));
+    if (saved.enabled && saved.home) {
+      $("smartAdhanLocationStatus").textContent =
+        "برای فعال‌کردن تشخیص مکان، دکمهٔ «فعال‌کردن تشخیص مکان» را بزن.";
+    }
   }
 
   function init() {
