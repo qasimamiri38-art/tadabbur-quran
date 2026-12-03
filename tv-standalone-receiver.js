@@ -3,12 +3,13 @@
 const URL="https://qwneuagotrskouuwikak.supabase.co";
 const KEY="sb_publishable_rMhKtE-Gq9ESxG-lC2qotA_FmmPUeo8";
 const $=id=>document.getElementById(id);
-const status=$("tvPairStatus"),join=$("tvPairJoin"),start=$("tvStandalonePlay");
+const status=$("tvPairStatus"),join=$("tvPairJoin"),start=$("tvStandalonePlay"),codeInput=$("tvPairCode");
 const surahLabel=$("tvSurah"),reciterLabel=$("tvReciter"),box=$("tvAyahs"),basmala=$("tvBasmala");
 const audio=new Audio();audio.preload="auto";audio.setAttribute("playsinline","");
 let client=null,channel=null,queue=[],index=0,hasBasmala=false;
 const editions={"ar.alafasy":"ar.alafasy","ar.abdulbasit":"ar.abdulbasitmurattal","ar.husary":"ar.husary"};
 function say(v){if(status)status.textContent=v;}
+if(codeInput)codeInput.addEventListener("input",()=>{const clean=(codeInput.value||"").replace(/[^a-f0-9]/gi,"").toUpperCase();if(codeInput.value!==clean)codeInput.value=clean;say("تعداد نویسه‌های کد: "+clean.length+" از ۱۶");});
 function render(ayahs){
  box.replaceChildren();
  ayahs.forEach((a,i)=>{
@@ -70,7 +71,7 @@ async function handleControl(p){
  highlight();
 }
 if(join)join.addEventListener("click",async()=>{
- const code=($("tvPairCode").value||"").replace(/[^a-f0-9]/gi,"").toUpperCase();
+ const code=(codeInput&&codeInput.value||"").replace(/[^a-f0-9]/gi,"").toUpperCase();
  if(code.length!==16){say("کد اتصال باید ۱۶ رقم هگزادسیمال باشد.");return;}
  join.disabled=true;
  try{
