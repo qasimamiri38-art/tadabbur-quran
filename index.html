@@ -1284,6 +1284,22 @@ setTimeout(() => {
     <p id="qiblaDegrees" class="status"></p>
   </div>
 </section>
+
+<section id="contact" class="panel hidden" aria-labelledby="contactTitle">
+  <h2 id="contactTitle" style="color:var(--gold)">✉️ پیام خصوصی به مدیریت تدبّر القرآن</h2>
+  <p>اگر پرسش شخصی، پیشنهاد یا گزارشی داری، پیام خود را مستقیم برای مدیریت بفرست. اطلاعات تماس و پیام فقط برای مدیریت قابل مشاهده است.</p>
+  <form id="readerMessageForm">
+    <label for="readerFullName">نام و نام خانوادگی</label><input id="readerFullName" name="full_name" autocomplete="name" required maxlength="120" style="display:block;width:100%;margin:6px 0 12px">
+    <label for="readerEmail">ایمیل برای دریافت پاسخ</label><input id="readerEmail" name="email" type="email" autocomplete="email" required maxlength="254" style="display:block;width:100%;margin:6px 0 12px">
+    <label for="readerCity">شهر</label><input id="readerCity" name="city" autocomplete="address-level2" required maxlength="120" style="display:block;width:100%;margin:6px 0 12px">
+    <label for="readerCountry">کشور</label><input id="readerCountry" name="country" autocomplete="country-name" required maxlength="120" style="display:block;width:100%;margin:6px 0 12px">
+    <label for="readerMessageType">نوع پیام</label><select id="readerMessageType" name="message_type" style="display:block;width:100%;margin:6px 0 12px"><option value="question">پرسش شخصی</option><option value="comment">دیدگاه</option><option value="suggestion">پیشنهاد</option><option value="report">گزارش مشکل</option></select>
+    <label for="readerMessage">متن پیام</label><textarea id="readerMessage" name="message" required maxlength="5000" rows="5" style="display:block;width:100%;margin:6px 0 12px"></textarea>
+    <label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0"><input id="readerLocationConsent" type="checkbox" style="flex:0 0 auto;margin-top:7px"> با ثبت موقعیت دقیق فعلی‌ام برای مدیریت موافقم (اختیاری).</label>
+    <label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0"><input id="readerPrivacyConsent" type="checkbox" required style="flex:0 0 auto;margin-top:7px"> موافقم نام، ایمیل، شهر، کشور و پیامم فقط برای پاسخ‌گویی و مدیریت این پیام ذخیره شود.</label>
+    <button class="primary" id="readerMessageSubmit" type="submit">ارسال پیام خصوصی</button><p id="readerMessageStatus" class="status" role="status" aria-live="polite"></p>
+  </form>
+</section>
 </main>
 <footer>به نیت فهم، تدبّر و عمل به آیات قرآن کریم</footer>
 <script>
@@ -2401,13 +2417,14 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     <button type="button" data-page="memorize">استاد حفظ القرآن</button>
     <button type="button" data-page="saved">☆ آیات نشان‌شده</button>
     <button type="button" data-page="about">درباره و منابع</button>
+    <button type="button" data-page="contact">✉️ پیام به مدیریت</button>
   `;
 
   const connectionBar = main.querySelector("#connection")?.closest(".tools");
   if (connectionBar) connectionBar.after(nav);
   else main.prepend(nav);
 
-  const pageIds = ["home", "reader", "duas", "prayer", "reciters", "memorize", "saved", "about"];
+  const pageIds = ["home", "reader", "duas", "prayer", "reciters", "memorize", "saved", "about", "contact"];
 
   // Search, category filters, and copy actions for the Quranic dua library.
   const duaSearch = byId("duaSearch");
@@ -2987,6 +3004,38 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./translation-library.js?v=8"></script>
 <script src="./dua-language.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+  const form = document.getElementById("readerMessageForm");
+  if (!form) return;
+  const status = document.getElementById("readerMessageStatus");
+  const submit = document.getElementById("readerMessageSubmit");
+  const PROJECT_URL = "https://qwneuagotrskouuwikak.supabase.co";
+  const PUBLISHABLE_KEY = "sb_publishable_rMhKtE-Gq9ESxG-lC2qotA_FmmPUeo8";
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!window.supabase || typeof window.supabase.createClient !== "function") { status.textContent = "سامانهٔ پیام فعلاً بارگذاری نشده است؛ لطفاً بعداً دوباره تلاش کن."; return; }
+    submit.disabled = true; status.textContent = "پیام در حال ارسال است…";
+    const data = new FormData(form);
+    const consent = document.getElementById("readerLocationConsent").checked;
+    let coords = null;
+    if (consent) {
+      try { coords = await new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error("Geolocation unavailable"));
+        navigator.geolocation.getCurrentPosition(p => resolve(p.coords), reject, {enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+      }); } catch (_) { status.textContent = "موقعیت دقیق دریافت نشد. اجازه بده موقعیت‌یابی فعال شود یا گزینهٔ موقعیت دقیق را بردار و دوباره بفرست."; submit.disabled = false; return; }
+    }
+    try {
+      const client = window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+      const payload = {full_name:String(data.get("full_name")||"").trim(),email:String(data.get("email")||"").trim(),city:String(data.get("city")||"").trim(),country:String(data.get("country")||"").trim(),message_type:String(data.get("message_type")||"question"),message:String(data.get("message")||"").trim(),location_sharing_consented:Boolean(consent),latitude:coords?coords.latitude:null,longitude:coords?coords.longitude:null,user_agent:navigator.userAgent.slice(0,500)};
+      const {error} = await client.from("reader_messages").insert(payload);
+      if (error) throw error;
+      form.reset(); status.textContent = "پیام با موفقیت ثبت شد. مدیریت می‌تواند از راه ایمیل با تو تماس بگیرد. سپاس از اعتمادت.";
+    } catch (error) { console.error("Reader message submission failed",error); status.textContent = "ارسال پیام انجام نشد. لطفاً اتصال اینترنت را بررسی کن و دوباره تلاش کن."; }
+    finally { submit.disabled = false; }
+  });
+})();
+</script>
 <script src="./presence-counter.js?v=4"></script>
 </body>
  
