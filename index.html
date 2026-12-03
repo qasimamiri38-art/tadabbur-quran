@@ -1774,6 +1774,7 @@ function updatePlaybackButtons() {
     if (!mainButton.dataset.defaultLabel) mainButton.dataset.defaultLabel = mainButton.textContent;
     mainButton.textContent = activePlaybackGlobal !== null ? "⏹ توقف تلاوت" : mainButton.dataset.defaultLabel;
   }
+  updateQuranFloatingControls();
 }
 
 function stopQuranPlayback(message) {
@@ -1800,6 +1801,9 @@ async function playAudio(number) {
       a.style.width = "100%";
       $("status").after(a);
     }
+
+    bindQuranFloatingAudio(a);
+    updateQuranFloatingControls();
 
     const requestedNumber = Number(number);
     if (activePlaybackGlobal === requestedNumber && !a.paused) {
