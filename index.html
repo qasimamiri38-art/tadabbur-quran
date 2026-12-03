@@ -443,6 +443,8 @@ main{padding:10px 12px}
 @media(prefers-reduced-motion:reduce){.live-users-indicator{animation:none}}
 
 /* Floating Quran pause/resume controls: stays reachable while scrolling */
+#quranFloatingControls[hidden],#quranFloatingReopen[hidden]{display:none!important}
+
 #quranFloatingControls{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:99990;display:flex;align-items:center;gap:8px;padding:8px;border:1px solid rgba(216,182,107,.65);border-radius:16px;background:rgba(9,20,14,.96);box-shadow:0 8px 28px rgba(0,0,0,.4);}
 #quranFloatingControls button,#quranFloatingReopen{min-height:44px;padding:9px 14px;border-radius:12px;font-weight:600;}
 #quranFloatingPause{background:#18583d;border-color:#4a9a6c;color:#fff}
