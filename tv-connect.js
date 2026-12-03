@@ -121,7 +121,12 @@
             if(codeBox){
               codeBox.style.display="block";
               const receiverUrl=new URL("./tv-receiver.html",location.href).href;
-              codeBox.innerHTML="کد اتصال تلویزیون<br><strong style='font-size:28px;letter-spacing:3px;direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:ui-monospace,monospace'>"+independentRoomCode+"</strong><br>در مرورگر تلویزیون این صفحه را باز کن:<br><a href='"+receiverUrl+"' target='_blank' style='color:#f0d58e;text-decoration:underline;direction:ltr;display:block;overflow-wrap:anywhere'>"+receiverUrl+"</a><br>کد ۱۶ رقمی را کامل وارد کن و روی «اتصال» بزن؛ سپس «شروع تلاوت» را انتخاب کن.<br><span style='font-size:11px'>پس از شروع، صدا روی خود تلویزیون اجرا می‌شود؛ بستن اپ آیپد پخش را قطع نمی‌کند.</span>";
+              codeBox.innerHTML="کد اتصال تلویزیون<br><strong id='tadabburTvCodeValue' style='font-size:28px;letter-spacing:3px;direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:ui-monospace,monospace'>"+independentRoomCode+"</strong><br><button type='button' id='tadabburCopyTvCode' style='margin:8px;padding:8px 16px;border:1px solid #d9b66c;border-radius:9px;background:#1b563e;color:#fff4df;font:inherit'>کپی کد ۱۶ رقمی</button><br>در مرورگر تلویزیون این صفحه را باز کن:<br><a href='"+receiverUrl+"' target='_blank' style='color:#f0d58e;text-decoration:underline;direction:ltr;display:block;overflow-wrap:anywhere'>"+receiverUrl+"</a><br>در تلویزیون کد را Paste کن؛ شمارنده باید دقیقاً ۱۶ از ۱۶ را نشان بدهد. سپس «اتصال» و «شروع تلاوت» را بزن.<br><span style='font-size:11px'>پس از شروع، صدا روی خود تلویزیون اجرا می‌شود؛ بستن اپ آیپد پخش را قطع نمی‌کند.</span>";
+              const copyButton=$("tadabburCopyTvCode");
+              if(copyButton)copyButton.addEventListener("click",async()=>{
+                try{await navigator.clipboard.writeText(independentRoomCode);copyButton.textContent="✓ کد کپی شد";}
+                catch(_){const temp=document.createElement("textarea");temp.value=independentRoomCode;temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();try{document.execCommand("copy");copyButton.textContent="✓ کد کپی شد";}catch(__){copyButton.textContent="کد را دستی انتخاب کن";}temp.remove();}
+              });
             }
             if(button){button.textContent="✓ تلویزیون آمادهٔ اتصال است";button.disabled=false;}
             const pause=$("tadabburTvPause"),stop=$("tadabburTvStop");
