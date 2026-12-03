@@ -441,6 +441,15 @@ main{padding:10px 12px}
 .live-users-caption{white-space:nowrap}
 @keyframes livePulse{50%{box-shadow:0 0 0 8px rgba(57,201,138,0)}}
 @media(prefers-reduced-motion:reduce){.live-users-indicator{animation:none}}
+
+/* Floating Quran pause/resume controls: stays reachable while scrolling */
+#quranFloatingControls{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:99990;display:flex;align-items:center;gap:8px;padding:8px;border:1px solid rgba(216,182,107,.65);border-radius:16px;background:rgba(9,20,14,.96);box-shadow:0 8px 28px rgba(0,0,0,.4);}
+#quranFloatingControls button,#quranFloatingReopen{min-height:44px;padding:9px 14px;border-radius:12px;font-weight:600;}
+#quranFloatingPause{background:#18583d;border-color:#4a9a6c;color:#fff}
+#quranFloatingPause:disabled{opacity:.55;cursor:not-allowed}
+#quranFloatingHide{min-width:42px;padding:8px;background:#252d27}
+#quranFloatingReopen{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:99990;background:rgba(9,20,14,.96);border:1px solid rgba(216,182,107,.65);color:var(--gold);box-shadow:0 8px 28px rgba(0,0,0,.4)}
+@media(max-width:520px){#quranFloatingControls{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;justify-content:center}#quranFloatingPause{flex:1}#quranFloatingReopen{right:10px;bottom:calc(10px + env(safe-area-inset-bottom))}}
 </style>
 
 
@@ -763,6 +772,12 @@ setTimeout(() => {
 </div>
 <div id="status" class="status" role="status">در حال بارگذاری قرآن…</div><div id="heading" class="heading"></div><div id="verses"></div>
 </section>
+
+<div id="quranFloatingControls" role="group" aria-label="کنترل تلاوت قرآن">
+  <button id="quranFloatingPause" type="button" disabled>⏸ توقف موقت تلاوت</button>
+  <button id="quranFloatingHide" type="button" aria-label="پنهان‌کردن دکمهٔ تلاوت" title="پنهان‌کردن">✕</button>
+</div>
+<button id="quranFloatingReopen" type="button" hidden>🎧 کنترل تلاوت</button>
 <section id="memorize" class="hidden">
 <div class="panel"><div class="panel" id="allSurahMemorize">
   <h2 style="color:var(--gold)">📖 حفظ تمام سوره‌های قرآن</h2>
@@ -2019,6 +2034,54 @@ async function playAudio(number) {
   }
 }
 
+
+/* Floating pause/resume control for the main Quran reader.
+   Pausing the media element preserves the exact position in the current ayah. */
+const quranFloatingPause = document.getElementById("quranFloatingPause");
+const quranFloatingHide = document.getElementById("quranFloatingHide");
+const quranFloatingControls = document.getElementById("quranFloatingControls");
+const quranFloatingReopen = document.getElementById("quranFloatingReopen");
+function updateQuranFloatingControls() {
+  if (!quranFloatingPause) return;
+  const player = document.getElementById("audio");
+  const hasActiveReaderPlayback = activePlaybackGlobal !== null && !!player && !!player.src;
+  quranFloatingPause.disabled = !hasActiveReaderPlayback;
+  quranFloatingPause.textContent = player && !player.paused
+    ? "⏸ توقف موقت تلاوت"
+    : "▶ ادامه از همین‌جا";
+}
+function bindQuranFloatingAudio(player) {
+  if (!player || player.dataset.floatingPauseBound === "true") return;
+  player.dataset.floatingPauseBound = "true";
+  player.addEventListener("play", updateQuranFloatingControls);
+  player.addEventListener("pause", updateQuranFloatingControls);
+  player.addEventListener("ended", updateQuranFloatingControls);
+}
+quranFloatingPause?.addEventListener("click", async () => {
+  const player = document.getElementById("audio");
+  if (!player || activePlaybackGlobal === null) return;
+  if (!player.paused) {
+    player.pause();
+    status("تلاوت موقتاً متوقف شد؛ برای ادامه، همین دکمه را بزن.");
+    updateQuranFloatingControls();
+    return;
+  }
+  try {
+    await player.play();
+    status("تلاوت از همان جای قبلی ادامه یافت.");
+  } catch (error) {
+    status("ادامهٔ پخش ممکن نشد؛ یک بار دیگر دکمه را لمس کن.");
+  }
+  updateQuranFloatingControls();
+});
+quranFloatingHide?.addEventListener("click", () => {
+  if (quranFloatingControls) quranFloatingControls.hidden = true;
+  if (quranFloatingReopen) quranFloatingReopen.hidden = false;
+});
+quranFloatingReopen?.addEventListener("click", () => {
+  if (quranFloatingControls) quranFloatingControls.hidden = false;
+  quranFloatingReopen.hidden = true;
+});
 // TV display mode: force the verified Uthmanic Hafs font and remove controls.
 const tvModeButton = $("tvModeToggle");
 const tvConnectHelp = $("tvConnectHelp");
