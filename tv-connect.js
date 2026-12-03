@@ -121,12 +121,15 @@
             if(codeBox){
               codeBox.style.display="block";
               const receiverUrl=new URL("./tv-receiver.html",location.href).href;
-              codeBox.innerHTML="کد اتصال تلویزیون<br><strong style='font-size:28px;letter-spacing:4px;direction:ltr;display:inline-block'>"+independentRoomCode+"</strong><br>در مرورگر تلویزیون این صفحه را باز کن:<br><a href='"+receiverUrl+"' target='_blank' style='color:#f0d58e;text-decoration:underline;direction:ltr;display:block;overflow-wrap:anywhere'>"+receiverUrl+"</a><br>کد را در تلویزیون وارد کن و روی خود تلویزیون «شروع تلاوت» را بزن.<br><span style='font-size:11px'>پس از شروع، صدا روی خود تلویزیون اجرا می‌شود؛ بستن اپ آیپد پخش را قطع نمی‌کند.</span>";
+              codeBox.innerHTML="کد اتصال تلویزیون<br><strong style='font-size:28px;letter-spacing:3px;direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:ui-monospace,monospace'>"+independentRoomCode+"</strong><br>در مرورگر تلویزیون این صفحه را باز کن:<br><a href='"+receiverUrl+"' target='_blank' style='color:#f0d58e;text-decoration:underline;direction:ltr;display:block;overflow-wrap:anywhere'>"+receiverUrl+"</a><br>کد ۱۶ رقمی را کامل وارد کن و روی «اتصال» بزن؛ سپس «شروع تلاوت» را انتخاب کن.<br><span style='font-size:11px'>پس از شروع، صدا روی خود تلویزیون اجرا می‌شود؛ بستن اپ آیپد پخش را قطع نمی‌کند.</span>";
             }
             if(button){button.textContent="✓ تلویزیون آمادهٔ اتصال است";button.disabled=false;}
             const pause=$("tadabburTvPause"),stop=$("tadabburTvStop");
             if(pause)pause.disabled=false;if(stop)stop.disabled=false;
-            setStatus("کد اتصال ساخته شد. صفحهٔ تلویزیون را باز و کد را وارد کن.");
+            setStatus("کد ۱۶ رقمی ساخته شد. آن را کامل در صفحهٔ تلویزیون وارد کن.");
+          }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+            if(button)button.disabled=false;
+            setStatus("اتصال سرویس تلویزیون برقرار نشد ("+status+"). اینترنت را بررسی کن و دوباره راه‌اندازی را بزن.");
           }
         });
     } catch(error) {
