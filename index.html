@@ -414,6 +414,14 @@ main{padding:10px 12px}
 @media(max-width:380px){#tadabburNavigation{gap:6px;padding:7px}#tadabburNavigation button{font-size:12px;min-height:45px}.home-cover-art{min-height:360px}.home-cover-content h2{font-size:32px}}
 
 
+/* User feedback page */
+.feedback-form{display:grid;gap:9px;max-width:720px;margin:18px auto}
+.feedback-form label{color:var(--gold);font-weight:600;margin-top:5px}
+.feedback-form input,.feedback-form select,.feedback-form textarea{width:100%;min-width:0;background:#202821;border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--ink);font:inherit}
+.feedback-form textarea{resize:vertical;line-height:1.9}
+.feedback-form button{margin-top:10px;min-height:48px}
+.feedback-form .status{white-space:pre-wrap}
+
 /* Quranic dua library */
 .dua-filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
 .dua-filters button{font-size:14px}
@@ -828,6 +836,34 @@ setTimeout(() => {
 <div id="savedList" class="empty">هنوز آیه‌ای نشان نشده است.</div>
 </div>
 </section>
+<section id="feedback" class="hidden">
+  <div class="panel about-panel">
+    <h2 class="about-title">💬 نظریات و پیشنهادهای شما</h2>
+    <p class="about-intro">نظر، پیشنهاد، انتقاد یا گزارش مشکل خود را با ما شریک بسازید. پیام شما محرمانه نزد مدیریت برنامه می‌ماند.</p>
+    <form id="readerFeedbackForm" class="feedback-form">
+      <label for="feedbackType">نوع پیام</label>
+      <select id="feedbackType" name="message_type" required>
+        <option value="suggestion">پیشنهاد</option>
+        <option value="criticism">انتقاد</option>
+        <option value="bug">گزارش مشکل</option>
+        <option value="other">سایر نظریات</option>
+      </select>
+      <label for="feedbackName">نام (اختیاری)</label>
+      <input id="feedbackName" name="full_name" maxlength="120" autocomplete="name" placeholder="نام شما">
+      <label for="feedbackEmail">ایمیل (اختیاری)</label>
+      <input id="feedbackEmail" name="email" type="email" maxlength="254" autocomplete="email" placeholder="ایمیل برای پاسخ">
+      <label for="feedbackCity">شهر (اختیاری)</label>
+      <input id="feedbackCity" name="city" maxlength="100" placeholder="شهر">
+      <label for="feedbackCountry">کشور (اختیاری)</label>
+      <input id="feedbackCountry" name="country" maxlength="100" placeholder="کشور">
+      <label for="feedbackMessage">پیام شما</label>
+      <textarea id="feedbackMessage" name="message" rows="6" minlength="5" maxlength="5000" required placeholder="پیام خود را اینجا بنویسید..."></textarea>
+      <button class="primary" type="submit">ارسال نظریات</button>
+      <p id="feedbackSubmitStatus" class="status" role="status" aria-live="polite">پیام شما فقط برای مدیریت برنامه ارسال می‌شود.</p>
+    </form>
+  </div>
+</section>
+
 <section id="about" class="hidden">
   <div class="panel about-panel">
     <h2 class="about-title">دربارهٔ تدبّر القرآن و منابع</h2>
@@ -2402,13 +2438,14 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     <button type="button" data-page="memorize">استاد حفظ القرآن</button>
     <button type="button" data-page="saved">☆ آیات نشان‌شده</button>
     <button type="button" data-page="about">درباره و منابع</button>
+    <button type="button" data-page="feedback">💬 نظریات و پیشنهادها</button>
   `;
 
   const connectionBar = main.querySelector("#connection")?.closest(".tools");
   if (connectionBar) connectionBar.after(nav);
   else main.prepend(nav);
 
-  const pageIds = ["home", "reader", "duas", "prayer", "reciters", "memorize", "saved", "about"];
+  const pageIds = ["home", "reader", "duas", "prayer", "reciters", "memorize", "saved", "about", "feedback"];
 
   // Search, category filters, and copy actions for the Quranic dua library.
   const duaSearch = byId("duaSearch");
@@ -2461,6 +2498,43 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+  const feedbackForm = byId("readerFeedbackForm");
+  feedbackForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submitButton = feedbackForm.querySelector('button[type="submit"]');
+    const feedbackStatus = byId("feedbackSubmitStatus");
+    const setFeedbackStatus = (message) => { if (feedbackStatus) feedbackStatus.textContent = message; };
+    const formData = new FormData(feedbackForm);
+    const message = String(formData.get("message") || "").trim();
+    if (message.length < 5) { setFeedbackStatus("لطفاً پیام خود را کامل‌تر بنویسید."); return; }
+    if (!window.supabase?.createClient) { setFeedbackStatus("اتصال ارسال پیام آماده نیست. لطفاً کمی بعد دوباره تلاش کنید."); return; }
+    if (submitButton) submitButton.disabled = true;
+    setFeedbackStatus("در حال ارسال پیام...");
+    try {
+      const client = window.supabase.createClient(
+        "https://qwneuagotrskouuwikak.supabase.co",
+        "sb_publishable_rMhKtE-Gq9ESxG-lC2qotA_FmmPUeo8"
+      );
+      const payload = {
+        full_name: String(formData.get("full_name") || "").trim() || null,
+        email: String(formData.get("email") || "").trim() || null,
+        city: String(formData.get("city") || "").trim() || null,
+        country: String(formData.get("country") || "").trim() || null,
+        message_type: String(formData.get("message_type") || "other"),
+        message
+      };
+      const { error } = await client.from("reader_messages").insert(payload);
+      if (error) throw error;
+      feedbackForm.reset();
+      setFeedbackStatus("پیام شما با موفقیت ارسال شد. از همراهی‌تان سپاسگزاریم.");
+    } catch (error) {
+      console.error("Feedback submission failed:", error);
+      setFeedbackStatus("ارسال پیام انجام نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.");
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
+
   nav.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-page]");
     if (button) showPage(button.dataset.page);
