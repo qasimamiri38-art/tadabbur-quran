@@ -780,7 +780,12 @@ setTimeout(() => {
       <p>سوره را انتخاب کن و تلاوت آن را در فضای آرام قرآنی بشنو.</p>
     </div>
     <div class="qv-stage">
-      <div class="qv-stars" aria-hidden="true"></div><div class="qv-dunes" aria-hidden="true"></div><div class="qv-stage-shade"></div>
+      <div class="qv-stars" aria-hidden="true"></div>
+      <div class="qv-moon" aria-hidden="true"><span></span></div>
+      <div class="qv-horizon-glow" aria-hidden="true"></div>
+      <div class="qv-dunes qv-dunes-back" aria-hidden="true"></div>
+      <div class="qv-dunes qv-dunes-front" aria-hidden="true"></div>
+      <div class="qv-stage-shade" aria-hidden="true"></div>
       <div class="qv-stage-content">
         <span class="qv-live">تلاوت قرآن کریم</span>
         <h3 id="qvSurahTitle">سورهٔ الفاتحه</h3>
@@ -808,10 +813,17 @@ setTimeout(() => {
     #videos .qv-heading{text-align:center;margin:12px 0 22px}
     #videos .qv-kicker{color:var(--gold);letter-spacing:.08em;margin:0 0 8px}
     #videos .qv-heading h2{color:var(--gold);margin:0 0 8px}
-    #videos .qv-stage{position:relative;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #b99a58;border-radius:22px;background:linear-gradient(180deg,#061b27 0%,#102c35 48%,#13251f 100%);box-shadow:0 18px 50px #0005}
-    #videos .qv-stage-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 35%,transparent 0,rgba(2,12,9,.22) 70%)}
-    #videos .qv-stars{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 12% 22%,#f7e7bd 50%,transparent 60%),radial-gradient(1px 1px at 29% 16%,#fff 50%,transparent 60%),radial-gradient(1.5px 1.5px at 76% 24%,#f7e7bd 50%,transparent 60%),radial-gradient(1px 1px at 88% 14%,#fff 50%,transparent 60%),radial-gradient(1px 1px at 61% 10%,#fff 50%,transparent 60%);opacity:.8}
-    #videos .qv-dunes{position:absolute;left:-8%;right:-8%;bottom:-2px;height:42%;background:radial-gradient(120% 90% at 12% 100%,#72542e 0 45%,transparent 46%),radial-gradient(100% 90% at 86% 100%,#9b7540 0 44%,transparent 45%),linear-gradient(170deg,transparent 0 45%,#3e3927 46% 100%);opacity:.85}
+    #videos .qv-stage{position:relative;isolation:isolate;min-height:420px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #c8a75f;border-radius:22px;background:linear-gradient(180deg,#030d20 0%,#09243a 48%,#263b3a 76%,#392d22 100%);box-shadow:0 18px 50px #0007,inset 0 0 35px #d7b66b18}
+    #videos .qv-stage-shade{position:absolute;z-index:4;inset:0;background:linear-gradient(180deg,#02081722 0%,transparent 38%,#06100dbb 100%),radial-gradient(ellipse at 50% 38%,transparent 0,rgba(2,12,9,.25) 78%);pointer-events:none}
+    #videos .qv-stars{position:absolute;z-index:1;inset:0;overflow:hidden;background-image:radial-gradient(2px 2px at 12% 22%,#fff1c5 50%,transparent 65%),radial-gradient(1.5px 1.5px at 29% 16%,#fff 50%,transparent 65%),radial-gradient(2px 2px at 76% 24%,#f7e7bd 50%,transparent 65%),radial-gradient(1.5px 1.5px at 88% 14%,#fff 50%,transparent 65%),radial-gradient(1px 1px at 61% 10%,#fff 50%,transparent 65%),radial-gradient(1.5px 1.5px at 7% 58%,#fff 50%,transparent 65%),radial-gradient(1px 1px at 39% 42%,#ffe6a3 50%,transparent 65%),radial-gradient(1.5px 1.5px at 94% 49%,#fff 50%,transparent 65%);opacity:.95;animation:qvStarGlow 5s ease-in-out infinite alternate}
+    #videos .qv-stars:before,#videos .qv-stars:after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 8% 30%,#fff8df 50%,transparent 65%),radial-gradient(1.5px 1.5px at 21% 68%,#fff 50%,transparent 65%),radial-gradient(2px 2px at 43% 18%,#ffe6a3 50%,transparent 65%),radial-gradient(1px 1px at 58% 53%,#fff 50%,transparent 65%),radial-gradient(2px 2px at 73% 35%,#fff0c2 50%,transparent 65%),radial-gradient(1.5px 1.5px at 91% 72%,#fff 50%,transparent 65%);animation:qvTwinkle 3.8s ease-in-out infinite alternate}
+    #videos .qv-stars:after{transform:scale(1.08);opacity:.45;animation-duration:6.2s;animation-delay:-2s}
+    #videos .qv-moon{position:absolute;z-index:2;top:10%;right:15%;width:clamp(48px,8vw,86px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 32%,#fffbe8 0%,#f6e4b0 48%,#d6b66c 100%);box-shadow:0 0 18px 5px #f5d98b55,0 0 55px 18px #f5d98b24;animation:qvMoonGlow 6s ease-in-out infinite alternate}
+    #videos .qv-moon span{position:absolute;top:-8%;left:28%;width:90%;height:90%;border-radius:50%;background:#07182a;box-shadow:inset -5px -2px 8px #f7dfaa22}
+    #videos .qv-horizon-glow{position:absolute;z-index:1;left:10%;right:10%;bottom:17%;height:24%;background:radial-gradient(ellipse,#d8a85a30 0%,#d8a85a10 42%,transparent 72%);filter:blur(9px)}
+    #videos .qv-dunes{position:absolute;z-index:3;left:-8%;right:-8%;pointer-events:none}
+    #videos .qv-dunes-back{bottom:7%;height:34%;background:radial-gradient(100% 110% at 15% 100%,#8d7047 0 42%,transparent 43%),radial-gradient(100% 100% at 78% 100%,#a0804d 0 39%,transparent 40%),linear-gradient(166deg,transparent 0 48%,#685238 49% 100%);opacity:.9;filter:drop-shadow(0 -5px 12px #d3a85b16)}
+    #videos .qv-dunes-front{bottom:-2px;height:27%;background:radial-gradient(110% 120% at 8% 100%,#493522 0 46%,transparent 47%),radial-gradient(100% 120% at 88% 100%,#5b4128 0 47%,transparent 48%),linear-gradient(174deg,transparent 0 38%,#30251c 39% 100%);opacity:.98}
     #videos .qv-ayah-panel{border:1px solid var(--line,#51452d);border-radius:16px;padding:14px;background:rgba(8,24,18,.72)}
     #videos .qv-ayah-panel h4{color:var(--gold);margin:0 0 10px}
     #videos #qvAyahs{max-height:360px;overflow:auto;line-height:2.4;font-family:Amiri,serif;font-size:23px;text-align:justify;color:var(--ink,#f5eddd)}
@@ -827,12 +839,10 @@ setTimeout(() => {
     #videos .qv-ayah-translation{display:block;color:var(--translation-color);font-size:15px;line-height:1.9;text-align:right}
     #videos .qv-ayah-translation.qv-english{direction:ltr;text-align:left}
     #videos .qv-translation-status{color:var(--muted);font-size:13px;text-align:center;padding:8px}
-    #videos .qv-stars{overflow:hidden;opacity:.9;animation:qvStarGlow 5s ease-in-out infinite alternate}
-    #videos .qv-stars:before,#videos .qv-stars:after{content:"";position:absolute;inset:-10%;pointer-events:none;background-image:radial-gradient(2px 2px at 8% 30%,#fff8df 50%,transparent 65%),radial-gradient(1.5px 1.5px at 21% 68%,#fff 50%,transparent 65%),radial-gradient(2px 2px at 43% 18%,#ffe6a3 50%,transparent 65%),radial-gradient(1px 1px at 58% 53%,#fff 50%,transparent 65%),radial-gradient(2px 2px at 73% 35%,#fff0c2 50%,transparent 65%),radial-gradient(1.5px 1.5px at 91% 72%,#fff 50%,transparent 65%);background-size:100% 100%;animation:qvTwinkle 3.8s ease-in-out infinite alternate}
-    #videos .qv-stars:after{transform:scale(1.08);opacity:.45;animation-duration:6.2s;animation-delay:-2s}
-    @keyframes qvTwinkle{0%{opacity:.18;filter:brightness(.8)}45%{opacity:.95;filter:brightness(1.5)}100%{opacity:.38;filter:brightness(1)}}
-    @keyframes qvStarGlow{0%{opacity:.58}100%{opacity:1}}
-    @media(prefers-reduced-motion:reduce){#videos .qv-stars,#videos .qv-stars:before,#videos .qv-stars:after{animation:none!important}}
+    @keyframes qvTwinkle{0%{opacity:.16;filter:brightness(.75)}45%{opacity:1;filter:brightness(1.8)}100%{opacity:.32;filter:brightness(1)}}
+    @keyframes qvStarGlow{0%{opacity:.62}100%{opacity:1}}
+    @keyframes qvMoonGlow{0%{box-shadow:0 0 14px 3px #f5d98b40,0 0 38px 12px #f5d98b18}100%{box-shadow:0 0 24px 8px #f5d98b70,0 0 68px 24px #f5d98b30}}
+    @media(prefers-reduced-motion:reduce){#videos .qv-stars,#videos .qv-stars:before,#videos .qv-stars:after,#videos .qv-moon{animation:none!important}}
     @media(max-width:600px){#videos .qv-translation-grid{grid-template-columns:1fr}}
     #videos .qv-basmala{display:block;text-align:center;color:var(--gold);font-size:25px;line-height:2.2;margin:0 0 10px}
     #videos .qv-stage-content{position:relative;text-align:center;padding:32px;color:#fff;text-shadow:0 2px 14px #000}
@@ -843,7 +853,7 @@ setTimeout(() => {
     #videos .qv-controls{display:grid;gap:12px;margin-top:18px}
     #videos .qv-controls select,#videos .qv-controls audio{width:100%;min-height:44px}
     #videos .qv-disclaimer{font-size:13px;line-height:1.9;color:var(--muted);text-align:center;margin:14px auto;max-width:850px}
-    @media(max-width:600px){#videos .qv-stage{min-height:270px}#videos .qv-stage-content{padding:22px}}
+    @media(max-width:600px){#videos .qv-stage{min-height:270px;aspect-ratio:4/3}#videos .qv-stage-content{padding:22px}#videos .qv-moon{right:10%;top:8%}}
   </style>
 </section>
 
