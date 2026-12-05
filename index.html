@@ -945,14 +945,15 @@ setTimeout(() => {
     }
     #videos .qv-ayah-panel{
       position:absolute;left:0;right:0;bottom:calc(100% + 14px);
-      width:100%;height:auto;min-height:190px;max-height:min(42vh,430px);overflow:auto;
+      width:100%;height:auto;min-height:190px;max-height:min(48vh,520px);overflow:auto;
       padding:12px 18px;background:rgba(5,13,20,.88);
       border:1px solid rgba(232,195,112,.82);border-radius:20px;
       box-shadow:0 8px 30px rgba(0,0,0,.34);backdrop-filter:blur(7px);
     }
     #videos #qvAyahs{max-height:none;overflow:visible;font-size:20px;line-height:1.8}
-    #videos .qv-ayah{display:none!important;padding:0;border:0}
-    #videos .qv-ayah.qv-current{display:block!important;background:transparent;border:0;padding:0;box-shadow:none}
+    /* Show every verse in the selected surah; the recited verse receives the gold highlight. */
+    #videos .qv-ayah{display:block!important;padding:12px 10px;margin:0 0 9px;border:1px solid rgba(216,182,107,.22);border-radius:12px;background:rgba(3,10,16,.34)}
+    #videos .qv-ayah.qv-current{display:block!important;background:rgba(216,182,107,.17);border:1px solid rgba(255,218,139,.95);padding:12px 10px;box-shadow:inset 0 0 0 1px rgba(255,218,139,.18),0 0 18px rgba(232,195,112,.16)}
     #videos .qv-ayah-ar{display:block;text-align:center;font-size:clamp(27px,2.7vw,44px);line-height:1.75}
     #videos .qv-translation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
     #videos .qv-translation-group{padding:8px 12px;background:rgba(3,12,9,.42);border:1px solid rgba(216,182,107,.35);border-radius:11px}
@@ -966,7 +967,7 @@ setTimeout(() => {
       #videos .qv-brand{top:12px;left:12px}
       #videos .qv-surah-plaque{top:12px;right:12px}
       #videos .qv-controls{left:2.2%;right:2.2%;bottom:12px}
-      #videos .qv-ayah-panel{bottom:calc(100% + 10px);height:auto;min-height:180px;max-height:min(46svh,440px);padding:10px 9px;border-radius:15px}
+      #videos .qv-ayah-panel{bottom:calc(100% + 10px);height:auto;min-height:180px;max-height:min(52svh,520px);padding:10px 9px;border-radius:15px}
       #videos #qvAyahs{font-size:16px;line-height:1.65}
       #videos .qv-ayah-ar{font-size:clamp(23px,6.2vw,31px);line-height:1.8}
       #videos .qv-translation-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:6px}
