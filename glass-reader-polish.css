@@ -1,0 +1,94 @@
+/* Tadabbur Al-Quran — glass reader finish
+   Progressive visual layer: preserves the existing Quran/audio logic and controls. */
+body.quran-glass-page{
+  background-image:
+    linear-gradient(180deg,rgba(4,13,28,.18),rgba(4,13,28,.34)),
+    url("./hero-quran.png");
+  background-position:center 42%;
+  background-size:cover;
+  background-attachment:fixed;
+}
+body.quran-glass-page header{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:8px 16px;
+  padding:14px 18px 12px;
+  background:rgba(5,16,32,.48);
+  border-bottom:1px solid rgba(235,199,124,.62);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  backdrop-filter:blur(18px) saturate(140%);
+}
+body.quran-glass-page header .logo{
+  width:66px;height:66px;margin:0;
+  border-color:rgba(242,207,133,.9);
+  box-shadow:0 0 24px rgba(226,180,85,.22);
+}
+body.quran-glass-page header h1{margin:0;font-size:clamp(25px,3.2vw,36px)}
+body.quran-glass-page header p{flex-basis:100%;margin:-4px 0 0;text-align:center;color:#f3e6c8}
+body.quran-glass-page main{max-width:1480px;padding:clamp(12px,2.2vw,28px)}
+body.quran-glass-page #tadabburNavigation{
+  position:sticky;top:8px;z-index:20;
+  display:flex;justify-content:center;gap:8px;
+  padding:10px;margin:0 auto 14px;
+  border:1px solid rgba(226,190,112,.55);border-radius:20px;
+  background:rgba(6,17,34,.58);
+  -webkit-backdrop-filter:blur(18px) saturate(145%);
+  backdrop-filter:blur(18px) saturate(145%);
+  box-shadow:0 10px 30px rgba(0,0,0,.2);
+}
+body.quran-glass-page #tadabburNavigation button{
+  border-color:rgba(226,190,112,.28);
+  background:rgba(12,25,44,.38);
+  color:#f8edda;
+}
+body.quran-glass-page #tadabburNavigation button.active,
+body.quran-glass-page #tadabburNavigation button:focus-visible{
+  border-color:#f1cb76;color:#ffe2a0;
+  box-shadow:0 0 0 1px rgba(241,203,118,.32),0 0 20px rgba(241,203,118,.16);
+}
+body.quran-glass-page #reader{
+  border-color:rgba(242,207,133,.76);
+  background:rgba(7,18,36,.20);
+  box-shadow:0 22px 70px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.12);
+}
+body.quran-glass-page #reader .selectors,
+body.quran-glass-page #reader .tools{
+  border-color:rgba(238,201,126,.48);
+  background:rgba(6,17,34,.54);
+}
+body.quran-glass-page #reader .ayah{
+  border-color:rgba(238,201,126,.56);
+  background:linear-gradient(145deg,rgba(24,43,70,.66),rgba(5,15,31,.58));
+  box-shadow:0 12px 34px rgba(0,0,0,.19),inset 0 1px rgba(255,255,255,.09);
+}
+body.quran-glass-page #reader .ayah-top{color:#f5d58e}
+body.quran-glass-page #reader .arabic{color:#fff4df;text-shadow:0 2px 10px rgba(0,0,0,.22)}
+body.quran-glass-page #reader .translation{
+  border-color:rgba(238,201,126,.28);color:#f1e4ca;
+}
+body.quran-glass-page #reader button{
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+body.quran-glass-page #reader button:hover{
+  border-color:#f1cb76;box-shadow:0 0 16px rgba(241,203,118,.16);
+}
+body.quran-glass-page #reader button:active{transform:translateY(1px)}
+body.quran-glass-page .panel,
+body.quran-glass-page .live-users-card{
+  border-color:rgba(238,201,126,.48);
+  background:rgba(7,18,34,.58);
+  -webkit-backdrop-filter:blur(16px) saturate(135%);
+  backdrop-filter:blur(16px) saturate(135%);
+}
+@media(max-width:720px){
+  body.quran-glass-page header{padding:12px 10px}
+  body.quran-glass-page header .logo{width:54px;height:54px}
+  body.quran-glass-page #tadabburNavigation{position:relative;top:auto;overflow-x:auto;justify-content:flex-start;flex-wrap:nowrap}
+  body.quran-glass-page #tadabburNavigation button{flex:0 0 auto}
+  body.quran-glass-page #reader .ayah-content{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  body.quran-glass-page #reader button{transition:none}
+}
