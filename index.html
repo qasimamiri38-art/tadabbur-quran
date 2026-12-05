@@ -937,6 +937,7 @@ setTimeout(() => {
           <label class="qv-volume">🔊 <input id="qvVolume" type="range" min="0" max="1" step="0.05" value="1" aria-label="بلندی صدا"></label>
           <button type="button" id="qvCaptions" aria-label="نمایش یا پنهان‌کردن ترجمه">CC</button>
           <button type="button" id="qvSettings" aria-label="تنظیمات">⚙</button>
+          <button type="button" id="qvCast" aria-label="انتقال قرآن به تلویزیون" title="انتقال به تلویزیون">📺 TV</button>
           <button type="button" id="qvFullscreen" aria-label="تمام‌صفحه">⛶</button>
         </div>
         <div id="qvExtraSettings" class="qv-extra-settings" hidden><label for="qvReciter">قاری:</label></div>
@@ -1044,6 +1045,7 @@ setTimeout(() => {
     #videos .qv-volume{display:flex;align-items:center;gap:6px}
     #videos #qvVolume{width:82px;accent-color:#e9c777;padding:0}
     #videos #qvCaptions{font-size:14px;font-weight:700;border-radius:8px;border:1px solid #8d7545}
+    #videos #qvCast{min-width:48px;min-height:38px;padding:4px 8px;border:1px solid rgba(232,195,112,.72);border-radius:10px;color:#f5d58e;background:rgba(188,145,63,.18);font-size:12px;font-weight:700;white-space:nowrap}
     #videos .qv-extra-settings{padding:10px;margin-top:8px;border:1px solid var(--line);border-radius:10px}
     #videos .qv-extra-settings[hidden]{display:none}
     #videos .qv-translations-hidden .qv-translation-grid{display:none}
@@ -3267,6 +3269,13 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     byQvId("qvSettings")?.addEventListener("click",() => {
       const settings = byQvId("qvExtraSettings");
       if (settings) settings.hidden = !settings.hidden;
+    });
+    byQvId("qvCast")?.addEventListener("click",() => {
+      // A browser-hosted page cannot silently pair with an arbitrary Samsung TV.
+      // Open the supported device-level mirroring instructions instead.
+      const guideButton = document.getElementById("tvConnectHelp");
+      if (guideButton) guideButton.click();
+      else status.textContent = "برای انتقال تصویر، از Screen Mirroring دستگاه استفاده کنید.";
     });
     byQvId("qvFullscreen")?.addEventListener("click",() => {
       const stage = document.querySelector("#videos .qv-stage");
