@@ -3065,15 +3065,12 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       const versePanel = ayahsBox.closest(".qv-ayah-panel");
       if (versePanel) versePanel.scrollTop = 0;
 
-      // The dataset stores the opening basmala separately for surahs 2–8 and 10–114.
-      // Al-Fatiha already includes it as Ayah 1; At-Tawbah has no opening basmala.
+      // The opening basmala is separate from Ayah 1 in this dataset for
+      // Surahs 2–8 and 10–114. Keep it inside the first verse card so
+      // highlighting/scrolling Ayah 1 can never scroll it out of view.
+      // Al-Fatiha already includes its basmala as Ayah 1; At-Tawbah has none.
       const surahMeta = quranData.surahs?.find(item => Number(item.surah) === number);
-      if (surahMeta?.opening_basmala_uthmani) {
-        const basmala = document.createElement("div");
-        basmala.className = "qv-basmala";
-        basmala.textContent = surahMeta.opening_basmala_uthmani;
-        ayahsBox.appendChild(basmala);
-      }
+      const openingBasmala = surahMeta?.opening_basmala_uthmani || "";
 
       const countNode = byId("qvAyahCount");
       if (countNode) countNode.textContent = rows.length + " آیات";
@@ -3084,6 +3081,14 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         const item = document.createElement("div");
         item.className = "qv-ayah";
         item.dataset.ayah = String(verse.ayah);
+        if (verse.ayah === 1 && openingBasmala) {
+          const basmala = document.createElement("div");
+          basmala.className = "qv-basmala";
+          basmala.lang = "ar";
+          basmala.dir = "rtl";
+          basmala.textContent = openingBasmala;
+          item.appendChild(basmala);
+        }
         const arabic = document.createElement("span");
         arabic.className = "qv-ayah-ar";
         arabic.dir = "rtl";
