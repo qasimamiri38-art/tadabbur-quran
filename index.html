@@ -868,6 +868,11 @@ setTimeout(() => {
     #videos .qv-translation-label{display:block;color:var(--gold);font-size:12px;font-weight:700;margin-bottom:3px}
     #videos .qv-ayah-translation{display:block;color:var(--translation-color);font-size:15px;line-height:1.9;text-align:right}
     #videos .qv-ayah-translation.qv-english{direction:ltr;text-align:left}
+    #videos .qv-wrap,#videos .qv-ayah-panel,#videos #qvAyahs,#videos .qv-ayah,#videos .qv-translation-grid,#videos .qv-translation-group{box-sizing:border-box;min-width:0;max-width:100%}
+    #videos .qv-ayah-translation{white-space:normal;overflow-wrap:anywhere;word-break:normal;max-width:100%}
+    #videos .qv-ayah-translation.qv-english{display:block;direction:ltr;text-align:left;unicode-bidi:plaintext;overflow-wrap:anywhere}
+    @media(max-width:760px){#videos{overflow-x:hidden}#videos .qv-wrap{width:100%;padding-left:12px;padding-right:12px}#videos .qv-translation-grid{width:100%;grid-template-columns:minmax(0,1fr)}#videos .qv-translation-group{width:100%;overflow:hidden}#videos .qv-ayah-translation.qv-english{font-size:15px;line-height:1.8}}
+
     #videos .qv-translation-status{color:var(--muted);font-size:13px;text-align:center;padding:8px}
     @keyframes qvTwinkle{0%{opacity:.16;filter:brightness(.75)}45%{opacity:1;filter:brightness(1.8)}100%{opacity:.32;filter:brightness(1)}}
     @keyframes qvStarGlow{0%{opacity:.62}100%{opacity:1}}
@@ -2727,17 +2732,6 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
 
         const translationGrid = document.createElement("div");
         translationGrid.className = "qv-translation-grid";
-        const arabicGroup = document.createElement("div");
-        arabicGroup.className = "qv-translation-group qv-arabic-group";
-        const arabicLabel = document.createElement("span");
-        arabicLabel.className = "qv-translation-label";
-        arabicLabel.textContent = "العربية";
-        const arabicMeaning = document.createElement("span");
-        arabicMeaning.className = "qv-ayah-translation qv-arabic-meaning";
-        arabicMeaning.dir = "rtl";
-        arabicMeaning.textContent = verse.text_uthmani;
-        arabicGroup.append(arabicLabel, arabicMeaning);
-        translationGrid.appendChild(arabicGroup);
         translationSources.forEach(source => {
           const group = document.createElement("div");
           group.className = "qv-translation-group";
