@@ -804,7 +804,21 @@ setTimeout(() => {
         <option value="ar.abdulbasit">استاد عبدالباسط عبدالصمد</option>
         <option value="ar.husary">استاد محمود خلیل الحصری</option>
       </select>
-      <audio id="qvAudio" controls preload="none"></audio>
+      <audio id="qvAudio" preload="none"></audio>
+      <div class="qv-player-bar" aria-label="کنترول‌های تلاوت">
+        <div class="qv-progress-row"><span id="qvCurrentTime">00:00</span><input id="qvSeek" type="range" min="0" max="1000" value="0" aria-label="موقعیت تلاوت"><span id="qvDuration">00:00</span></div>
+        <div class="qv-control-row">
+          <button type="button" id="qvPrevious" aria-label="آیهٔ قبلی">⏮</button>
+          <button type="button" id="qvPlayPause" class="qv-play-button" aria-label="پخش">▶</button>
+          <button type="button" id="qvNext" aria-label="آیهٔ بعدی">⏭</button>
+          <span class="qv-control-spacer"></span>
+          <label class="qv-volume">🔊 <input id="qvVolume" type="range" min="0" max="1" step="0.05" value="1" aria-label="بلندی صدا"></label>
+          <button type="button" id="qvCaptions" aria-label="نمایش یا پنهان‌کردن ترجمه">CC</button>
+          <button type="button" id="qvSettings" aria-label="تنظیمات">⚙</button>
+          <button type="button" id="qvFullscreen" aria-label="تمام‌صفحه">⛶</button>
+        </div>
+        <div id="qvExtraSettings" class="qv-extra-settings" hidden><label for="qvReciter">قاری:</label></div>
+      </div>
       <div class="qv-ayah-panel"><h4>آیات سوره</h4><div id="qvAyahs" dir="rtl" aria-live="polite">متن آیات پس از بارگذاری نمایش داده می‌شود.</div></div>
       <p id="qvStatus" class="status" role="status" aria-live="polite">برای شنیدن تلاوت، سوره و قاری را انتخاب کن.</p>
     </div>
@@ -867,6 +881,25 @@ setTimeout(() => {
     #videos .qv-stage-note{font-size:13px;color:#e7d8b3}
     #videos .qv-controls{display:grid;gap:12px;margin-top:18px}
     #videos .qv-controls select,#videos .qv-controls audio{width:100%;min-height:44px}
+    #videos .qv-player-bar{padding:12px 4px 4px}
+    #videos .qv-progress-row{display:grid;grid-template-columns:54px minmax(0,1fr) 54px;gap:10px;align-items:center;direction:ltr;font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px}
+    #videos #qvSeek{width:100%;accent-color:#f1cf79;cursor:pointer;padding:0;min-height:18px}
+    #videos .qv-control-row{display:flex;align-items:center;gap:10px;margin-top:8px;direction:ltr}
+    #videos .qv-control-row button{min-width:42px;min-height:42px;padding:6px 10px;border-radius:50%;font-size:19px;background:transparent;border:1px solid transparent}
+    #videos .qv-control-row button:focus-visible{outline:2px solid var(--gold)}
+    #videos .qv-control-row .qv-play-button{width:58px;height:58px;border:2px solid #d8b66b;color:#ffe5a5;font-size:25px;box-shadow:0 0 14px #d8b66b38}
+    #videos .qv-control-spacer{flex:1}
+    #videos .qv-volume{display:flex;align-items:center;gap:6px}
+    #videos #qvVolume{width:82px;accent-color:#e9c777;padding:0}
+    #videos #qvCaptions{font-size:14px;font-weight:700;border-radius:8px;border:1px solid #8d7545}
+    #videos .qv-extra-settings{padding:10px;margin-top:8px;border:1px solid var(--line);border-radius:10px}
+    #videos .qv-extra-settings[hidden]{display:none}
+    #videos .qv-translations-hidden .qv-translation-grid{display:none}
+    #videos .qv-stage{background-image:linear-gradient(180deg,rgba(2,8,20,.12),rgba(4,10,15,.08)),url("https://images.unsplash.com/photo-1727121798717-5dd950142c00?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=2400");background-size:cover;background-position:center 55%}
+    #videos .qv-dunes-back,#videos .qv-dunes-front{opacity:.24}
+    #videos .qv-moon{opacity:.45}
+    @media(max-width:600px){#videos .qv-control-row{gap:3px}#videos .qv-control-row button{min-width:35px;min-height:38px;padding:4px;font-size:16px}#videos .qv-control-row .qv-play-button{width:48px;height:48px}#videos #qvVolume{width:54px}}
+
     #videos .qv-disclaimer{font-size:13px;line-height:1.9;color:var(--muted);text-align:center;margin:14px auto;max-width:850px}
     @media(max-width:600px){#videos .qv-stage{min-height:270px;aspect-ratio:4/3}#videos .qv-stage-content{padding:22px}#videos .qv-moon{right:10%;top:8%}}
   </style>
@@ -2801,6 +2834,58 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     audio.addEventListener("error", () => {
       if (audioAyahs.length) status.textContent = "فایل صوتی این آیه در دسترس نیست؛ قاری دیگری را انتخاب کن.";
     });
+    const byQvId = id => document.getElementById(id);
+    const formatQvTime = value => {
+      if (!Number.isFinite(value)) return "00:00";
+      const minutes = Math.floor(value / 60);
+      const seconds = Math.floor(value % 60);
+      return String(minutes).padStart(2,"0") + ":" + String(seconds).padStart(2,"0");
+    };
+    const seek = byQvId("qvSeek");
+    const playPause = byQvId("qvPlayPause");
+    const updatePlayer = () => {
+      const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+      if (byQvId("qvCurrentTime")) byQvId("qvCurrentTime").textContent = formatQvTime(audio.currentTime);
+      if (byQvId("qvDuration")) byQvId("qvDuration").textContent = formatQvTime(duration);
+      if (seek && !seek.matches(":active")) seek.value = duration ? String(Math.round(audio.currentTime / duration * 1000)) : "0";
+      if (playPause) { playPause.textContent = audio.paused ? "▶" : "Ⅱ"; playPause.setAttribute("aria-label",audio.paused ? "پخش" : "توقف موقت"); }
+    };
+    audio.addEventListener("timeupdate",updatePlayer);
+    audio.addEventListener("loadedmetadata",updatePlayer);
+    audio.addEventListener("play",updatePlayer);
+    audio.addEventListener("pause",updatePlayer);
+    audio.addEventListener("ended",updatePlayer);
+    playPause?.addEventListener("click",() => {
+      if (audio.paused) audio.play().catch(() => { status.textContent = "برای پخش، دوباره دکمه را لمس کن."; });
+      else audio.pause();
+    });
+    seek?.addEventListener("input",() => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = Number(seek.value) / 1000 * audio.duration;
+    });
+    byQvId("qvVolume")?.addEventListener("input",event => { audio.volume = Number(event.target.value); });
+    byQvId("qvPrevious")?.addEventListener("click",() => {
+      if (currentAyahIndex > 0) { currentAyahIndex -= 2; audio.pause(); audio.dispatchEvent(new Event("ended")); }
+      else { audio.currentTime = 0; audio.play().catch(() => {}); }
+    });
+    byQvId("qvNext")?.addEventListener("click",() => {
+      if (currentAyahIndex < audioAyahs.length - 1) { audio.pause(); audio.dispatchEvent(new Event("ended")); }
+    });
+    byQvId("qvCaptions")?.addEventListener("click",() => {
+      ayahsBox?.classList.toggle("qv-translations-hidden");
+      byQvId("qvCaptions").classList.toggle("active",!ayahsBox?.classList.contains("qv-translations-hidden"));
+    });
+    byQvId("qvSettings")?.addEventListener("click",() => {
+      const settings = byQvId("qvExtraSettings");
+      if (settings) settings.hidden = !settings.hidden;
+    });
+    byQvId("qvFullscreen")?.addEventListener("click",() => {
+      const stage = document.querySelector("#videos .qv-stage");
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else stage?.requestFullscreen?.().catch(() => { status.textContent = "تمام‌صفحه در این دستگاه پشتیبانی نشد."; });
+    });
+    const extraSettings = byQvId("qvExtraSettings");
+    const reciterSelect = byQvId("qvReciter");
+    if (extraSettings && reciterSelect) extraSettings.appendChild(reciterSelect);
     loadRecitation(false);
   })();
 
