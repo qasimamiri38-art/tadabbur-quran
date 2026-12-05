@@ -5,11 +5,11 @@
 <meta name="theme-color" content="#09251c"><meta name="description" content="قرآن کریم با ترجمه و تفسیر برای تدبر">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Nastaliq+Urdu&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
 <title>تدبّر القرآن</title>
 <style>
 :root{color-scheme:dark;--bg:#0b100f;--page-bg:#0b100f;--panel:#17211b;--gold:#d8b66b;--ink:#f5eddd;--muted:#a9b3aa;--line:#51452d;--green:#164b36;--arabic-color:#fff4dd;--translation-color:#e6dcc8;--tafsir-color:#d6dccc}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#14271e,#0b100f 48rem);color:var(--ink);font-family:Vazirmatn,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#14271e,#0b100f 48rem);color:var(--ink);font-family:"Noto Sans Arabic",Arial,sans-serif}
 header{text-align:center;padding:calc(20px + env(safe-area-inset-top)) 16px 18px;background:linear-gradient(135deg,#0e2b20,#142018);border-bottom:1px solid var(--gold)}
 .logo{width:88px;height:88px;margin:auto auto 8px;border:2px solid var(--gold);border-radius:24px;display:grid;place-items:center;background:#080b09;color:var(--gold);font-size:46px}
 h1{color:var(--gold);margin:5px;font-size:30px}header p{margin:4px;color:#d6c9ac}
@@ -44,15 +44,15 @@ select{flex:1;min-width:0}input{flex:2;min-width:170px}
  .reciter-picker #tvModeToggle{width:100%}
 }
 .status{text-align:center;color:var(--gold);padding:12px;min-height:35px}
-.heading{text-align:center;margin:14px}.heading h2{font:30px "Amiri Quran",serif;color:var(--gold);margin:0}.heading p,.muted{color:var(--muted);font-size:13px}
+.heading{text-align:center;margin:14px}.heading h2{font:30px "Noto Sans Arabic",serif;color:var(--gold);margin:0}.heading p,.muted{color:var(--muted);font-size:13px}
 .ayah{background:linear-gradient(145deg,#1b241f,#151b17);border:1px solid #55482e;border-radius:15px;padding:16px;margin:12px 0}
 .ayah-top{display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--gold);font-size:13px}
 .actions button{font-size:12px;padding:6px 9px;background:#222b25}
 
-.arabic{font:30px/2.15 "Amiri Quran",serif;text-align:justify;margin:12px 0;color:var(--arabic-color)}
-.arabic.uthmanic{font-family:"UthmanicHafs","Amiri Quran",serif;line-height:2.35;text-align:justify;font-feature-settings:"liga" 1,"kern" 1}
-.arabic.indopak{font-family:"Noto Nastaliq Urdu","Amiri Quran",serif;line-height:2.6;text-align:right}
-.arabic.mushaf{font-family:"UthmanicHafs","Amiri Quran",serif;line-height:2.35;text-align:justify}
+.arabic{font:30px/2.15 "Noto Sans Arabic",serif;text-align:justify;margin:12px 0;color:var(--arabic-color)}
+.arabic.uthmanic{font-family:"UthmanicHafs","Noto Sans Arabic",serif;line-height:2.35;text-align:justify;font-feature-settings:"liga" 1,"kern" 1}
+.arabic.indopak{font-family:"Noto Nastaliq Urdu","Noto Sans Arabic",serif;line-height:2.6;text-align:right}
+.arabic.mushaf{font-family:"UthmanicHafs","Noto Sans Arabic",serif;line-height:2.35;text-align:justify}
 .arabic.tajweed{line-height:2.35;text-align:justify}
 .tajweed-mark{font-weight:700}
 .tajweed-noon-tanween{color:#f28b82}
@@ -69,10 +69,10 @@ select{flex:1;min-width:0}input{flex:2;min-width:170px}
   src:url('https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2') format('woff2');
   font-display:swap;
 }
-/* خوشنویسی عنوان برند؛ سبک عربی هنری با حفظ خوانایی رابط */
+/* یک‌دست‌سازی تایپوگرافی رابط با Noto Sans Arabic */
 @import url('https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&display=swap');
 .brand-calligraphy, header h1, .home-cover-content h2{
-  font-family:'Aref Ruqaa','Amiri Quran','Amiri',serif!important;
+  font-family:'Noto Sans Arabic','Noto Sans Arabic','Noto Sans Arabic',serif!important;
   font-weight:700;
   letter-spacing:0;
   text-rendering:optimizeLegibility;
@@ -85,7 +85,7 @@ header h1{font-size:clamp(30px,7vw,40px);line-height:1.45;text-shadow:0 2px 10px
   src:url('https://verses.quran.foundation/fonts/quran/hafs/nastaleeq/indopak/indopak-nastaleeq-waqf-lazim-v4.2.1.woff2') format('woff2');
   font-display:swap;
 }
-/* فونت فعلی مصحف عثمانی؛ تا زمان اتصال متن‌های اختصاصی، سایر گزینه‌ها غیرفعال‌اند */
+/* فونت مصحف عثمانی برای متن آیات حفظ می‌شود؛ رابط کاربری از Noto Sans Arabic استفاده می‌کند. */
 #quranFont{flex:1 1 100%;width:100%;min-width:0}
 .translation{border-top:1px solid var(--line);padding-top:10px;line-height:2;font-size:17px;color:var(--translation-color)}
 .tafsir{margin-top:10px;padding:12px;background:#111a15;border-radius:10px;line-height:2;white-space:pre-wrap;color:var(--tafsir-color)}
@@ -97,7 +97,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 /* نمایش تلویزیونی: تصویر قرآن به‌عنوان زیر‌بنا + متن عثمانی خوانا */
 .istiadhah{
   direction:rtl;text-align:center;color:#d8b66b;
-  font-family:"UthmanicHafs","Amiri Quran",serif;
+  font-family:"UthmanicHafs","Noto Sans Arabic",serif;
   font-size:clamp(20px,2.3vw,34px);line-height:1.9;
   padding:10px 12px 2px;
 }
@@ -130,7 +130,7 @@ body.tv-mode #verses:before{
   content:"";position:absolute;inset:9px;border:1px solid rgba(216,182,107,.25);
   border-radius:17px;pointer-events:none
 }
-body.tv-mode .basmala{font-family:"UthmanicHafs","Amiri Quran",serif;
+body.tv-mode .basmala{font-family:"UthmanicHafs","Noto Sans Arabic",serif;
   font-size:clamp(27px,2.7vw,44px);color:#f7dda0;padding:.7vh 0 1vh;margin:0}
 body.tv-mode .istiadhah{font-size:clamp(18px,1.7vw,27px);padding:.4vh 0;color:#e1c47e}
 body.tv-mode .ayah{
@@ -139,7 +139,7 @@ body.tv-mode .ayah{
 }
 body.tv-mode .ayah-content{display:block!important;margin:0;padding:0}
 body.tv-mode .arabic,body.tv-mode .arabic.mushaf,body.tv-mode .arabic.tajweed{
-  font-family:"UthmanicHafs","Amiri Quran",serif!important;
+  font-family:"UthmanicHafs","Noto Sans Arabic",serif!important;
   font-size:clamp(25px,2.45vw,43px)!important;line-height:1.62;
   text-align:center;color:#fff2d7;margin:0;padding:.35vh 0
 }
@@ -259,7 +259,7 @@ nav {
 .home-cover-art>img{position:absolute;inset:0;width:100%;height:100%;max-height:none!important;object-fit:cover;object-position:center;z-index:-2;border-radius:0!important;margin:0!important}
 .home-cover-art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,16,11,.06) 10%,rgba(3,16,11,.18) 42%,rgba(3,16,11,.94) 100%);z-index:-1}
 .home-cover-content{width:100%;padding:42px 20px 34px;color:#f8efd9}
-.home-cover-content h2{font-family:"Amiri Quran",serif;font-size:clamp(34px,7vw,54px);line-height:1.5;color:#f2d48c;margin:0 0 8px;text-shadow:0 2px 12px #000}
+.home-cover-content h2{font-family:"Noto Sans Arabic",serif;font-size:clamp(34px,7vw,54px);line-height:1.5;color:#f2d48c;margin:0 0 8px;text-shadow:0 2px 12px #000}
 .home-cover-content p{font-size:16px;color:#f4ead4;margin:0 auto 22px;line-height:2}
 .home-enter-button{min-width:210px;background:linear-gradient(135deg,#d8b66b,#a9843d)!important;border:1px solid #f3dc9e!important;color:#13251b!important;border-radius:15px!important;padding:14px 24px!important;font-size:18px!important;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 @media(max-width:600px){.home-cover-art{min-height:490px}.home-cover-content{padding:34px 16px 28px}.home-cover-content p{font-size:14px}}
@@ -431,7 +431,7 @@ main{padding:10px 12px}
 .dua-card[hidden]{display:none!important}
 .dua-card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--gold);font-weight:600}
 .dua-card-top small{color:#c9c1ad;font-size:12px;font-weight:400}
-.dua-ar{font-family:'Amiri Quran','Amiri',serif;font-size:clamp(23px,3vw,30px);line-height:2.1;text-align:center;color:#f3e7c8;margin:14px 0}
+.dua-ar{font-family:'Noto Sans Arabic','Noto Sans Arabic',serif;font-size:clamp(23px,3vw,30px);line-height:2.1;text-align:center;color:#f3e7c8;margin:14px 0}
 .dua-fa{font-size:16px;line-height:2;text-align:right;color:#eee7d8}
 .dua-copy{font-size:13px;padding:7px 12px}
 @media(min-width:760px){.dua-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -497,7 +497,7 @@ body.quran-glass-page #reader #heading{
   text-shadow:0 2px 14px rgba(0,0,0,.7);
 }
 body.quran-glass-page #reader #heading h2{
-  color:#f4d58d;font-family:"Amiri Quran",serif;
+  color:#f4d58d;font-family:"Noto Sans Arabic",serif;
   font-size:clamp(32px,6vw,48px);line-height:1.6;
 }
 body.quran-glass-page #reader #heading p{color:#fff0d3}
@@ -1019,11 +1019,11 @@ setTimeout(() => {
     #videos .qv-brand{position:absolute;z-index:7;top:22px;left:24px;display:flex;align-items:center;gap:10px;text-align:left;color:#fff4dc;text-shadow:0 2px 8px #000}
     #videos .qv-brand-mark{width:52px;height:52px;display:grid;place-items:center;border:2px solid #d8b66b;border-radius:13px;color:#f3d58d;font-size:34px;background:#09150dcc}
     #videos .qv-brand strong,#videos .qv-brand small{display:block;line-height:1.35}
-    #videos .qv-brand strong{font-family:"Amiri Quran",serif;font-size:22px}
+    #videos .qv-brand strong{font-family:"Noto Sans Arabic",serif;font-size:22px}
     #videos .qv-brand small{font-size:12px;direction:ltr}
     #videos .qv-surah-plaque{position:absolute;z-index:7;top:20px;right:22px;min-width:230px;padding:10px 22px 12px;text-align:center;border:2px solid #d8b66b;border-radius:16px;background:rgba(7,14,24,.76);box-shadow:0 0 18px #d8b66b24;color:#fff1d2}
     #videos .qv-surah-plaque strong,#videos .qv-surah-plaque span,#videos .qv-surah-plaque small{display:block}
-    #videos .qv-surah-plaque strong{font:28px/1.6 "Amiri Quran",serif}
+    #videos .qv-surah-plaque strong{font:28px/1.6 "Noto Sans Arabic",serif}
     #videos .qv-surah-plaque span{font-size:17px;direction:ltr}
     #videos .qv-surah-plaque small{margin-top:4px;font-size:13px;color:#f1dfba}
     #videos .qv-surah-plaque i{font-style:normal;padding:0 8px;color:#d8b66b}
@@ -1044,11 +1044,11 @@ setTimeout(() => {
     #videos .qv-ayah.qv-current{background:rgba(216,182,107,.15);border:1px solid rgba(216,182,107,.72);box-shadow:inset 0 0 0 1px rgba(216,182,107,.12)}
     #videos .qv-ayah.qv-current .qv-ayah-ar{color:#ffe4a6}
     #videos .qv-ayah.qv-current .qv-ayah-translation{color:#fff0ce}
-    #videos .qv-ayah-ar{display:block;font-family:"UthmanicHafs","Amiri Quran",serif;font-size:clamp(23px,3.2vw,34px);line-height:2.15;color:var(--arabic-color);text-align:justify}
+    #videos .qv-ayah-ar{display:block;font-family:"UthmanicHafs","Noto Sans Arabic",serif;font-size:clamp(23px,3.2vw,34px);line-height:2.15;color:var(--arabic-color);text-align:justify}
     #videos .qv-ayah-num{color:var(--gold);font-size:15px;padding:0 5px;white-space:nowrap}
     #videos .qv-translation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
     #videos .qv-arabic-group{direction:rtl;text-align:right}
-    #videos .qv-arabic-meaning{font-family:"UthmanicHafs","Amiri Quran",serif;font-size:20px;line-height:2.1;text-align:right;color:#fff0d0}
+    #videos .qv-arabic-meaning{font-family:"UthmanicHafs","Noto Sans Arabic",serif;font-size:20px;line-height:2.1;text-align:right;color:#fff0d0}
     #videos .qv-translation-group{min-width:0;padding:8px 10px;border:1px solid rgba(216,182,107,.18);border-radius:10px;background:rgba(5,16,11,.25)}
     #videos .qv-translation-label{display:block;color:var(--gold);font-size:12px;font-weight:700;margin-bottom:3px}
     #videos .qv-ayah-translation{display:block;color:var(--translation-color);font-size:15px;line-height:1.9;text-align:right}
@@ -1192,7 +1192,7 @@ setTimeout(() => {
         border-radius:8px;
       }
       #videos .qv-ayah-ar{
-        font-family:"Amiri Quran",serif!important;
+        font-family:"Noto Sans Arabic",serif!important;
         font-size:clamp(19px,5.1vw,24px)!important;
         line-height:1.55!important;text-align:center;
         font-kerning:normal;font-feature-settings:"liga" 1,"kern" 1;
@@ -1202,7 +1202,7 @@ setTimeout(() => {
       #videos .qv-ayah > .qv-ayah-num{
         position:absolute!important;inset-inline-start:7px!important;inset-inline-end:auto!important;
         right:7px!important;left:auto!important;top:50%!important;transform:translateY(-50%)!important;
-        font-family:"Amiri Quran",serif!important;display:inline-flex!important;align-items:center;justify-content:center;
+        font-family:"Noto Sans Arabic",serif!important;display:inline-flex!important;align-items:center;justify-content:center;
         width:27px;font-size:11px!important;line-height:1;white-space:nowrap;margin:0;color:#f2cf82
       }
       #videos #qvAyahs .qv-translation-grid{display:none!important}
@@ -1448,7 +1448,7 @@ body.quran-glass-page main{max-width:1500px}
 
     <h3 class="source-section-title">فونت‌ها و نمایش نوشتار</h3>
     <article class="source-card source-card-wide">
-      <p>فونت‌های رابط و نوشتار عربی از خانواده‌های Vazirmatn، Amiri Quran، Aref Ruqaa، Noto Nastaliq Urdu و فونت عثمانی حفص استفاده می‌کنند.</p>
+      <p>فونت رابط و نوشته‌های عربی و دری از Noto Sans Arabic استفاده می‌کند؛ متن آیات قرآن با فونت عثمانی حفص نمایش داده می‌شود و گزینهٔ نستعلیق هندی‌ـ‌پاکستانی نیز جداگانه محفوظ است.</p>
       <a href="https://fonts.google.com/" target="_blank" rel="noopener">کتابخانهٔ Google Fonts</a>
       <a href="https://verses.quran.foundation/fonts/" target="_blank" rel="noopener">منبع فونت‌های قرآنی Quran Foundation</a>
     </article>
