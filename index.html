@@ -816,6 +816,7 @@ setTimeout(() => {
     #videos .qv-ayah-panel h4{color:var(--gold);margin:0 0 10px}
     #videos #qvAyahs{max-height:360px;overflow:auto;line-height:2.4;font-family:Amiri,serif;font-size:23px;text-align:justify;color:var(--ink,#f5eddd)}
     #videos .qv-ayah{display:inline;padding:2px 4px}
+    #videos .qv-basmala{display:block;text-align:center;color:var(--gold);font-size:25px;line-height:2.2;margin:0 0 10px}
     #videos .qv-ayah-num{color:var(--gold);font-size:15px;padding:0 5px;white-space:nowrap}
     #videos .qv-stage-content{position:relative;text-align:center;padding:32px;color:#fff;text-shadow:0 2px 14px #000}
     #videos .qv-stage-content h3{font-size:clamp(30px,5vw,52px);color:#f1d38d;margin:20px 0 10px}
@@ -2585,6 +2586,17 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       const rows = quranData.verses.filter(verse => Number(verse.surah) === number);
       if (!rows.length) { ayahsBox.textContent = "آیات این سوره در دادهٔ محلی پیدا نشد."; return; }
       ayahsBox.replaceChildren();
+
+      // The dataset stores the opening basmala separately for surahs 2–8 and 10–114.
+      // Al-Fatiha already includes it as Ayah 1; At-Tawbah has no opening basmala.
+      const surahMeta = quranData.surahs?.find(item => Number(item.surah) === number);
+      if (surahMeta?.opening_basmala_uthmani) {
+        const basmala = document.createElement("div");
+        basmala.className = "qv-basmala";
+        basmala.textContent = surahMeta.opening_basmala_uthmani;
+        ayahsBox.appendChild(basmala);
+      }
+
       rows.forEach(verse => {
         const span = document.createElement("span");
         span.className = "qv-ayah";
