@@ -2601,9 +2601,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       const name = surahs[number - 1];
       title.textContent = "سورهٔ " + name;
       subtitle.textContent = "تلاوت قرآن کریم";
-      const edition = reciter.value === "ar.abdulbasit"
-        ? "ar.abdulbasitmurattal"
-        : reciter.value;
+      // The AlQuranCloud surah-CDN catalog uses ar.abdulbasit (192 kbps).
+      const edition = reciter.value;
       const bitrate = reciter.value === "ar.abdulbasit" ? 192 : 128;
       audio.pause();
       audio.src = "https://cdn.islamic.network/quran/audio-surah/" + bitrate + "/" + edition + "/" + number + ".mp3";
