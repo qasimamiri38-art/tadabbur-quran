@@ -449,6 +449,137 @@ main{padding:10px 12px}
 .live-users-caption{white-space:nowrap}
 @keyframes livePulse{50%{box-shadow:0 0 0 8px rgba(57,201,138,0)}}
 @media(prefers-reduced-motion:reduce){.live-users-indicator{animation:none}}
+
+/* Cinematic glass Quran reader — moonlit desert remains visible behind the text */
+body.quran-glass-page{
+  color:#fff3dc;
+  background:#08162b url("https://images.unsplash.com/photo-1727121798717-5dd950142c00?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=2400") center 42% / cover fixed no-repeat;
+}
+body.quran-glass-page::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,13,31,.28),rgba(7,15,30,.20) 38%,rgba(7,12,22,.44));
+}
+body.quran-glass-page main{position:relative;z-index:1}
+body.quran-glass-page #reader{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:clamp(12px,2.5vw,24px);
+  border:1px solid rgba(238,202,125,.7);border-radius:26px;
+  background:rgba(14,27,49,.14);
+  box-shadow:0 18px 60px rgba(0,0,0,.28),inset 0 0 30px rgba(255,255,255,.035);
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+}
+body.quran-glass-page #reader .selectors,
+body.quran-glass-page #reader .tools{
+  position:relative;z-index:1;
+  padding:12px;margin:10px 0;
+  border:1px solid rgba(226,190,112,.48);border-radius:18px;
+  background:rgba(7,17,33,.43);
+  -webkit-backdrop-filter:blur(15px) saturate(135%);
+  backdrop-filter:blur(15px) saturate(135%);
+  box-shadow:0 8px 24px rgba(0,0,0,.14);
+}
+body.quran-glass-page #reader select,
+body.quran-glass-page #reader input,
+body.quran-glass-page #reader button{
+  background:rgba(9,20,37,.58);
+  border-color:rgba(226,190,112,.52);
+  color:#fff1d2;
+}
+body.quran-glass-page #reader button.active,
+body.quran-glass-page #reader button.primary{
+  background:rgba(188,145,63,.28);
+  border-color:#e5c276;color:#ffe6ad;
+}
+body.quran-glass-page #reader #heading{
+  position:relative;z-index:1;padding:14px 8px 18px;
+  text-shadow:0 2px 14px rgba(0,0,0,.7);
+}
+body.quran-glass-page #reader #heading h2{
+  color:#f4d58d;font-family:"Amiri Quran",serif;
+  font-size:clamp(32px,6vw,48px);line-height:1.6;
+}
+body.quran-glass-page #reader #heading p{color:#fff0d3}
+body.quran-glass-page #reader #verses{position:relative;z-index:1;background:transparent}
+body.quran-glass-page #reader .basmala,
+body.quran-glass-page #reader .istiadhah{
+  border:1px solid rgba(235,197,119,.66);border-radius:19px;
+  background:rgba(7,16,31,.42);
+  -webkit-backdrop-filter:blur(13px) saturate(130%);
+  backdrop-filter:blur(13px) saturate(130%);
+  box-shadow:0 10px 30px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.1);
+  text-shadow:0 2px 12px rgba(0,0,0,.45);
+}
+body.quran-glass-page #reader .ayah{
+  position:relative;overflow:hidden;
+  margin:14px 0;padding:clamp(14px,2.4vw,22px);
+  border:1px solid rgba(232,197,123,.58);border-radius:20px;
+  background:linear-gradient(145deg,rgba(28,43,69,.58),rgba(5,14,29,.48));
+  -webkit-backdrop-filter:blur(16px) saturate(135%);
+  backdrop-filter:blur(16px) saturate(135%);
+  box-shadow:0 12px 32px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.12);
+}
+body.quran-glass-page #reader .ayah-top{
+  direction:rtl;justify-content:space-between;align-items:center;
+  padding-bottom:9px;margin-bottom:8px;
+  color:#f0cf83;border-bottom:1px solid rgba(232,197,123,.24);
+}
+body.quran-glass-page #reader .actions{justify-content:flex-start}
+body.quran-glass-page #reader .actions button{
+  border-radius:999px;background:rgba(6,16,31,.55);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+body.quran-glass-page #reader .ayah-content{
+  display:flex;flex-direction:column;gap:9px;direction:rtl;
+}
+body.quran-glass-page #reader .arabic{
+  width:100%;margin:8px 0 12px;
+  font-size:clamp(30px,5vw,43px)!important;
+  line-height:2.25;text-align:center;
+  text-shadow:0 2px 12px rgba(0,0,0,.35);
+}
+body.quran-glass-page #reader .translation{
+  border:1px solid rgba(231,198,131,.27);border-radius:14px;
+  border-top:1px solid rgba(231,198,131,.27);
+  border-right:0;padding:10px 14px;
+  background:rgba(3,12,25,.30);
+  -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+  line-height:2.05;
+}
+body.quran-glass-page #reader .tafsir{
+  border:1px solid rgba(231,198,131,.24);
+  background:rgba(3,12,25,.42);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+body.quran-glass-page #reader audio{
+  width:100%;margin:12px 0;padding:8px;
+  border:1px solid rgba(231,198,131,.48);border-radius:16px;
+  background:rgba(5,14,28,.62);
+}
+body.quran-glass-page #reader .status{color:#f5d991;text-shadow:0 2px 8px #000}
+body.quran-glass-page footer{position:relative;z-index:1;color:#eee1c8;text-shadow:0 2px 8px #000}
+body.quran-glass-page #videos .qv-ayah-panel,
+body.quran-glass-page #videos .qv-player-bar,
+body.quran-glass-page #videos .qv-ayah,
+body.quran-glass-page #videos .qv-translation-group{
+  background:rgba(8,18,34,.48)!important;
+  -webkit-backdrop-filter:blur(15px) saturate(135%)!important;
+  backdrop-filter:blur(15px) saturate(135%)!important;
+}
+body.quran-glass-page #videos .qv-player-bar{
+  border-color:rgba(235,199,124,.72)!important;
+}
+@media(max-width:700px){
+  body.quran-glass-page #reader{padding:9px;border-radius:21px}
+  body.quran-glass-page #reader .ayah{padding:13px;margin:11px 0;border-radius:17px}
+  body.quran-glass-page #reader .arabic{font-size:clamp(29px,7vw,36px)!important;line-height:2.15}
+  body.quran-glass-page #reader .translation{font-size:15px;padding:9px 11px}
+  body.quran-glass-page #reader .selectors,
+  body.quran-glass-page #reader .tools{padding:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  body.quran-glass-page #reader *{scroll-behavior:auto!important;animation:none!important}
+}
+
 </style>
 
 
@@ -3136,6 +3267,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   })();
 
   function showPage(pageId) {
+    document.body.classList.toggle("quran-glass-page", pageId === "reader" || pageId === "videos");
     pageIds.forEach((id) => {
       const section = byId(id);
       if (section) section.classList.toggle("hidden", id !== pageId);
