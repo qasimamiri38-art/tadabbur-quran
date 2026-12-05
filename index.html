@@ -2811,6 +2811,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         item.appendChild(translationGrid);
         ayahsBox.appendChild(item);
       });
+      if (currentAyahIndex < 0) currentAyahIndex = 0;
+      highlightAyah(1);
 
       const translationSources = [
         { key: "dari_badkhashani", label: "دری" },
