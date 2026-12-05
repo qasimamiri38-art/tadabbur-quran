@@ -987,6 +987,40 @@ setTimeout(() => {
       #videos .qv-stage{min-height:500px}
       #videos .qv-ayah-panel{max-height:28vh}
     }
+    /* Mobile Mushaf mode: fit the complete Arabic text of short surahs without an inner scroll.
+       Translations remain available with CC so they do not squeeze the Arabic verses. */
+    @media(max-width:760px){
+      #videos .qv-ayah-panel{
+        top:112px;bottom:calc(100% + 10px);height:auto;min-height:0;
+        max-height:none;overflow:visible;padding:7px 7px 9px;
+        display:flex;align-items:center;justify-content:center;
+      }
+      #videos #qvAyahs{
+        width:100%;max-height:none;overflow:visible;
+        display:flex;flex-direction:column;justify-content:center;gap:2px;
+        font-size:14px;line-height:1.35;
+      }
+      #videos .qv-ayah{
+        padding:3px 4px!important;margin:0 0 2px!important;
+        border-radius:8px;
+      }
+      #videos .qv-ayah-ar{
+        font-family:"UthmanicHafs","Amiri Quran",serif!important;
+        font-size:clamp(17px,4.7vw,22px)!important;
+        line-height:1.45!important;text-align:center;
+        overflow-wrap:normal;word-break:normal;
+      }
+      #videos .qv-ayah-num{font-size:.5em!important}
+      #videos #qvAyahs .qv-translation-grid{display:none!important}
+      #videos #qvAyahs.qv-translations-visible .qv-translation-grid{
+        display:grid!important;grid-template-columns:1fr!important;
+        gap:3px;margin-top:4px;
+      }
+      #videos #qvAyahs.qv-translations-visible .qv-translation-group{padding:4px 6px}
+      #videos #qvAyahs.qv-translations-visible .qv-translation-label{font-size:9px}
+      #videos #qvAyahs.qv-translations-visible .qv-ayah-translation{font-size:10px;line-height:1.35}
+      #videos .qv-ayah.qv-current{box-shadow:inset 0 0 0 1px rgba(255,218,139,.2),0 0 10px rgba(232,195,112,.12)}
+    }
   </style>
 </section>
 
@@ -2969,8 +3003,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     byQvId("qvPrevious")?.addEventListener("click",() => jumpToAyah(Math.max(0,currentAyahIndex - 1)));
     byQvId("qvNext")?.addEventListener("click",() => jumpToAyah(currentAyahIndex + 1));
     byQvId("qvCaptions")?.addEventListener("click",() => {
-      ayahsBox?.classList.toggle("qv-translations-hidden");
-      byQvId("qvCaptions").classList.toggle("active",!ayahsBox?.classList.contains("qv-translations-hidden"));
+      ayahsBox?.classList.toggle("qv-translations-visible");
+      byQvId("qvCaptions").classList.toggle("active",!!ayahsBox?.classList.contains("qv-translations-visible"));
     });
     byQvId("qvSettings")?.addEventListener("click",() => {
       const settings = byQvId("qvExtraSettings");
