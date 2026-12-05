@@ -3092,7 +3092,9 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         const arabic = document.createElement("span");
         arabic.className = "qv-ayah-ar";
         arabic.dir = "rtl";
-        arabic.textContent = verse.text_uthmani;
+        // Display-only Unicode normalization: Persian Yeh (U+06CC) is mapped to Arabic Yeh (U+064A).
+        // The original Quran source string and JSON file are left unchanged for expert review.
+        arabic.textContent = verse.text_uthmani.replace(/\u06CC/g, "\u064A");
         const mark = document.createElement("span");
         mark.className = "qv-ayah-num";
         mark.dir = "ltr";
@@ -3953,5 +3955,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./dua-language.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
 <script src="./presence-counter.js?v=4"></script>
+<script src="./surah-library-navigation.js?v=1"></script>
+<script src="./quran-display-repair.js?v=1"></script>
 </body>
  
