@@ -2863,13 +2863,16 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = Number(seek.value) / 1000 * audio.duration;
     });
     byQvId("qvVolume")?.addEventListener("input",event => { audio.volume = Number(event.target.value); });
-    byQvId("qvPrevious")?.addEventListener("click",() => {
-      if (currentAyahIndex > 0) { currentAyahIndex -= 2; audio.pause(); audio.dispatchEvent(new Event("ended")); }
-      else { audio.currentTime = 0; audio.play().catch(() => {}); }
-    });
-    byQvId("qvNext")?.addEventListener("click",() => {
-      if (currentAyahIndex < audioAyahs.length - 1) { audio.pause(); audio.dispatchEvent(new Event("ended")); }
-    });
+    const jumpToAyah = index => {
+      if (!audioAyahs.length || index < 0 || index >= audioAyahs.length) return;
+      currentAyahIndex = index;
+      audio.src = audioAyahs[index].audio;
+      audio.load();
+      highlightAyah(audioAyahs[index].numberInSurah || index + 1);
+      audio.play().catch(() => { status.textContent = "برای پخش آیه، دکمهٔ پخش را لمس کن."; });
+    };
+    byQvId("qvPrevious")?.addEventListener("click",() => jumpToAyah(Math.max(0,currentAyahIndex - 1)));
+    byQvId("qvNext")?.addEventListener("click",() => jumpToAyah(currentAyahIndex + 1));
     byQvId("qvCaptions")?.addEventListener("click",() => {
       ayahsBox?.classList.toggle("qv-translations-hidden");
       byQvId("qvCaptions").classList.toggle("active",!ayahsBox?.classList.contains("qv-translations-hidden"));
