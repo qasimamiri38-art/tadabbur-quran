@@ -2601,9 +2601,14 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       const name = surahs[number - 1];
       title.textContent = "سورهٔ " + name;
       subtitle.textContent = "تلاوت قرآن کریم";
-      audio.src = "https://cdn.islamic.network/quran/audio-surah/128/" + reciter.value + "/" + number + ".mp3";
+      const edition = reciter.value === "ar.abdulbasit"
+        ? "ar.abdulbasitmurattal"
+        : reciter.value;
+      const bitrate = reciter.value === "ar.abdulbasit" ? 192 : 128;
+      audio.pause();
+      audio.src = "https://cdn.islamic.network/quran/audio-surah/" + bitrate + "/" + edition + "/" + number + ".mp3";
       audio.load();
-      status.textContent = "تلاوت سورهٔ " + name + " آمادهٔ پخش است.";
+      status.textContent = "در حال آماده‌سازی تلاوت سورهٔ " + name + "؛ برای پخش دکمهٔ ▶ را بزن.";
       if (autoplay) audio.play().catch(() => { status.textContent = "برای آغاز تلاوت، دکمهٔ پخش را لمس کن."; });
     }
     select.addEventListener("change", () => loadRecitation(false));
