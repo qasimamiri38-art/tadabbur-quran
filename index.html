@@ -1023,8 +1023,13 @@ setTimeout(() => {
         font-kerning:normal;font-feature-settings:"liga" 1,"kern" 1;
         letter-spacing:normal;overflow-wrap:normal;word-break:normal;
       }
-      #videos .qv-ayah{position:relative;padding-right:38px!important;padding-left:4px!important}
-      #videos .qv-ayah-num{position:absolute;right:7px;left:auto;top:50%;transform:translateY(-50%);font-family:"Amiri Quran",serif!important;display:inline-flex;align-items:center;justify-content:center;width:27px;font-size:11px!important;line-height:1;white-space:nowrap;margin:0;color:#f2cf82}
+      #videos .qv-ayah{position:relative!important;padding-inline-start:38px!important;padding-inline-end:4px!important;padding-right:38px!important;padding-left:4px!important}
+      #videos .qv-ayah > .qv-ayah-num{
+        position:absolute!important;inset-inline-start:7px!important;inset-inline-end:auto!important;
+        right:7px!important;left:auto!important;top:50%!important;transform:translateY(-50%)!important;
+        font-family:"Amiri Quran",serif!important;display:inline-flex!important;align-items:center;justify-content:center;
+        width:27px;font-size:11px!important;line-height:1;white-space:nowrap;margin:0;color:#f2cf82
+      }
       #videos #qvAyahs .qv-translation-grid{display:none!important}
       #videos #qvAyahs.qv-translations-visible .qv-translation-grid{
         display:grid!important;grid-template-columns:1fr!important;
@@ -2796,6 +2801,10 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       const rows = quranData.verses.filter(verse => Number(verse.surah) === number);
       if (!rows.length) { ayahsBox.textContent = "آیات این سوره در دادهٔ محلی پیدا نشد."; return; }
       ayahsBox.replaceChildren();
+      /* Start each newly selected surah at its first verse, not the previous surah's scroll position. */
+      ayahsBox.scrollTop = 0;
+      const versePanel = ayahsBox.closest(".qv-ayah-panel");
+      if (versePanel) versePanel.scrollTop = 0;
 
       // The dataset stores the opening basmala separately for surahs 2–8 and 10–114.
       // Al-Fatiha already includes it as Ayah 1; At-Tawbah has no opening basmala.
