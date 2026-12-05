@@ -2891,7 +2891,11 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     });
     const extraSettings = byQvId("qvExtraSettings");
     const reciterSelect = byQvId("qvReciter");
-    if (extraSettings && reciterSelect) extraSettings.appendChild(reciterSelect);
+    const reciterLabel = document.querySelector('label[for="qvReciter"]');
+    if (extraSettings && reciterSelect) {
+      if (reciterLabel) extraSettings.appendChild(reciterLabel);
+      extraSettings.appendChild(reciterSelect);
+    }
     loadRecitation(false);
   })();
 
