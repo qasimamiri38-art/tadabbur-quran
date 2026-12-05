@@ -453,17 +453,13 @@ main{padding:10px 12px}
 /* Cinematic glass Quran reader — moonlit desert remains visible behind the text */
 body.quran-glass-page{
   color:#fff3dc;
-  background:#08162b url("https://images.unsplash.com/photo-1727121798717-5dd950142c00?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=2400") center 42% / cover fixed no-repeat;
+  background:#08162b url("./hero-quran.png") center 42% / cover fixed no-repeat;
 }
 body.quran-glass-page::before{
   content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:
-    radial-gradient(circle at 76% 18%,rgba(255,247,221,.96) 0 31px,rgba(255,224,161,.28) 36px,transparent 88px),
-    radial-gradient(2px 2px at 12% 18%,rgba(255,245,220,.9) 50%,transparent 65%),
-    radial-gradient(1.5px 1.5px at 29% 11%,rgba(255,255,255,.85) 50%,transparent 65%),
-    radial-gradient(2px 2px at 88% 31%,rgba(255,238,200,.9) 50%,transparent 65%),
-    radial-gradient(1.5px 1.5px at 63% 9%,rgba(255,255,255,.8) 50%,transparent 65%),
-    linear-gradient(180deg,rgba(5,13,31,.22),rgba(7,15,30,.16) 38%,rgba(7,12,22,.42));
+    linear-gradient(180deg,rgba(5,13,31,.30),rgba(7,15,30,.18) 36%,rgba(7,12,22,.46)),
+    radial-gradient(ellipse at center,transparent 38%,rgba(3,10,22,.22) 100%);
 }
 body.quran-glass-page main{position:relative;z-index:1}
 body.quran-glass-page #reader{
@@ -1242,7 +1238,24 @@ setTimeout(() => {
       #videos #qvAyahs.qv-translations-visible .qv-ayah-translation{font-size:12px;line-height:1.65}
       #videos .qv-moon{left:49%!important;top:14%!important;width:clamp(58px,12vw,76px)!important}
     }
-  </style>
+  
+/* Approved glass recitation finish: reveal the existing mosque artwork behind every frosted panel. */
+body.quran-glass-page header{
+  position:relative;z-index:2;
+  background:rgba(7,18,34,.46);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  backdrop-filter:blur(18px) saturate(140%);
+  border-bottom:1px solid rgba(238,202,125,.58);
+  box-shadow:0 8px 30px rgba(0,0,0,.16);
+}
+body.quran-glass-page #tadabburNavigation{
+  background:rgba(7,17,33,.42);
+  -webkit-backdrop-filter:blur(16px) saturate(135%);
+  backdrop-filter:blur(16px) saturate(135%);
+  border-color:rgba(226,190,112,.52);
+}
+body.quran-glass-page main{max-width:1500px}
+</style>
 </section>
 
 <section id="memorize" class="hidden">
