@@ -212,3 +212,17 @@ body.quran-glass-page #reflection:before{
   }
   #videos .qv-translation-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* Make CC deterministic at every viewport width: translations are visible by default,
+   and the CC button hides/shows only the translation row, never the Arabic ayah. */
+#videos #qvAyahs .qv-translation-grid{display:grid!important}
+#videos #qvAyahs.qv-translations-hidden .qv-translation-grid{display:none!important}
+#videos #qvAyahs .qv-translation-group{font-size:inherit}
+#videos #qvAyahs .qv-translation-label{font-size:13px!important}
+#videos #qvAyahs .qv-ayah-translation{font-size:16px!important;line-height:1.9!important}
+@media(max-width:760px){
+  #videos #qvAyahs .qv-translation-grid{grid-template-columns:minmax(0,1fr)!important}
+  #videos #qvAyahs .qv-translation-label{font-size:12px!important}
+  #videos #qvAyahs .qv-ayah-translation{font-size:15px!important;line-height:1.8!important}
+}
