@@ -771,6 +771,56 @@ setTimeout(() => {
 </div>
 <div id="status" class="status" role="status">در حال بارگذاری قرآن…</div><div id="heading" class="heading"></div><div id="verses"></div>
 </section>
+
+<section id="videos" class="hidden">
+  <div class="qv-wrap">
+    <div class="qv-heading">
+      <p class="qv-kicker">تجربهٔ تصویری تدبّر القرآن</p>
+      <h2>🎬 ویدیوهای قرآن کریم</h2>
+      <p>سوره را انتخاب کن و تلاوت آن را در فضای آرام قرآنی بشنو.</p>
+    </div>
+    <div class="qv-stage">
+      <div class="qv-stage-shade"></div>
+      <div class="qv-stage-content">
+        <span class="qv-live">تلاوت قرآن کریم</span>
+        <h3 id="qvSurahTitle">سورهٔ الفاتحه</h3>
+        <p id="qvSurahSubtitle">به نام خداوند بخشندهٔ مهربان</p>
+        <span class="qv-stage-note">نمای سینمایی قرآن · نسخهٔ آغازین</span>
+      </div>
+    </div>
+    <div class="qv-controls panel">
+      <label for="qvSurah">انتخاب از میان ۱۱۴ سوره</label>
+      <select id="qvSurah"></select>
+      <label for="qvReciter">انتخاب قاری</label>
+      <select id="qvReciter">
+        <option value="ar.alafasy">استاد مشاری بن راشد العفاسی</option>
+        <option value="ar.abdulbasit">استاد عبدالباسط عبدالصمد</option>
+        <option value="ar.husary">استاد محمود خلیل الحصری</option>
+      </select>
+      <audio id="qvAudio" controls preload="none"></audio>
+      <p id="qvStatus" class="status" role="status" aria-live="polite">برای شنیدن تلاوت، سوره و قاری را انتخاب کن.</p>
+    </div>
+    <p class="qv-disclaimer">این بخش فعلاً چارچوب پخش و انتخاب سوره را دارد. برای نمایش ویدیوی واقعی هر ۱۱۴ سوره، باید فایل‌های ویدیویی دارای مجوز و هماهنگ‌سازی متن آیات با تلاوت به آن افزوده شود.</p>
+  </div>
+  <style>
+    #videos .qv-wrap{max-width:1050px;margin:12px auto 30px}
+    #videos .qv-heading{text-align:center;margin:12px 0 22px}
+    #videos .qv-kicker{color:var(--gold);letter-spacing:.08em;margin:0 0 8px}
+    #videos .qv-heading h2{color:var(--gold);margin:0 0 8px}
+    #videos .qv-stage{position:relative;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #b99a58;border-radius:22px;background:linear-gradient(180deg,rgba(5,17,14,.18),rgba(4,15,12,.9)),url('./hero-quran.png') center/cover,#081b16;box-shadow:0 18px 50px #0005}
+    #videos .qv-stage-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 35%,transparent 0,rgba(2,12,9,.28) 70%)}
+    #videos .qv-stage-content{position:relative;text-align:center;padding:32px;color:#fff;text-shadow:0 2px 14px #000}
+    #videos .qv-stage-content h3{font-size:clamp(30px,5vw,52px);color:#f1d38d;margin:20px 0 10px}
+    #videos .qv-stage-content p{font-size:clamp(18px,3vw,25px)}
+    #videos .qv-live{display:inline-block;border:1px solid #d9bd78;border-radius:30px;padding:7px 16px;color:#f3dda9}
+    #videos .qv-stage-note{font-size:13px;color:#e7d8b3}
+    #videos .qv-controls{display:grid;gap:12px;margin-top:18px}
+    #videos .qv-controls select,#videos .qv-controls audio{width:100%;min-height:44px}
+    #videos .qv-disclaimer{font-size:13px;line-height:1.9;color:var(--muted);text-align:center;margin:14px auto;max-width:850px}
+    @media(max-width:600px){#videos .qv-stage{min-height:270px}#videos .qv-stage-content{padding:22px}}
+  </style>
+</section>
+
 <section id="memorize" class="hidden">
 <div class="panel"><div class="panel" id="allSurahMemorize">
   <h2 style="color:var(--gold)">📖 حفظ تمام سوره‌های قرآن</h2>
@@ -2432,6 +2482,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   nav.innerHTML = `
     <button type="button" data-page="home" class="active">🏠 خانه</button>
     <button type="button" data-page="reader">📖 قرآن کریم</button>
+    <button type="button" data-page="videos">🎬 ویدیوهای قرآن</button>
     <button type="button" data-page="duas">🤲 دعاها</button>
     <button type="button" data-page="prayer">🕌 اذان و قبله</button>
     <button type="button" data-page="reciters">🎙️ کتابخانه قاریان</button>
@@ -2445,7 +2496,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   if (connectionBar) connectionBar.after(nav);
   else main.prepend(nav);
 
-  const pageIds = ["home", "reader", "duas", "prayer", "reciters", "memorize", "saved", "about", "feedback"];
+  const pageIds = ["home", "reader", "videos", "duas", "prayer", "reciters", "memorize", "saved", "about", "feedback"];
 
   // Search, category filters, and copy actions for the Quranic dua library.
   const duaSearch = byId("duaSearch");
@@ -2485,6 +2536,52 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   });
 
   
+
+  // Initial Quran video-library player: all 114 surahs with streaming recitation.
+  (() => {
+    const select = byId("qvSurah");
+    const reciter = byId("qvReciter");
+    const audio = byId("qvAudio");
+    const title = byId("qvSurahTitle");
+    const subtitle = byId("qvSurahSubtitle");
+    const status = byId("qvStatus");
+    if (!select || !reciter || !audio) return;
+    const surahs = [
+      "الفاتحه","البقره","آل عمران","النساء","المائده","الأنعام","الأعراف","الأنفال","التوبه","یونس",
+      "هود","یوسف","الرعد","ابراهیم","الحجر","النحل","الإسراء","الکهف","مریم","طه",
+      "الأنبیاء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنکبوت","الروم",
+      "لقمان","السجده","الأحزاب","سبأ","فاطر","یس","الصافات","ص","الزمر","غافر",
+      "فصلت","الشوری","الزخرف","الدخان","الجاثیه","الأحقاف","محمد","الفتح","الحجرات","ق",
+      "الذاریات","الطور","النجم","القمر","الرحمن","الواقعه","الحدید","المجادله","الحشر","الممتحنه",
+      "الصف","الجمعه","المنافقون","التغابن","الطلاق","التحریم","الملک","القلم","الحاقه","المعارج",
+      "نوح","الجن","المزمل","المدثر","القیامه","الإنسان","المرسلات","النبأ","النازعات","عبس",
+      "التکویر","الإنفطار","المطففین","الإنشقاق","البروج","الطارق","الأعلی","الغاشیه","الفجر","البلد",
+      "الشمس","اللیل","الضحی","الشرح","التین","العلق","القدر","البینه","الزلزله","العادیات",
+      "القارعه","التکاثر","العصر","الهمزه","الفیل","قریش","الماعون","الکوثر","الکافرون","النصر",
+      "المسد","الإخلاص","الفلق","الناس"
+    ];
+    surahs.forEach((name, i) => {
+      const option = document.createElement("option");
+      option.value = String(i + 1);
+      option.textContent = (i + 1) + " · سورهٔ " + name;
+      select.appendChild(option);
+    });
+    function loadRecitation(autoplay) {
+      const number = Number(select.value) || 1;
+      const name = surahs[number - 1];
+      title.textContent = "سورهٔ " + name;
+      subtitle.textContent = "تلاوت قرآن کریم";
+      audio.src = "https://cdn.islamic.network/quran/audio-surah/128/" + reciter.value + "/" + number + ".mp3";
+      audio.load();
+      status.textContent = "تلاوت سورهٔ " + name + " آمادهٔ پخش است.";
+      if (autoplay) audio.play().catch(() => { status.textContent = "برای آغاز تلاوت، دکمهٔ پخش را لمس کن."; });
+    }
+    select.addEventListener("change", () => loadRecitation(false));
+    reciter.addEventListener("change", () => loadRecitation(false));
+    audio.addEventListener("error", () => { status.textContent = "فایل این تلاوت در دسترس نیست؛ قاری دیگری را انتخاب کن."; });
+    loadRecitation(false);
+  })();
+
   function showPage(pageId) {
     pageIds.forEach((id) => {
       const section = byId(id);
