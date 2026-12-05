@@ -991,8 +991,8 @@ setTimeout(() => {
        Translations remain available with CC so they do not squeeze the Arabic verses. */
     @media(max-width:760px){
       #videos .qv-ayah-panel{
-        top:112px;bottom:calc(100% + 10px);height:auto;min-height:0;
-        max-height:none;overflow:visible;padding:7px 7px 9px;
+        top:auto;bottom:calc(100% + 10px);height:auto;min-height:0;
+        max-height:min(60svh,520px);overflow-y:auto;overflow-x:hidden;padding:7px 7px 9px;
         display:flex;align-items:center;justify-content:center;
       }
       #videos #qvAyahs{
