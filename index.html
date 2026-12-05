@@ -1005,12 +1005,13 @@ setTimeout(() => {
         border-radius:8px;
       }
       #videos .qv-ayah-ar{
-        font-family:"UthmanicHafs","Amiri Quran",serif!important;
-        font-size:clamp(17px,4.7vw,22px)!important;
-        line-height:1.45!important;text-align:center;
-        overflow-wrap:normal;word-break:normal;
+        font-family:"Amiri Quran",serif!important;
+        font-size:clamp(19px,5.1vw,24px)!important;
+        line-height:1.55!important;text-align:center;
+        font-kerning:normal;font-feature-settings:"liga" 1,"kern" 1;
+        letter-spacing:normal;overflow-wrap:normal;word-break:normal;
       }
-      #videos .qv-ayah-num{font-size:.5em!important}
+      #videos .qv-ayah-num{font-family:"Amiri Quran",serif!important;display:inline-block;font-size:.58em!important;line-height:1;white-space:nowrap;vertical-align:middle;margin-inline:5px;color:#f2cf82}
       #videos #qvAyahs .qv-translation-grid{display:none!important}
       #videos #qvAyahs.qv-translations-visible .qv-translation-grid{
         display:grid!important;grid-template-columns:1fr!important;
@@ -2810,7 +2811,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         mark.className = "qv-ayah-num";
         mark.dir = "ltr";
         mark.style.unicodeBidi = "isolate";
-        mark.textContent = "۞" + verse.ayah;
+        mark.textContent = "﴿" + verse.ayah + "﴾";
         arabic.appendChild(mark);
         item.appendChild(arabic);
 
