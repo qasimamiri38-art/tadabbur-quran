@@ -3374,7 +3374,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   });
 
   function showPage(pageId) {
-    document.body.classList.toggle("quran-glass-page", pageId === "reader" || pageId === "videos");
+    document.body.classList.toggle("quran-glass-page", pageId === "reader" || pageId === "videos" || pageId === "reflection");
     pageIds.forEach((id) => {
       const section = byId(id);
       if (section) section.classList.toggle("hidden", id !== pageId);
