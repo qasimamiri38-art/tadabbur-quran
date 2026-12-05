@@ -809,7 +809,6 @@ setTimeout(() => {
       <div class="qv-ayah-panel"><div id="qvAyahs" dir="rtl" aria-live="polite">متن آیات پس از بارگذاری نمایش داده می‌شود.</div></div>
       <p id="qvStatus" class="status qv-status-hidden" role="status" aria-live="polite">برای شنیدن تلاوت، سوره و قاری را انتخاب کن.</p>
     </div>
-      <p class="qv-photo-credit qv-photo-credit-inside">تصویر پس‌زمینه: <a href="https://unsplash.com/photos/a-full-moon-rising-over-a-desert-landscape-U4VZ9wJB-go" target="_blank" rel="noopener">Mo / Unsplash</a></p>
     </div>
   </div>
   <style>
@@ -829,6 +828,10 @@ setTimeout(() => {
     #videos .qv-translation-group{background:rgba(5,13,20,.76);border-color:rgba(232,195,112,.45);text-align:center}
     #videos .qv-arabic-group{display:block}
     #videos .qv-hidden-selects{display:none!important}
+    #videos #qvExtraSettings:not([hidden]) .qv-hidden-selects{display:grid!important;gap:8px}
+    #videos #qvExtraSettings:not([hidden]) .qv-hidden-selects label{color:#f7e7c4}
+    #videos .qv-moon{left:28%;right:auto;top:12%;width:clamp(54px,8vw,92px);background:radial-gradient(circle at 35% 32%,#fffbe8 0%,#f6e4b0 48%,#d6b66c 100%);box-shadow:0 0 18px 5px #f5d98b55,0 0 55px 18px #f5d98b24}
+    #videos .qv-moon span{display:none}
 
     #videos .qv-controls label{color:#f7e7c4}
     #videos .qv-ayah-panel{max-height:340px;overflow:auto;background:rgba(5,13,20,.68);border-color:#9c804a}
