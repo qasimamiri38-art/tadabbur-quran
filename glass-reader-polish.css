@@ -226,3 +226,47 @@ body.quran-glass-page #reflection:before{
   #videos #qvAyahs .qv-translation-label{font-size:12px!important}
   #videos #qvAyahs .qv-ayah-translation{font-size:15px!important;line-height:1.8!important}
 }
+
+
+/* Mushaf integrity: keep the opening basmala attached to Ayah 1 and
+   shape every Arabic glyph with the Uthmani Hafs font on mobile and desktop. */
+#videos #qvAyahs .qv-basmala{
+  display:block!important;
+  position:static!important;
+  direction:rtl!important;
+  unicode-bidi:plaintext;
+  font-family:"UthmanicHafs","Amiri Quran","Amiri",serif!important;
+  font-size:clamp(27px,3.2vw,36px)!important;
+  font-weight:400!important;
+  line-height:2.1!important;
+  letter-spacing:normal!important;
+  word-spacing:normal!important;
+  text-align:center!important;
+  color:#f4d58e!important;
+  margin:0 auto 12px!important;
+  padding:4px 8px 10px!important;
+  border-bottom:1px solid rgba(232,195,112,.28);
+  font-synthesis:none;
+}
+#videos #qvAyahs .qv-ayah-ar{
+  font-family:"UthmanicHafs","Amiri Quran","Amiri",serif!important;
+  font-feature-settings:"kern" 1,"liga" 1;
+  font-kerning:normal;
+  font-synthesis:none;
+  letter-spacing:normal!important;
+  word-spacing:normal!important;
+  direction:rtl!important;
+  unicode-bidi:plaintext;
+  text-align:center!important;
+}
+@media(max-width:760px){
+  #videos #qvAyahs .qv-basmala{
+    font-size:clamp(25px,6.2vw,32px)!important;
+    line-height:2!important;
+    margin-bottom:8px!important;
+  }
+  #videos #qvAyahs .qv-ayah-ar{
+    font-size:clamp(29px,6.7vw,39px)!important;
+    line-height:2.05!important;
+  }
+}
