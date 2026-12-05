@@ -92,3 +92,57 @@ body.quran-glass-page .live-users-card{
 @media(prefers-reduced-motion:reduce){
   body.quran-glass-page #reader button{transition:none}
 }
+
+
+/* Smoky-glass reflection window */
+body.quran-glass-page #reflection{
+  position:relative;isolation:isolate;overflow:hidden;
+  max-width:1120px;margin:14px auto 28px;padding:clamp(14px,3vw,34px);
+  border:1px solid rgba(235,199,124,.72);border-radius:28px;
+  background:
+    linear-gradient(180deg,rgba(5,12,24,.46),rgba(3,10,20,.78)),
+    url("./hero-quran.png") center 42%/cover fixed;
+  box-shadow:0 24px 70px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.13);
+}
+body.quran-glass-page #reflection:before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:rgba(7,16,31,.28);
+  -webkit-backdrop-filter:blur(3px) saturate(115%);
+  backdrop-filter:blur(3px) saturate(115%);
+}
+#reflection .reflection-wrap{max-width:980px;margin:auto;color:#f8efdd}
+#reflection .reflection-hero{text-align:center;padding:12px 12px 22px}
+#reflection .reflection-kicker{display:inline-block;padding:5px 13px;border:1px solid rgba(236,199,119,.52);border-radius:30px;color:#f2d58f;background:rgba(6,14,27,.44);font-size:13px}
+#reflection .reflection-hero h2{margin:12px 0 4px;color:#f6d991;font-size:clamp(30px,5vw,46px);font-family:"Amiri Quran",serif}
+#reflection .reflection-hero>p{margin:0;color:#f2e5cb}
+#reflection .reflection-picker{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:18px auto 0}
+#reflection .reflection-picker label{color:#f6dfac}
+#reflection .reflection-picker select{min-width:min(100%,250px);background:rgba(5,15,31,.82);color:#fff4df;border:1px solid rgba(237,198,116,.66);border-radius:12px;padding:10px}
+#reflection .reflection-verse-card{
+  padding:clamp(18px,4vw,34px);text-align:center;
+  border:1px solid rgba(240,203,126,.8);border-radius:22px;
+  background:rgba(7,17,35,.66);
+  -webkit-backdrop-filter:blur(18px) saturate(125%);
+  backdrop-filter:blur(18px) saturate(125%);
+  box-shadow:0 14px 38px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.12)
+}
+#reflection .reflection-verse-meta{color:#e8c77f;font-size:13px}
+#reflection .reflection-arabic{margin:14px 0 10px;color:#fff3d7;font:clamp(30px,5vw,46px)/2 "UthmanicHafs","Amiri Quran",serif;text-shadow:0 3px 14px #0008}
+#reflection .reflection-translation{max-width:760px;margin:0 auto;color:#f2e6d0;font-size:clamp(15px,2vw,19px);line-height:2}
+#reflection .reflection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:16px}
+#reflection .reflection-note{
+  min-width:0;padding:20px 18px;border:1px solid rgba(232,195,112,.48);border-radius:18px;
+  background:rgba(5,14,29,.72);box-shadow:0 10px 30px rgba(0,0,0,.2);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)
+}
+#reflection .reflection-icon{font-size:24px}
+#reflection .reflection-note h3{margin:8px 0;color:#f0d18b;font-size:18px}
+#reflection .reflection-note p{margin:0;color:#eee3d0;line-height:2;font-size:14px}
+#reflection .reflection-source-note{margin:18px auto 12px;text-align:center;color:#e8d8b9;font-size:12px;line-height:1.9}
+#reflection .reflection-open-reader{display:block;margin:0 auto;padding:11px 22px;border:1px solid #e7c477;border-radius:14px;background:rgba(173,132,57,.2);color:#ffe6ac;font-weight:700}
+@media(max-width:760px){
+  body.quran-glass-page #reflection{margin:8px 0 20px;padding:12px;border-radius:20px;background-attachment:scroll}
+  #reflection .reflection-grid{grid-template-columns:1fr}
+  #reflection .reflection-note{padding:16px}
+  #reflection .reflection-arabic{line-height:1.9}
+}
