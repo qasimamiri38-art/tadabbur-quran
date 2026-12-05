@@ -907,6 +907,44 @@ setTimeout(() => {
 <div id="status" class="status" role="status">در حال بارگذاری قرآن…</div><div id="heading" class="heading"></div><div id="verses"></div>
 </section>
 
+<section id="reflection" class="hidden">
+  <div class="reflection-wrap">
+    <div class="reflection-hero">
+      <span class="reflection-kicker">توقّف، تأمّل، وطبّق</span>
+      <h2>پنجرهٔ تدبّر</h2>
+      <p>از خواندن آیه تا اندیشیدن در پیام آن</p>
+      <div class="reflection-picker">
+        <label for="reflectionAyah">آیهٔ مورد تدبّر</label>
+        <select id="reflectionAyah" aria-label="انتخاب آیه برای تدبّر"></select>
+      </div>
+    </div>
+    <article class="reflection-verse-card">
+      <div class="reflection-verse-meta" id="reflectionMeta">سوره و شمارهٔ آیه</div>
+      <p class="reflection-arabic" id="reflectionArabic" lang="ar" dir="rtl">برای نمایش آیه، نخست یک سوره را در بخش قرآن باز کنید.</p>
+      <p class="reflection-translation" id="reflectionTranslation"></p>
+    </article>
+    <div class="reflection-grid">
+      <article class="reflection-note">
+        <span class="reflection-icon">📜</span>
+        <h3>حکایت و زمینهٔ آیه</h3>
+        <p id="reflectionStory">حکایت‌ها و شأن نزول تنها پس از بررسی منبع معتبر در این بخش نمایش داده می‌شوند؛ روایت بی‌منبع به قرآن نسبت داده نخواهد شد.</p>
+      </article>
+      <article class="reflection-note">
+        <span class="reflection-icon">🌿</span>
+        <h3>عبرت و توضیح</h3>
+        <p id="reflectionTafsir">اگر برای این آیه تفسیر انتخاب کرده باشید، توضیح آن در اینجا نمایش داده می‌شود.</p>
+      </article>
+      <article class="reflection-note">
+        <span class="reflection-icon">💡</span>
+        <h3>تدبّر در زندگی</h3>
+        <p id="reflectionPractice">در پرتو این آیه، امروز چه چیزی را می‌توانم بهتر بفهمم، اصلاح کنم یا به آن عمل کنم؟</p>
+      </article>
+    </div>
+    <p class="reflection-source-note">متن آیه و ترجمه از بخش قرآن برنامه گرفته می‌شود. حکایت و تفسیر باید با نام منبع معتبر ارائه شوند.</p>
+    <button type="button" class="reflection-open-reader" id="reflectionOpenReader">📖 بازگشت به قرآن کریم</button>
+  </div>
+</section>
+
 <section id="videos" class="hidden">
   <div class="qv-wrap">
     <div class="qv-stage">
@@ -2924,6 +2962,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     <button type="button" data-page="home" class="active">🏠 خانه</button>
     <button type="button" data-page="reader">📖 قرآن کریم</button>
     <button type="button" data-page="videos">🎬 ویدیوهای قرآن</button>
+    <button type="button" data-page="reflection">✨ پنجرهٔ تدبّر</button>
     <button type="button" data-page="duas">🤲 دعاها</button>
     <button type="button" data-page="prayer">🕌 اذان و قبله</button>
     <button type="button" data-page="reciters">🎙️ کتابخانه قاریان</button>
@@ -2937,7 +2976,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   if (connectionBar) connectionBar.after(nav);
   else main.prepend(nav);
 
-  const pageIds = ["home", "reader", "videos", "duas", "prayer", "reciters", "memorize", "saved", "about", "feedback"];
+  const pageIds = ["home", "reader", "videos", "reflection", "duas", "prayer", "reciters", "memorize", "saved", "about", "feedback"];
 
   // Search, category filters, and copy actions for the Quranic dua library.
   const duaSearch = byId("duaSearch");
@@ -3296,8 +3335,46 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     loadRecitation(false);
   })();
 
+  function renderReflectionWindow() {
+    const picker = byId("reflectionAyah");
+    if (!picker) return;
+    const previous = picker.value;
+    picker.replaceChildren();
+    if (!Array.isArray(verses) || verses.length === 0) {
+      const empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "ابتدا یک سوره را در بخش قرآن باز کنید";
+      picker.appendChild(empty);
+      byId("reflectionMeta").textContent = "هنوز آیه‌ای بارگذاری نشده است";
+      byId("reflectionArabic").textContent = "برای دیدن آیه و تدبّر آن، به بخش قرآن کریم بروید و یک سوره را انتخاب کنید.";
+      byId("reflectionTranslation").textContent = "";
+      byId("reflectionTafsir").textContent = "پس از بارگذاری آیه و انتخاب تفسیر، توضیح معتبر در این قسمت نمایش داده می‌شود.";
+      return;
+    }
+    verses.forEach((verse, index) => {
+      const item = document.createElement("option");
+      item.value = String(index);
+      item.textContent = "آیهٔ " + verse.n;
+      picker.appendChild(item);
+    });
+    picker.value = previous !== "" && Number(previous) < verses.length ? previous : "0";
+    const verse = verses[Number(picker.value)] || verses[0];
+    const surahSelect = byId("surah");
+    const surahName = surahSelect?.selectedOptions?.[0]?.textContent || ("سورهٔ " + verse.surah);
+    byId("reflectionMeta").textContent = surahName + " · آیهٔ " + verse.n;
+    byId("reflectionArabic").textContent = verse.arabic || "";
+    byId("reflectionTranslation").textContent = verse.translation || "ترجمهٔ این آیه در زبان انتخاب‌شده موجود نیست.";
+    byId("reflectionTafsir").textContent = verse.tafsir || "برای این آیه هنوز تفسیر بارگذاری نشده است. از بخش قرآن، یک تفسیر معتبر انتخاب کنید تا متن آن اینجا نمایش داده شود.";
+    byId("reflectionStory").textContent = "حکایت یا شأن نزول این آیه تنها پس از بررسی منبع معتبر افزوده می‌شود. در این نسخه، مطلب بی‌منبع به آیه نسبت داده نمی‌شود.";
+  }
+  byId("reflectionAyah")?.addEventListener("change", renderReflectionWindow);
+  byId("reflectionOpenReader")?.addEventListener("click", () => {
+    const readerButton = nav.querySelector('[data-page="reader"]');
+    if (readerButton) readerButton.click();
+  });
+
   function showPage(pageId) {
-    document.body.classList.toggle("quran-glass-page", pageId === "reader" || pageId === "videos");
+    document.body.classList.toggle("quran-glass-page", pageId === "reader" || pageId === "videos" || pageId === "reflection");
     pageIds.forEach((id) => {
       const section = byId(id);
       if (section) section.classList.toggle("hidden", id !== pageId);
@@ -3308,6 +3385,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     if (pageId === "saved" && typeof window.renderSaved === "function") {
       window.renderSaved();
     }
+    if (pageId === "reflection") renderReflectionWindow();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   const feedbackForm = byId("readerFeedbackForm");
