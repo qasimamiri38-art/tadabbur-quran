@@ -3098,17 +3098,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
 
         const translationGrid = document.createElement("div");
         translationGrid.className = "qv-translation-grid";
-        const arabicGroup = document.createElement("div");
-        arabicGroup.className = "qv-translation-group qv-arabic-group";
-        const arabicLabel = document.createElement("span");
-        arabicLabel.className = "qv-translation-label";
-        arabicLabel.textContent = "العربية";
-        const arabicTranslation = document.createElement("span");
-        arabicTranslation.className = "qv-ayah-translation";
-        arabicTranslation.dir = "rtl";
-        arabicTranslation.textContent = verse.text_uthmani;
-        arabicGroup.append(arabicLabel, arabicTranslation);
-        translationGrid.appendChild(arabicGroup);
+        // The large Uthmani verse above is the primary Arabic display.
+        // Keep only Dari and English in the optional CC translation row.
 
         const rowTranslations = {};
         [
@@ -3302,8 +3293,12 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     byQvId("qvPrevious")?.addEventListener("click",() => jumpToAyah(Math.max(0,currentAyahIndex - 1)));
     byQvId("qvNext")?.addEventListener("click",() => jumpToAyah(currentAyahIndex + 1));
     byQvId("qvCaptions")?.addEventListener("click",() => {
-      ayahsBox?.classList.toggle("qv-translations-visible");
-      byQvId("qvCaptions").classList.toggle("active",!!ayahsBox?.classList.contains("qv-translations-visible"));
+      if (!ayahsBox) return;
+      const hidden = ayahsBox.classList.toggle("qv-translations-hidden");
+      const button = byQvId("qvCaptions");
+      button?.classList.toggle("active",!hidden);
+      button?.setAttribute("aria-pressed",String(!hidden));
+      button?.setAttribute("title",hidden ? "نمایش ترجمه‌ها" : "پنهان‌کردن ترجمه‌ها");
     });
     byQvId("qvSettings")?.addEventListener("click",() => {
       const settings = byQvId("qvExtraSettings");
