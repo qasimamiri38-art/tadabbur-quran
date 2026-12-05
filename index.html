@@ -988,6 +988,17 @@ setTimeout(() => {
       #videos .qv-stage{min-height:500px}
       #videos .qv-ayah-panel{max-height:28vh}
     }
+    /* Keep the full moon clear of the surah plaque and visible above the desert. */
+    #videos .qv-moon{
+      z-index:3!important;left:50%!important;right:auto!important;top:13%!important;
+      width:clamp(62px,9vw,94px)!important;opacity:1!important;
+      background:radial-gradient(circle at 35% 30%,#fffef0 0%,#f5e7bd 48%,#d6b66c 100%)!important;
+      box-shadow:0 0 22px 7px #f5d98b66,0 0 62px 22px #f5d98b33!important;
+    }
+    #videos .qv-moon span{display:none!important}
+    @media(max-width:760px){
+      #videos .qv-moon{left:49%!important;top:15%!important;width:clamp(58px,12vw,76px)!important}
+    }
     /* Mobile Mushaf mode: fit the complete Arabic text of short surahs without an inner scroll.
        Translations remain available with CC so they do not squeeze the Arabic verses. */
     @media(max-width:760px){
