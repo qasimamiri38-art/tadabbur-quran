@@ -2740,6 +2740,17 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
 
         const translationGrid = document.createElement("div");
         translationGrid.className = "qv-translation-grid";
+        const arabicGroup = document.createElement("div");
+        arabicGroup.className = "qv-translation-group qv-arabic-group";
+        const arabicLabel = document.createElement("span");
+        arabicLabel.className = "qv-translation-label";
+        arabicLabel.textContent = "العربية";
+        const arabicTranslation = document.createElement("span");
+        arabicTranslation.className = "qv-ayah-translation";
+        arabicTranslation.dir = "rtl";
+        arabicTranslation.textContent = verse.text_uthmani;
+        arabicGroup.append(arabicLabel, arabicTranslation);
+        translationGrid.appendChild(arabicGroup);
         translationSources.forEach(source => {
           const group = document.createElement("div");
           group.className = "qv-translation-group";
@@ -2800,6 +2811,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         if (run !== audioRun) return;
         audioAyahs = rows;
         currentAyahIndex = 0;
+        highlightAyah(audioAyahs[0].numberInSurah || 1);
         audio.src = audioAyahs[0].audio;
         audio.load();
         status.textContent = "تلاوت آماده است؛ برای آغاز دکمهٔ پخش را بزن. نشانگر با هر آیه جابه‌جا می‌شود.";
@@ -2899,6 +2911,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       const settingsLabel = document.createElement("label");
       settingsLabel.textContent = "انتخاب سوره و قاری";
       extraSettings.appendChild(settingsLabel);
+      hiddenSelects.hidden = false;
       extraSettings.appendChild(hiddenSelects);
     }
     loadRecitation(false);
