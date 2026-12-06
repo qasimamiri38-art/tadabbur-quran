@@ -3117,6 +3117,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         const item = document.createElement("div");
         item.className = "qv-ayah";
         item.dataset.ayah = String(verse.ayah);
+        /* Keep the first verse visibly active before audio metadata arrives. */
+        if (Number(verse.ayah) === 1) item.classList.add("qv-current");
         if (verse.ayah === 1 && openingBasmala) {
           const basmala = document.createElement("div");
           basmala.className = "qv-basmala";
