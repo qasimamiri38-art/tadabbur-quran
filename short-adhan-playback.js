@@ -128,6 +128,47 @@
       panel.appendChild(button);
     }
 
+    if (!document.getElementById("saveAdhanOffline")) {
+      const saveButton = document.createElement("button");
+      saveButton.type = "button";
+      saveButton.id = "saveAdhanOffline";
+      saveButton.className = "secondary";
+      saveButton.style.cssText = "display:block;width:100%;margin:10px 0;";
+      saveButton.textContent = "⬇ ذخیرهٔ صداهای انتخاب‌شده برای پخش آفلاین";
+      saveButton.addEventListener("click", async () => {
+        if (!("caches" in window) || !("serviceWorker" in navigator)) {
+          status("ذخیرهٔ آفلاین در این مرورگر پشتیبانی نمی‌شود.");
+          return;
+        }
+        saveButton.disabled = true;
+        let savedCount = 0;
+        try {
+          const cache = await caches.open("tadabbur-quran-v86");
+          const uniqueUrls = [...new Set(PRAYERS.map(prayer => {
+            const sound = document.getElementById("adhan-sound-" + prayer)?.value || "mishary";
+            return selectedSource(prayer, sound);
+          }))];
+          for (let i = 0; i < uniqueUrls.length; i++) {
+            const url = uniqueUrls[i];
+            status("در حال ذخیرهٔ فایل اذان " + (i + 1) + " از " + uniqueUrls.length + "...");
+            const response = await fetch(url, { mode: "no-cors", cache: "reload" });
+            if (!response || (response.type !== "opaque" && !response.ok)) {
+              throw new Error("دریافت فایل صوتی ناموفق بود.");
+            }
+            await cache.put(url, response.clone());
+            savedCount++;
+          }
+          status("✓ " + savedCount + " فایل صوتی ذخیره شد. اکنون می‌توانی اینترنت را قطع کنی و اذان را آزمایش کنی.");
+        } catch (error) {
+          status("ذخیرهٔ آفلاین کامل نشد؛ اینترنت را بررسی کن و دوباره تلاش کن. فایل‌های ذخیره‌شدهٔ قبلی باقی می‌مانند.");
+          console.warn("Offline Adhan save failed:", error);
+        } finally {
+          saveButton.disabled = false;
+        }
+      });
+      panel.appendChild(saveButton);
+    }
+
     if (!statusNode) {
       statusNode = document.getElementById("shortAdhanStatus");
       if (!statusNode) {
