@@ -2171,7 +2171,7 @@ async function loadSurah() {
     ];
 
     const selectedScript = $("quranFont")?.value || "uthmanic";
-    const scriptId = selectedScript === "indopak" ? "hafs-nastaliq" : selectedScript === "mushaf" ? "qpc-hafs" : null;
+    const scriptId = selectedScript === "indopak" ? "hafs-nastaliq" : (selectedScript === "mushaf" || selectedScript === "uthmanic") ? "qpc-hafs" : null;
     const tajweedMode = selectedScript === "tajweed";
     const scriptUrl = scriptId
       ? "https://quran-json.risanb.com/text/" + scriptId + "/chapters/" + n + ".json"
