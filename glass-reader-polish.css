@@ -270,3 +270,24 @@ body.quran-glass-page #reflection:before{
     line-height:2.05!important;
   }
 }
+
+
+/* Match the video Quran page Arabic typography to the main Quran reader. */
+#videos .qv-ayah-ar,
+#videos .qv-basmala,
+#videos .qv-arabic-meaning,
+#videos .qv-surah-plaque strong {
+  font-family: "UthmanicHafs", "Noto Sans Arabic", serif !important;
+  font-synthesis: none !important;
+  font-kerning: normal !important;
+  font-feature-settings: "kern" 1, "liga" 1 !important;
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+  text-rendering: optimizeLegibility;
+}
+#videos .qv-ayah-ar {
+  direction: rtl !important;
+  unicode-bidi: plaintext;
+  line-height: 2.05 !important;
+}
+#videos .qv-basmala { direction: rtl !important; unicode-bidi: plaintext; }
