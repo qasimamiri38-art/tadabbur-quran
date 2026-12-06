@@ -1384,24 +1384,10 @@ body.quran-glass-page main{max-width:1500px}
 }
 /* Use the actual Uthmanic Hafs face for Quran verses on every screen size.
    The mobile layout previously forced Noto Sans Arabic, which changed the Mushaf appearance. */
-/* Canonical Unicode Uthmani text uses a Unicode-capable Hafs font by default.
-   KFGQPC's private-use glyph font is activated only after its paired dataset is ready. */
+/* Render the canonical Unicode Uthmani text with a Unicode-capable Quran font. */
 #videos #qvAyahs .qv-ayah-ar,
 #videos #qvAyahs .qv-basmala{
   font-family:"UthmanicHafs","Noto Naskh Arabic","Amiri",serif!important;
-  font-weight:400!important;
-  font-style:normal!important;
-  font-kerning:normal;
-  font-variant-ligatures:normal;
-  font-feature-settings:"kern" 1,"liga" 1,"calt" 1;
-  letter-spacing:normal!important;
-  direction:rtl!important;
-  unicode-bidi:plaintext;
-}
-/* KFGQPC Hafs Smart v8 font: must be paired with hafs_smart_v8.json glyph text. */
-#videos #qvAyahs.qv-kfgqpc-smart .qv-ayah-ar,
-#videos #qvAyahs.qv-kfgqpc-smart .qv-basmala{
-  font-family:"KFGQPC-Hafs-Smart",serif!important;
 }
 @font-face{
   font-family:"UthmanicHafs";
@@ -3148,48 +3134,21 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     const ayahsBox = byId("qvAyahs");
     if (!select || !reciter || !audio) return;
     let quranData = null;
-    // Always render readable, canonical Uthmani Unicode text first.
-    // The KFGQPC Hafs Smart glyph dataset is an enhancement and is used ONLY
-    // after its matching font has successfully loaded in this browser.
+    // Use the canonical Unicode Uthmani Quran text bundled with the app.
+    // Do not replace it with private-use glyph codes: those can render blank
+    // on browsers/devices that cannot load the matching proprietary font.
     fetch("./quran-uthmani-structured-v2-min.json")
       .then(response => {
         if (!response.ok) throw new Error("Quran text unavailable");
         return response.json();
       })
-      .then(async metadata => {
+      .then(metadata => {
         quranData = metadata;
         renderAyahs(Number(select.value) || 1);
         renderSurahLibrary();
-        try {
-          const fontFaces = await document.fonts.load('32px "KFGQPC-Hafs-Smart"');
-          const fontReady = fontFaces.length > 0 && document.fonts.check('32px "KFGQPC-Hafs-Smart"');
-          if (!fontReady) throw new Error("Matching KFGQPC font did not load");
-          const response = await fetch("https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs-smart/data/hafs_smart_v8.json");
-          if (!response.ok) throw new Error("KFGQPC Hafs Smart text unavailable");
-          const smartData = await response.json();
-          const rows = Array.isArray(smartData) ? smartData : Object.values(smartData);
-          if (rows.length !== 6236 || !rows.some(row => Number(row.sura_no) === 2 && Number(row.aya_no) === 2)) {
-            throw new Error("KFGQPC Hafs Smart data failed integrity checks");
-          }
-          quranData = {
-            ...metadata,
-            verses: rows.map(row => ({
-              surah: Number(row.sura_no),
-              surah_name_ar: row.sura_name_ar,
-              ayah: Number(row.aya_no),
-              text_uthmani: row.aya_text
-            }))
-          };
-          // Enable the private-use Hafs Smart glyph font only with its matching glyph dataset.
-          ayahsBox?.classList.add("qv-kfgqpc-smart");
-          renderAyahs(Number(select.value) || 1);
-        } catch (fontError) {
-          // Keep the standard Uthmani Unicode text visible instead of showing a blank panel.
-          console.warn("KFGQPC font/text enhancement unavailable; retaining Unicode Uthmani text.", fontError);
-        }
       })
       .catch(error => {
-        console.error("Quran text could not be loaded:", error);
+        console.error("Canonical Uthmani Quran text could not be loaded:", error);
         if (ayahsBox) ayahsBox.textContent = "بارگذاری متن قرآن با مشکل روبه‌رو شد؛ لطفاً اتصال اینترنت را بررسی کن.";
         renderSurahLibrary();
       });
