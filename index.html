@@ -1386,7 +1386,7 @@ body.quran-glass-page main{max-width:1500px}
    The mobile layout previously forced Noto Sans Arabic, which changed the Mushaf appearance. */
 #videos #qvAyahs .qv-ayah-ar,
 #videos #qvAyahs .qv-basmala{
-  font-family:"UthmanicHafs","Traditional Arabic","Scheherazade New",serif!important;
+  font-family:"KFGQPC-Hafs-Smart",serif!important;
   font-weight:400!important;
   font-style:normal!important;
   font-kerning:normal;
@@ -1396,10 +1396,13 @@ body.quran-glass-page main{max-width:1500px}
   direction:rtl!important;
   unicode-bidi:plaintext;
 }
+/* KFGQPC Hafs Smart v8 font: must be paired with hafs_smart_v8.json glyph text. */
 @font-face{
-  font-family:"UthmanicHafs";
-  src:url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2") format("woff2"),
-      url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf") format("truetype");
+  font-family:"KFGQPC-Hafs-Smart";
+  src:url("https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs-smart/font/hafssmart.8.woff2") format("woff2"),
+      url("https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs-smart/font/hafssmart.8.ttf") format("truetype");
+  font-style:normal;
+  font-weight:400;
   font-display:block;
 }
 </style>
@@ -3133,10 +3136,39 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     const ayahsBox = byId("qvAyahs");
     if (!select || !reciter || !audio) return;
     let quranData = null;
-    fetch("./quran-uthmani-structured-v2-min.json")
-      .then(response => { if (!response.ok) throw new Error("Quran data unavailable"); return response.json(); })
-      .then(data => { quranData = data; renderAyahs(Number(select.value) || 1); renderSurahLibrary(); })
-      .catch(() => { if (ayahsBox) ayahsBox.textContent = "متن آیات در حال حاضر بارگذاری نشد؛ لطفاً اتصال اینترنت را بررسی کن."; renderSurahLibrary(); });
+    Promise.all([
+      fetch("./quran-uthmani-structured-v2-min.json").then(response => {
+        if (!response.ok) throw new Error("Quran metadata unavailable");
+        return response.json();
+      }),
+      fetch("https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs-smart/data/hafs_smart_v8.json").then(response => {
+        if (!response.ok) throw new Error("KFGQPC Hafs Smart Quran text unavailable");
+        return response.json();
+      })
+    ])
+      .then(([metadata, smartRows]) => {
+        // Pair the KFGQPC Hafs Smart v8 private-use glyph text ONLY with its matching hafssmart8 font.
+        const rows = Array.isArray(smartRows) ? smartRows : Object.values(smartRows);
+        if (rows.length !== 6236 || !rows.some(row => Number(row.sura_no) === 2 && Number(row.aya_no) === 2)) {
+          throw new Error("KFGQPC Hafs Smart dataset failed integrity checks");
+        }
+        quranData = {
+          ...metadata,
+          verses: rows.map(row => ({
+            surah: Number(row.sura_no),
+            surah_name_ar: row.sura_name_ar,
+            ayah: Number(row.aya_no),
+            text_uthmani: row.aya_text
+          }))
+        };
+        renderAyahs(Number(select.value) || 1);
+        renderSurahLibrary();
+      })
+      .catch(error => {
+        console.error("Quran Uthmanic font/text pair could not be loaded:", error);
+        if (ayahsBox) ayahsBox.textContent = "بارگذاری خط عثمانی با مشکل روبه‌رو شد؛ لطفاً اتصال اینترنت را بررسی کن.";
+        renderSurahLibrary();
+      });
     const surahs = [
       "الفاتحه","البقره","آل عمران","النساء","المائده","الأنعام","الأعراف","الأنفال","التوبه","یونس",
       "هود","یوسف","الرعد","ابراهیم","الحجر","النحل","الإسراء","الکهف","مریم","طه",
