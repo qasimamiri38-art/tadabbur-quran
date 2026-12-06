@@ -3423,13 +3423,32 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         if (!Array.isArray(rows) || !rows.length || rows.some(row => !row.audio)) {
           throw new Error("فایل صوتی آیه‌ها کامل دریافت نشد");
         }
+        // Play the opening Bismillah as a separate audio segment for every
+        // surah except Al-Fatihah (where it is already Ayah 1) and At-Tawbah.
+        let openingBasmalaAudio = null;
+        if (number !== 1 && number !== 9) {
+          const basmalaResponse = await fetch(
+            "https://api.alquran.cloud/v1/surah/1/" + encodeURIComponent(edition)
+          );
+          if (!basmalaResponse.ok) throw new Error("صدای بسم‌الله دریافت نشد");
+          const basmalaJson = await basmalaResponse.json();
+          openingBasmalaAudio = basmalaJson?.data?.ayahs?.[0]?.audio || null;
+          if (!openingBasmalaAudio) throw new Error("صدای بسم‌الله این قاری موجود نیست");
+        }
         if (run !== audioRun) return;
-        audioAyahs = rows;
+        audioAyahs = openingBasmalaAudio
+          ? [{ numberInSurah: 0, audio: openingBasmalaAudio }, ...rows]
+          : rows;
         currentAyahIndex = 0;
-        highlightAyah(audioAyahs[0].numberInSurah || 1);
+        if (openingBasmalaAudio) {
+          highlightAyah(-1);
+          status.textContent = "بسم‌الله آماده است؛ پس از آن آیهٔ نخست آغاز می‌شود.";
+        } else {
+          highlightAyah(audioAyahs[0].numberInSurah || 1);
+          status.textContent = "تلاوت آماده است؛ برای آغاز دکمهٔ پخش را بزن. نشانگر با هر آیه جابه‌جا می‌شود.";
+        }
         audio.src = audioAyahs[0].audio;
         audio.load();
-        status.textContent = "تلاوت آماده است؛ برای آغاز دکمهٔ پخش را بزن. نشانگر با هر آیه جابه‌جا می‌شود.";
         if (autoplay) {
           try { await audio.play(); }
           catch { status.textContent = "برای آغاز تلاوت، دکمهٔ پخش را لمس کن."; }
@@ -3442,8 +3461,14 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     audio.addEventListener("play", () => {
       const row = audioAyahs[currentAyahIndex];
       if (row) {
-        highlightAyah(row.numberInSurah || row.number);
-        status.textContent = "در حال تلاوت آیهٔ " + (row.numberInSurah || currentAyahIndex + 1) + " از " + audioAyahs.length;
+        if (Number(row.numberInSurah) === 0) {
+          highlightAyah(-1);
+          status.textContent = "در حال پخش بسم‌الله الرحمن الرحیم…";
+        } else {
+          highlightAyah(row.numberInSurah || row.number);
+          const actualAyahCount = audioAyahs.filter(item => Number(item.numberInSurah) > 0).length;
+          status.textContent = "در حال تلاوت آیهٔ " + (row.numberInSurah || currentAyahIndex + 1) + " از " + actualAyahCount;
+        }
       }
     });
     audio.addEventListener("ended", () => {
