@@ -684,6 +684,10 @@ button.primary,.home-button,.dua-filters button.active{
   border-color:rgba(216,182,107,.34);
 }
 
+
+/* Final emerald theme polish: remove residual blue cast from cinematic overlays */
+#videos .qv-stage-shade{background:linear-gradient(180deg,rgba(3,20,13,.14) 0%,transparent 38%,rgba(6,24,15,.72) 100%),radial-gradient(ellipse at 50% 38%,transparent 0,rgba(2,16,9,.25) 78%)!important}
+#videos .qv-ayah-panel{background:rgba(8,28,18,.82)!important}
 </style>
 <link rel="stylesheet" href="./glass-reader-polish.css?v=10">
 
@@ -1134,7 +1138,7 @@ setTimeout(() => {
     #videos .qv-surah-plaque span{font-size:17px;direction:ltr}
     #videos .qv-surah-plaque small{margin-top:4px;font-size:13px;color:#f1dfba}
     #videos .qv-surah-plaque i{font-style:normal;padding:0 8px;color:#d8b66b}
-    #videos .qv-stage-shade{position:absolute;z-index:4;inset:0;background:linear-gradient(180deg,#02081722 0%,transparent 38%,#06100dbb 100%),radial-gradient(ellipse at 50% 38%,transparent 0,rgba(2,12,9,.25) 78%);pointer-events:none}
+    #videos .qv-stage-shade{position:absolute;z-index:4;inset:0;background:linear-gradient(180deg,#03140d22 0%,transparent 38%,#06180fbb 100%),radial-gradient(ellipse at 50% 38%,transparent 0,rgba(2,12,9,.25) 78%);pointer-events:none}
     #videos .qv-stars{position:absolute;z-index:1;inset:0;overflow:hidden;background-image:radial-gradient(2px 2px at 12% 22%,#fff1c5 50%,transparent 65%),radial-gradient(1.5px 1.5px at 29% 16%,#fff 50%,transparent 65%),radial-gradient(2px 2px at 76% 24%,#f7e7bd 50%,transparent 65%),radial-gradient(1.5px 1.5px at 88% 14%,#fff 50%,transparent 65%),radial-gradient(1px 1px at 61% 10%,#fff 50%,transparent 65%),radial-gradient(1.5px 1.5px at 7% 58%,#fff 50%,transparent 65%),radial-gradient(1px 1px at 39% 42%,#ffe6a3 50%,transparent 65%),radial-gradient(1.5px 1.5px at 94% 49%,#fff 50%,transparent 65%);opacity:.95;animation:qvStarGlow 5s ease-in-out infinite alternate}
     #videos .qv-stars:before,#videos .qv-stars:after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 8% 30%,#fff8df 50%,transparent 65%),radial-gradient(1.5px 1.5px at 21% 68%,#fff 50%,transparent 65%),radial-gradient(2px 2px at 43% 18%,#ffe6a3 50%,transparent 65%),radial-gradient(1px 1px at 58% 53%,#fff 50%,transparent 65%),radial-gradient(2px 2px at 73% 35%,#fff0c2 50%,transparent 65%),radial-gradient(1.5px 1.5px at 91% 72%,#fff 50%,transparent 65%);animation:qvTwinkle 3.8s ease-in-out infinite alternate}
     #videos .qv-stars:after{transform:scale(1.08);opacity:.45;animation-duration:6.2s;animation-delay:-2s}
