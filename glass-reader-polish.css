@@ -270,21 +270,3 @@ body.quran-glass-page #reflection:before{
     line-height:2.05!important;
   }
 }
-
-
-/* Use the King Fahd Complex Uthmanic Hafs Quran face for every Quran text block. */
-@font-face{
-  font-family:"QPCUthmanHafs";
-  src:url("https://raw.githubusercontent.com/mustafa0x/qpc-fonts/f93bf5f3/various-woff2/UthmanicHafs1%20Ver09.woff2") format("woff2");
-  font-style:normal;
-  font-weight:400;
-  font-display:swap;
-}
-body.quran-glass-page #reader #verses .arabic,
-#reader #verses .arabic.uthmanic,
-#reader #verses .arabic.mushaf,
-#reader #verses .arabic.tajweed,
-#reader #verses .basmala,
-#reader #verses .istiadhah{
-  font-family:"QPCUthmanHafs","UthmanicHafs","Noto Sans Arabic",serif!important;
-}
