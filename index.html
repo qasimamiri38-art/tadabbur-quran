@@ -3130,7 +3130,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         const arabic = document.createElement("span");
         arabic.className = "qv-ayah-ar";
         arabic.dir = "rtl";
-        arabic.textContent = verse.text_uthmani;
+        arabic.textContent = String(verse.text_uthmani || verse.source_text || "").trim();
+        arabic.setAttribute("aria-label", "نص الآية بالعربية");
         const mark = document.createElement("span");
         mark.className = "qv-ayah-num";
         mark.dir = "ltr";
