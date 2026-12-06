@@ -3502,6 +3502,21 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     let audioRun = 0;
     let audioAyahs = [];
     let currentAyahIndex = -1;
+    const prefetchedAudio = new Set();
+    function prefetchUpcomingAudio(fromIndex, runToken) {
+      // Warm the next two complete ayah files while the current ayah is playing.
+      // The service worker stores successful full MP3 responses for later playback/offline use.
+      const upcoming = audioAyahs.slice(Math.max(0, fromIndex), Math.max(0, fromIndex) + 2);
+      upcoming.forEach(row => {
+        const url = row && row.audio;
+        if (!url || prefetchedAudio.has(url)) return;
+        prefetchedAudio.add(url);
+        fetch(url, { cache: "force-cache" }).catch(() => {
+          // Playback remains available through the normal audio element request.
+          prefetchedAudio.delete(url);
+        });
+      });
+    }
     let playingOpeningBasmala = false;
     function highlightAyah(ayahNumber) {
       ayahsBox?.querySelectorAll(".qv-ayah").forEach(item => {
@@ -3563,6 +3578,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         }
         if (run !== audioRun) return;
         audioAyahs = rows;
+        prefetchedAudio.clear();
         currentAyahIndex = 0;
         highlightAyah(audioAyahs[0].numberInSurah || 1);
 
@@ -3585,6 +3601,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         playingOpeningBasmala = Boolean(openingBasmalaAudio);
         audio.src = openingBasmalaAudio || audioAyahs[0].audio;
         audio.load();
+        prefetchUpcomingAudio(autoplay ? 0 : 1, run);
         status.textContent = playingOpeningBasmala
           ? "بسم‌الله با صدای قاری انتخاب‌شده آماده است؛ پس از آن آیهٔ نخست آغاز می‌شود."
           : "تلاوت آماده است؛ برای آغاز دکمهٔ پخش را بزن. نشانگر با هر آیه جابه‌جا می‌شود.";
@@ -3638,6 +3655,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         status.textContent = "تلاوت سورهٔ " + surahs[Number(select.value) - 1] + " پایان یافت.";
         return;
       }
+      prefetchUpcomingAudio(currentAyahIndex + 1, audioRun);
       const next = audioAyahs[currentAyahIndex];
       audio.src = next.audio;
       audio.load();
