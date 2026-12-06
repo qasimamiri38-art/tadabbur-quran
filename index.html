@@ -3243,6 +3243,16 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         const item = document.createElement("div");
         item.className = "qv-ayah";
         item.dataset.ayah = String(verse.ayah);
+        item.tabIndex = 0;
+        item.setAttribute("role", "button");
+        item.setAttribute("aria-label", "پخش آیهٔ " + verse.ayah);
+        item.addEventListener("click", () => jumpToAyah(Number(verse.ayah) - 1));
+        item.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            jumpToAyah(Number(verse.ayah) - 1);
+          }
+        });
         /* Keep the first verse visibly active before audio metadata arrives. */
         if (Number(verse.ayah) === 1) item.classList.add("qv-current");
         if (verse.ayah === 1 && openingBasmala) {
