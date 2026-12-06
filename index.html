@@ -3136,37 +3136,47 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     const ayahsBox = byId("qvAyahs");
     if (!select || !reciter || !audio) return;
     let quranData = null;
-    Promise.all([
-      fetch("./quran-uthmani-structured-v2-min.json").then(response => {
-        if (!response.ok) throw new Error("Quran metadata unavailable");
-        return response.json();
-      }),
-      fetch("https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs-smart/data/hafs_smart_v8.json").then(response => {
-        if (!response.ok) throw new Error("KFGQPC Hafs Smart Quran text unavailable");
+    // Always render readable, canonical Uthmani Unicode text first.
+    // The KFGQPC Hafs Smart glyph dataset is an enhancement and is used ONLY
+    // after its matching font has successfully loaded in this browser.
+    fetch("./quran-uthmani-structured-v2-min.json")
+      .then(response => {
+        if (!response.ok) throw new Error("Quran text unavailable");
         return response.json();
       })
-    ])
-      .then(([metadata, smartRows]) => {
-        // Pair the KFGQPC Hafs Smart v8 private-use glyph text ONLY with its matching hafssmart8 font.
-        const rows = Array.isArray(smartRows) ? smartRows : Object.values(smartRows);
-        if (rows.length !== 6236 || !rows.some(row => Number(row.sura_no) === 2 && Number(row.aya_no) === 2)) {
-          throw new Error("KFGQPC Hafs Smart dataset failed integrity checks");
-        }
-        quranData = {
-          ...metadata,
-          verses: rows.map(row => ({
-            surah: Number(row.sura_no),
-            surah_name_ar: row.sura_name_ar,
-            ayah: Number(row.aya_no),
-            text_uthmani: row.aya_text
-          }))
-        };
+      .then(async metadata => {
+        quranData = metadata;
         renderAyahs(Number(select.value) || 1);
         renderSurahLibrary();
+        try {
+          const fontFaces = await document.fonts.load('32px "KFGQPC-Hafs-Smart"');
+          const fontReady = fontFaces.length > 0 && document.fonts.check('32px "KFGQPC-Hafs-Smart"');
+          if (!fontReady) throw new Error("Matching KFGQPC font did not load");
+          const response = await fetch("https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs-smart/data/hafs_smart_v8.json");
+          if (!response.ok) throw new Error("KFGQPC Hafs Smart text unavailable");
+          const smartData = await response.json();
+          const rows = Array.isArray(smartData) ? smartData : Object.values(smartData);
+          if (rows.length !== 6236 || !rows.some(row => Number(row.sura_no) === 2 && Number(row.aya_no) === 2)) {
+            throw new Error("KFGQPC Hafs Smart data failed integrity checks");
+          }
+          quranData = {
+            ...metadata,
+            verses: rows.map(row => ({
+              surah: Number(row.sura_no),
+              surah_name_ar: row.sura_name_ar,
+              ayah: Number(row.aya_no),
+              text_uthmani: row.aya_text
+            }))
+          };
+          renderAyahs(Number(select.value) || 1);
+        } catch (fontError) {
+          // Keep the standard Uthmani Unicode text visible instead of showing a blank panel.
+          console.warn("KFGQPC font/text enhancement unavailable; retaining Unicode Uthmani text.", fontError);
+        }
       })
       .catch(error => {
-        console.error("Quran Uthmanic font/text pair could not be loaded:", error);
-        if (ayahsBox) ayahsBox.textContent = "بارگذاری خط عثمانی با مشکل روبه‌رو شد؛ لطفاً اتصال اینترنت را بررسی کن.";
+        console.error("Quran text could not be loaded:", error);
+        if (ayahsBox) ayahsBox.textContent = "بارگذاری متن قرآن با مشکل روبه‌رو شد؛ لطفاً اتصال اینترنت را بررسی کن.";
         renderSurahLibrary();
       });
     const surahs = [
@@ -3520,11 +3530,11 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     byQvId("qvNext")?.addEventListener("click",() => jumpToAyah(currentAyahIndex + 1));
     byQvId("qvCaptions")?.addEventListener("click",() => {
       if (!ayahsBox) return;
-      const hidden = ayahsBox.classList.toggle("qv-translations-hidden");
+      const visible = ayahsBox.classList.toggle("qv-translations-visible");
       const button = byQvId("qvCaptions");
-      button?.classList.toggle("active",!hidden);
-      button?.setAttribute("aria-pressed",String(!hidden));
-      button?.setAttribute("title",hidden ? "نمایش ترجمه‌ها" : "پنهان‌کردن ترجمه‌ها");
+      button?.classList.toggle("active",visible);
+      button?.setAttribute("aria-pressed",String(visible));
+      button?.setAttribute("title",visible ? "پنهان‌کردن ترجمه‌ها" : "نمایش ترجمه‌ها");
     });
     byQvId("qvSettings")?.addEventListener("click",() => {
       const settings = byQvId("qvExtraSettings");
