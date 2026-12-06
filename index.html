@@ -4204,14 +4204,14 @@ document.getElementById("barakatJuzSelect")?.remove();
 
     const saved = settings[prayer] || {};
 
-    // User requested all five prayer reminders enabled.
-    // Preserve each prayer's selected alert type and sound.
-    enabled.checked = true;
+    // New users start with all five prayers enabled, but keep every
+    // saved on/off choice so users can independently disable a prayer.
+    enabled.checked = typeof saved.enabled === "boolean" ? saved.enabled : true;
     if (saved.type) type.value = saved.type;
     if (saved.sound) sound.value = saved.sound;
 
     settings[prayer] = {
-      enabled: true,
+      enabled: enabled.checked,
       type: type.value,
       sound: sound.value || "mishary"
     };
