@@ -3356,14 +3356,6 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       const surahMeta = quranData.surahs?.find(item => Number(item.surah) === number);
       const openingBasmala = surahMeta?.opening_basmala_uthmani || "";
 
-      // Display istiadhah above the opening basmala before the first verse.
-      const istiadhah = document.createElement("div");
-      istiadhah.className = "qv-istiadhah";
-      istiadhah.lang = "ar";
-      istiadhah.dir = "rtl";
-      istiadhah.textContent = "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ";
-      ayahsBox.appendChild(istiadhah);
-
       const countNode = byId("qvAyahCount");
       if (countNode) countNode.textContent = rows.length + " آیات";
 
@@ -3378,6 +3370,15 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         item.setAttribute("aria-label", "پخش آیهٔ " + verse.ayah);
         /* Keep the first verse visibly active before audio metadata arrives. */
         if (Number(verse.ayah) === 1) item.classList.add("qv-current");
+        if (verse.ayah === 1) {
+          // Keep istiadhah attached to Ayah 1 so auto-scroll cannot clip it away.
+          const istiadhah = document.createElement("div");
+          istiadhah.className = "qv-istiadhah";
+          istiadhah.lang = "ar";
+          istiadhah.dir = "rtl";
+          istiadhah.textContent = "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ";
+          item.appendChild(istiadhah);
+        }
         if (verse.ayah === 1 && openingBasmala) {
           const basmala = document.createElement("div");
           basmala.className = "qv-basmala";
