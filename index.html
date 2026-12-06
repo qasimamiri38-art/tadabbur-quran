@@ -3306,9 +3306,17 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       });
       translationNodes.forEach(({ verse, rowTranslations }) => {
         translationSources.forEach(source => {
+          let translationText = translations[source.key].get(Number(verse.ayah)) || "";
+          // QuranEnc English entries may append editorial footnote markers such as [8] -.
+          // Keep the translated wording while removing those display-only citation artifacts.
+          if (source.key === "english_saheeh") {
+            translationText = translationText
+              .replace(/\\s*\\[\\d+\\]/g, "")
+              .replace(/\\s*[-–—]\\s*$/, "")
+              .trim();
+          }
           rowTranslations[source.key].textContent =
-            translations[source.key].get(Number(verse.ayah)) ||
-            "ترجمهٔ این آیه فعلاً در دسترس نیست.";
+            translationText || "ترجمهٔ این آیه فعلاً در دسترس نیست.";
         });
       });
     }
