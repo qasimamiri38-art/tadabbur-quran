@@ -3392,6 +3392,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     let audioRun = 0;
     let audioAyahs = [];
     let currentAyahIndex = -1;
+    let playingOpeningBasmala = false;
     function highlightAyah(ayahNumber) {
       ayahsBox?.querySelectorAll(".qv-ayah").forEach(item => {
         const active = Number(item.dataset.ayah) === Number(ayahNumber);
@@ -3434,6 +3435,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       audio.load();
       audioAyahs = [];
       currentAyahIndex = -1;
+      playingOpeningBasmala = false;
       highlightAyah(-1);
       status.textContent = "در حال آماده‌سازی تلاوت آیه‌به‌آیهٔ سورهٔ " + name + "…";
       try {
@@ -3449,9 +3451,26 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         audioAyahs = rows;
         currentAyahIndex = 0;
         highlightAyah(audioAyahs[0].numberInSurah || 1);
-        audio.src = audioAyahs[0].audio;
+
+        // Play this reciter's standalone Bismillah before each surah,
+        // except Al-Fatihah (Bismillah is already its first ayah) and At-Tawbah.
+        let openingBasmalaAudio = "";
+        if (number !== 1 && number !== 9) {
+          const basmalaResponse = await fetch(
+            "https://api.alquran.cloud/v1/surah/1/" + encodeURIComponent(edition)
+          );
+          if (!basmalaResponse.ok) throw new Error("صدای بسم‌الله دریافت نشد");
+          const basmalaJson = await basmalaResponse.json();
+          openingBasmalaAudio = basmalaJson?.data?.ayahs?.[0]?.audio || "";
+          if (!openingBasmalaAudio) throw new Error("صدای بسم‌الله این قاری موجود نیست");
+        }
+        if (run !== audioRun) return;
+        playingOpeningBasmala = Boolean(openingBasmalaAudio);
+        audio.src = openingBasmalaAudio || audioAyahs[0].audio;
         audio.load();
-        status.textContent = "تلاوت آماده است؛ برای آغاز دکمهٔ پخش را بزن. نشانگر با هر آیه جابه‌جا می‌شود.";
+        status.textContent = playingOpeningBasmala
+          ? "بسم‌الله با صدای قاری انتخاب‌شده آماده است؛ پس از آن آیهٔ نخست آغاز می‌شود."
+          : "تلاوت آماده است؛ برای آغاز دکمهٔ پخش را بزن. نشانگر با هر آیه جابه‌جا می‌شود.";
         if (autoplay) {
           try { await audio.play(); }
           catch { status.textContent = "برای آغاز تلاوت، دکمهٔ پخش را لمس کن."; }
@@ -3463,13 +3482,26 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     }
     audio.addEventListener("play", () => {
       const row = audioAyahs[currentAyahIndex];
-      if (row) {
+      if (playingOpeningBasmala) {
+        highlightAyah(1);
+        status.textContent = "در حال پخش بسم‌الله؛ سپس آیهٔ نخست آغاز می‌شود.";
+      } else if (row) {
         highlightAyah(row.numberInSurah || row.number);
         status.textContent = "در حال تلاوت آیهٔ " + (row.numberInSurah || currentAyahIndex + 1) + " از " + audioAyahs.length;
       }
     });
     audio.addEventListener("ended", () => {
       if (!audioAyahs.length || currentAyahIndex < 0) return;
+      if (playingOpeningBasmala) {
+        playingOpeningBasmala = false;
+        const firstAyah = audioAyahs[0];
+        audio.src = firstAyah.audio;
+        audio.load();
+        audio.play().catch(() => {
+          status.textContent = "بسم‌الله پایان یافت؛ برای ادامه، دکمهٔ پخش را لمس کن.";
+        });
+        return;
+      }
       currentAyahIndex += 1;
       if (currentAyahIndex >= audioAyahs.length) {
         highlightAyah(-1);
