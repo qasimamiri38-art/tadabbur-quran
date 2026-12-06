@@ -53,9 +53,43 @@ self.addEventListener("fetch", event => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match(url.href);
-      if (cached) return cached;
+      if (cached) {
+        // iOS Safari may request media in byte ranges. A saved complete MP3
+        // must be able to answer those requests while the device is offline.
+        const range = request.headers.get("range");
+        if (!range) return cached;
+        const match = /^bytes=(\\d*)-(\\d*)$/.exec(range.trim());
+        if (!match) return cached;
+        const bytes = await cached.arrayBuffer();
+        const total = bytes.byteLength;
+        let start = match[1] ? Number(match[1]) : 0;
+        let end = match[2] ? Number(match[2]) : total - 1;
+        if (!match[1] && match[2]) {
+          const suffixLength = Number(match[2]);
+          start = Math.max(0, total - suffixLength);
+          end = total - 1;
+        }
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+            start < 0 || start >= total || end < start) {
+          return new Response(null, {
+            status: 416,
+            headers: { "Content-Range": "bytes */" + total }
+          });
+        }
+        end = Math.min(end, total - 1);
+        const headers = new Headers(cached.headers);
+        headers.set("Accept-Ranges", "bytes");
+        headers.set("Content-Range", "bytes " + start + "-" + end + "/" + total);
+        headers.set("Content-Length", String(end - start + 1));
+        return new Response(bytes.slice(start, end + 1), {
+          status: 206,
+          statusText: "Partial Content",
+          headers
+        });
+      }
       try {
         const response = await fetch(request);
+        // Only complete files (200) are safe to store as offline media.
         if (response.ok && response.status === 200) {
           await cache.put(url.href, response.clone());
         }
