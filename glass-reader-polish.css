@@ -431,3 +431,35 @@ body.quran-glass-page #reflection:before{
     gap:8px!important;
   }
 }
+
+
+/* Hard visibility guard for the cinematic verse layer. */
+#videos .qv-stage .qv-controls .qv-ayah-panel,
+#videos .qv-stage .qv-controls #qvAyahs,
+#videos .qv-stage .qv-controls #qvAyahs .qv-ayah.qv-current,
+#videos .qv-stage .qv-controls #qvAyahs .qv-ayah.qv-current .qv-ayah-ar,
+#videos .qv-stage .qv-controls #qvAyahs .qv-ayah.qv-current .qv-translation-grid{
+  visibility:visible!important;
+  opacity:1!important;
+}
+#videos .qv-stage .qv-controls .qv-ayah-panel{z-index:8!important}
+#videos .qv-stage .qv-controls #qvAyahs .qv-ayah.qv-current{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-height:100%!important;
+}
+#videos .qv-stage .qv-controls #qvAyahs .qv-ayah.qv-current .qv-ayah-ar{
+  display:block!important;
+  position:relative!important;
+  color:#fff8e9!important;
+  visibility:visible!important;
+  opacity:1!important;
+  text-shadow:0 3px 18px rgba(0,0,0,.95)!important;
+}
+#videos .qv-stage .qv-controls #qvAyahs .qv-ayah.qv-current .qv-translation-grid{
+  display:grid!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
