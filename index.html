@@ -997,7 +997,7 @@ setTimeout(() => {
       <label for="qvSurah">سوره</label><select id="qvSurah"></select>
       <label for="qvReciter">قاری</label><select id="qvReciter">
         <option value="ar.alafasy">استاد مشاری بن راشد العفاسی</option>
-        <option value="ar.abdulbasit">استاد عبدالباسط عبدالصمد</option>
+        <option value="ar.abdulbasitmurattal">استاد عبدالباسط عبدالصمد</option>
         <option value="ar.husary">استاد محمود خلیل الحصری</option>
       </select></div>
       <audio id="qvAudio" preload="none"></audio>
@@ -3093,7 +3093,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     fetch("./quran-uthmani-structured-v2-min.json")
       .then(response => { if (!response.ok) throw new Error("Quran data unavailable"); return response.json(); })
       .then(data => { quranData = data; renderAyahs(Number(select.value) || 1); renderSurahLibrary(); })
-      .catch(() => { if (ayahsBox) ayahsBox.textContent = "متن آیات در حال حاضر بارگذاری نشد؛ لطفاً اتصال اینترنت را بررسی کن."; });
+      .catch(() => { if (ayahsBox) ayahsBox.textContent = "متن آیات در حال حاضر بارگذاری نشد؛ لطفاً اتصال اینترنت را بررسی کن."; renderSurahLibrary(); });
     const surahs = [
       "الفاتحه","البقره","آل عمران","النساء","المائده","الأنعام","الأعراف","الأنفال","التوبه","یونس",
       "هود","یوسف","الرعد","ابراهیم","الحجر","النحل","الإسراء","الکهف","مریم","طه",
