@@ -1382,6 +1382,26 @@ body.quran-glass-page main{max-width:1500px}
   #videos .qv-translation-group{padding:10px 12px!important}
   #videos .qv-ayah-translation{font-size:clamp(13px,1vw,16px)!important;line-height:1.85!important}
 }
+/* Use the actual Uthmanic Hafs face for Quran verses on every screen size.
+   The mobile layout previously forced Noto Sans Arabic, which changed the Mushaf appearance. */
+#videos #qvAyahs .qv-ayah-ar,
+#videos #qvAyahs .qv-basmala{
+  font-family:"UthmanicHafs","Traditional Arabic","Scheherazade New",serif!important;
+  font-weight:400!important;
+  font-style:normal!important;
+  font-kerning:normal;
+  font-variant-ligatures:normal;
+  font-feature-settings:"kern" 1,"liga" 1,"calt" 1;
+  letter-spacing:normal!important;
+  direction:rtl!important;
+  unicode-bidi:plaintext;
+}
+@font-face{
+  font-family:"UthmanicHafs";
+  src:url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2") format("woff2"),
+      url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf") format("truetype");
+  font-display:block;
+}
 </style>
 </section>
 
