@@ -1446,6 +1446,38 @@ body.qv-local-fullscreen-active{overflow:hidden!important}
   #videos .qv-istiadhah{font-size:clamp(18px,4.8vw,24px)!important;padding:3px 4px 0!important}
   #videos .qv-basmala{font-size:clamp(22px,5.6vw,29px)!important;line-height:1.8!important}
 }
+/* Final mobile visibility safeguard: never let the Mushaf verse cards collapse
+   or inherit hidden/transparent styles inside the recitation panel. */
+@media(max-width:760px){
+  #videos .qv-ayah-panel{display:block!important}
+  #videos #qvAyahs > .qv-ayah{
+    display:block!important;visibility:visible!important;opacity:1!important;
+    position:relative!important;width:100%!important;height:auto!important;
+    min-height:64px!important;overflow:visible!important;
+    color:#fff1d2!important;background:rgba(3,10,16,.48)!important;
+    border:1px solid rgba(232,195,112,.48)!important;
+    margin:8px 0!important;padding:12px 42px 12px 8px!important;
+  }
+  #videos #qvAyahs > .qv-ayah.qv-current{
+    display:block!important;visibility:visible!important;opacity:1!important;
+    background:rgba(216,182,107,.2)!important;
+    border-color:#f0d18b!important;
+  }
+  #videos #qvAyahs > .qv-ayah .qv-ayah-ar{
+    display:block!important;visibility:visible!important;opacity:1!important;
+    color:#fff4df!important;font-size:clamp(22px,5.5vw,29px)!important;
+    line-height:1.85!important;text-align:center!important;
+  }
+  #videos #qvAyahs > .qv-ayah .qv-ayah-num{
+    display:inline-flex!important;visibility:visible!important;opacity:1!important;
+    color:#f2cf82!important;
+  }
+  #videos #qvAyahs > .qv-ayah .qv-basmala{
+    display:block!important;visibility:visible!important;opacity:1!important;
+    color:#f5d58e!important;text-align:center!important;
+    font-size:clamp(22px,5.7vw,30px)!important;line-height:1.9!important;
+  }
+}
 </style>
 </section>
 
