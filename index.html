@@ -2562,9 +2562,8 @@ async function playAudio(number) {
     a.setAttribute("playsinline", "");
     a.setAttribute("webkit-playsinline", "");
 
-    const audioEdition = selectedReciter === "ar.abdulbasit"
-      ? "ar.abdulbasitmurattal"
-      : selectedReciter;
+    // Use the canonical AlQuran Cloud edition identifier for Abdulbasit.
+    const audioEdition = selectedReciter;
 
     async function loadAudioAyahsForSurah(surahNumber) {
       status("در حال دریافت تلاوت " + (RECITER_DISPLAY_NAMES[selectedReciter] || "قاری انتخاب‌شده") + "...");
@@ -3412,10 +3411,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       highlightAyah(-1);
       status.textContent = "در حال آماده‌سازی تلاوت آیه‌به‌آیهٔ سورهٔ " + name + "…";
       try {
-        // AlQuran Cloud uses a different edition ID for Abdulbasit Murattal.
-        const edition = reciter.value === "ar.abdulbasit"
-          ? "ar.abdulbasitmurattal"
-          : reciter.value;
+        // Use the canonical AlQuran Cloud edition identifier for each reciter.
+        const edition = reciter.value;
         const response = await fetch("https://api.alquran.cloud/v1/surah/" + number + "/" + encodeURIComponent(edition));
         if (!response.ok) throw new Error("HTTP " + response.status);
         const json = await response.json();
@@ -3920,9 +3917,7 @@ document.getElementById("barakatJuzSelect")?.remove();
 
       // Use ayah-by-ayah audio so the opening Bismillah can be played
       // by the same selected reciter before every surah except Al-Fatiha and At-Tawbah.
-      const audioEdition = edition === "ar.abdulbasit"
-        ? "ar.abdulbasitmurattal"
-        : edition;
+      const audioEdition = edition;
       const runToken = (window.__tadabburQariRunToken || 0) + 1;
       window.__tadabburQariRunToken = runToken;
 
