@@ -3115,6 +3115,18 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       option.textContent = (i + 1) + " · سورهٔ " + name;
       select.appendChild(option);
     });
+    // Each surah can be opened directly and shared with its own video URL.
+    function syncVideoUrl(number, replace = false) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("video", String(number));
+        window.history[replace ? "replaceState" : "pushState"]({ qvSurah: number }, "", url);
+      } catch (_) {}
+    }
+    const requestedVideo = Number(new URLSearchParams(window.location.search).get("video"));
+    if (Number.isInteger(requestedVideo) && requestedVideo >= 1 && requestedVideo <= 114) {
+      select.value = String(requestedVideo);
+    }
     const library = byId("qvSurahLibrary");
     const librarySearch = byId("qvLibrarySearch");
     function renderSurahLibrary(query = librarySearch?.value || "") {
@@ -3153,6 +3165,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         card.append(numberBadge, copy, count);
         card.addEventListener("click", () => {
           select.value = String(number);
+          syncVideoUrl(number);
           renderSurahLibrary();
           loadRecitation(true);
           document.querySelector("#videos .qv-stage")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -3370,7 +3383,15 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         status.textContent = "برای ادامهٔ تلاوت، دکمهٔ پخش را لمس کن.";
       });
     });
-    select.addEventListener("change", () => { renderSurahLibrary(); loadRecitation(false); });
+    select.addEventListener("change", () => { syncVideoUrl(Number(select.value) || 1); renderSurahLibrary(); loadRecitation(false); });
+    window.addEventListener("popstate", () => {
+      const requested = Number(new URLSearchParams(window.location.search).get("video"));
+      if (Number.isInteger(requested) && requested >= 1 && requested <= 114) {
+        select.value = String(requested);
+        renderSurahLibrary();
+        loadRecitation(false);
+      }
+    });
     reciter.addEventListener("change", () => loadRecitation(false));
     audio.addEventListener("error", () => {
       if (audioAyahs.length) status.textContent = "فایل صوتی این آیه در دسترس نیست؛ قاری دیگری را انتخاب کن.";
