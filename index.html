@@ -1017,7 +1017,7 @@ setTimeout(() => {
         <div id="qvExtraSettings" class="qv-extra-settings" hidden><label for="qvReciter">قاری:</label></div>
       </div>
       <div class="qv-ayah-panel"><div id="qvAyahs" dir="rtl" aria-live="polite">متن آیات پس از بارگذاری نمایش داده می‌شود.</div></div>
-      <p id="qvStatus" class="status qv-status-hidden" role="status" aria-live="polite">برای شنیدن تلاوت، سوره و قاری را انتخاب کن.</p>
+      <p id="qvStatus" class="status qv-visible-status" role="status" aria-live="polite">برای شنیدن تلاوت، سوره و قاری را انتخاب کن.</p>
     </div>
     </div>
     <section class="qv-library" aria-labelledby="qvLibraryTitle">
@@ -3646,7 +3646,10 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     offlineSurahButton.textContent = "⬇ ذخیرهٔ صدای این سوره برای آفلاین";
     offlineSurahButton.style.cssText = "width:100%;margin-top:8px;border:1px solid #c9a653;border-radius:10px;padding:10px;background:#183d2b;color:#f7e7c4";
     const qvExtraSettings = document.getElementById("qvExtraSettings");
-    if (qvExtraSettings) qvExtraSettings.insertAdjacentElement("afterend", offlineSurahButton);
+    if (qvExtraSettings) qvExtraSettings.appendChild(offlineSurahButton);
+    const qvStatusStyle = document.createElement("style");
+    qvStatusStyle.textContent = "#videos .qv-visible-status{position:relative!important;display:block!important;width:100%;height:auto!important;clip:auto!important;overflow-wrap:anywhere;margin:8px 0;padding:9px 12px;border:1px solid rgba(216,182,107,.45);border-radius:10px;background:rgba(5,13,20,.88);color:#f7e7c4;text-align:center;font-size:13px;line-height:1.7;z-index:9}";
+    document.head.appendChild(qvStatusStyle);
     offlineSurahButton.addEventListener("click", async () => {
       if (!navigator.onLine) {
         status.textContent = "برای ذخیرهٔ نخستین‌بار، یک‌بار به اینترنت وصل شو.";
