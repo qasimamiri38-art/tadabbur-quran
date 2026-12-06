@@ -582,6 +582,42 @@ body.quran-glass-page #videos .qv-player-bar{
   body.quran-glass-page #reader *{scroll-behavior:auto!important;animation:none!important}
 }
 
+
+/* یکسان‌سازی خوانایی متن قرآن در همهٔ ۱۱۴ سوره */
+#verses .basmala{
+  font-family:"UthmanicHafs","Noto Sans Arabic",serif!important;
+  font-weight:400;
+  font-feature-settings:"liga" 1,"kern" 1;
+  text-align:center;
+  direction:rtl;
+}
+#verses .istiadhah{
+  font-family:"UthmanicHafs","Noto Sans Arabic",serif;
+  text-align:center;
+  direction:rtl;
+}
+#verses .arabic.uthmanic,
+#verses .arabic.mushaf,
+#verses .arabic.tajweed{
+  font-family:"UthmanicHafs","Noto Sans Arabic",serif;
+  font-feature-settings:"liga" 1,"kern" 1;
+  text-align:center;
+  direction:rtl;
+  unicode-bidi:plaintext;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+@media(max-width:700px){
+  #verses .arabic.uthmanic,
+  #verses .arabic.mushaf,
+  #verses .arabic.tajweed{
+    line-height:2.25;
+    text-align:center;
+    padding-inline:4px;
+  }
+  #verses .basmala{line-height:2.15;padding:16px 8px}
+}
+
 </style>
 <link rel="stylesheet" href="./glass-reader-polish.css?v=3">
 
