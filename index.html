@@ -1016,6 +1016,7 @@ setTimeout(() => {
         </div>
         <div id="qvExtraSettings" class="qv-extra-settings" hidden><label for="qvReciter">قاری:</label></div>
       </div>
+      <div id="qvOfflineStatus" class="qv-translation-status" role="status" aria-live="polite">برای ذخیرهٔ آفلاین، سوره و قاری را با اینترنت آماده کن.</div>
       <div class="qv-ayah-panel"><div id="qvAyahs" dir="rtl" aria-live="polite">متن آیات پس از بارگذاری نمایش داده می‌شود.</div></div>
       <p id="qvStatus" class="status qv-visible-status" role="status" aria-live="polite">برای شنیدن تلاوت، سوره و قاری را انتخاب کن.</p>
     </div>
@@ -3578,6 +3579,9 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
           if (!openingBasmalaAudio) throw new Error("صدای بسم‌الله این قاری موجود نیست");
         }
         if (run !== audioRun) return;
+        try {
+          localStorage.setItem("tadabburQvAudio:" + edition + ":" + number, JSON.stringify({ edition, surah: number, ayahs: rows, basmala: openingBasmalaAudio, savedAt: Date.now() }));
+        } catch (storageError) { console.warn("Could not save recitation manifest:", storageError); }
         playingOpeningBasmala = Boolean(openingBasmalaAudio);
         audio.src = openingBasmalaAudio || audioAyahs[0].audio;
         audio.load();
@@ -3590,7 +3594,20 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         }
       } catch (error) {
         if (run !== audioRun) return;
-        status.textContent = "تلاوت آیه‌به‌آیه آماده نشد: " + error.message + "؛ قاری دیگری را انتخاب کن.";
+        try {
+          const saved = JSON.parse(localStorage.getItem("tadabburQvAudio:" + reciter.value + ":" + number) || "null");
+          if (saved && Array.isArray(saved.ayahs) && saved.ayahs.length && saved.ayahs.every(row => row.audio)) {
+            audioAyahs = saved.ayahs;
+            currentAyahIndex = 0;
+            playingOpeningBasmala = Boolean(saved.basmala);
+            audio.src = saved.basmala || audioAyahs[0].audio;
+            audio.load();
+            highlightAyah(1);
+            status.textContent = "اطلاعات تلاوت از ذخیرهٔ قبلی بارگذاری شد؛ برای پخش آفلاین باید فایل‌های صوتی این سوره قبلاً ذخیره شده باشند.";
+            return;
+          }
+        } catch (offlineError) { console.warn("Offline recitation manifest unavailable:", offlineError); }
+        status.textContent = "تلاوت آماده نشد: " + error.message + "؛ برای پخش آفلاین، این سوره را قبلاً با اینترنت ذخیره کن.";
       }
     }
     audio.addEventListener("play", () => {
@@ -3647,6 +3664,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     offlineSurahButton.style.cssText = "width:100%;margin-top:8px;border:1px solid #c9a653;border-radius:10px;padding:10px;background:#183d2b;color:#f7e7c4";
     const qvExtraSettings = document.getElementById("qvExtraSettings");
     if (qvExtraSettings) qvExtraSettings.appendChild(offlineSurahButton);
+    const offlineStatus = document.getElementById("qvOfflineStatus");
+    if (offlineStatus) offlineStatus.textContent = "برای ذخیرهٔ آفلاین، سوره را با اینترنت باز کن، تنظیمات ⚙ را بزن و «ذخیرهٔ صدای این سوره» را انتخاب کن.";
     const qvStatusStyle = document.createElement("style");
     qvStatusStyle.textContent = "#videos .qv-visible-status{position:relative!important;display:block!important;width:100%;height:auto!important;clip:auto!important;overflow-wrap:anywhere;margin:8px 0;padding:9px 12px;border:1px solid rgba(216,182,107,.45);border-radius:10px;background:rgba(5,13,20,.88);color:#f7e7c4;text-align:center;font-size:13px;line-height:1.7;z-index:9}";
     document.head.appendChild(qvStatusStyle);
@@ -3671,6 +3690,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
           }
         }
         const uniqueUrls = [...new Set(urls)];
+        localStorage.setItem("tadabburQvAudio:" + reciter.value + ":" + currentSurah, JSON.stringify({ edition: reciter.value, surah: currentSurah, ayahs: audioAyahs, basmala: currentSurah !== 1 && currentSurah !== 9 ? (urls[0] || "") : "", savedAt: Date.now() }));
         let saved = 0;
         for (const url of uniqueUrls) {
           const existing = await cache.match(url);
