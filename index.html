@@ -3481,9 +3481,13 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
             const pad = 10;
             const visibleHeight = panel.clientHeight - pad * 2;
             if (itemRect.height > visibleHeight) {
-              if (itemRect.top < panelRect.top + pad || itemRect.top > panelRect.bottom - pad) {
-                panel.scrollTo({ top: panel.scrollTop + itemRect.top - panelRect.top - pad, behavior: "smooth" });
-              }
+              // On a phone, a verse plus two translations can be taller than the
+              // viewport. Always align the card's TOP so Arabic never scrolls away
+              // while only its translation remains visible.
+              panel.scrollTo({
+                top: Math.max(0, panel.scrollTop + itemRect.top - panelRect.top - pad),
+                behavior: "auto"
+              });
             } else if (itemRect.top < panelRect.top + pad) {
               panel.scrollTo({ top: panel.scrollTop + itemRect.top - panelRect.top - pad, behavior: "smooth" });
             } else if (itemRect.bottom > panelRect.bottom - pad) {
