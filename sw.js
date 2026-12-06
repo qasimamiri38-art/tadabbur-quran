@@ -1,5 +1,5 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v85";
+const CACHE = "tadabbur-quran-v86";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -42,7 +42,29 @@ self.addEventListener("fetch", event => {
   const isAppRequest = url.origin === self.location.origin;
   const isQuranApi = url.origin === "https://api.alquran.cloud";
   const isQuranFont = url.origin === "https://verses.quran.foundation" && url.pathname.endsWith(".woff2");
-  if (!isAppRequest && !isQuranApi && !isQuranFont) return;
+  const isAdhanAudio = (
+    url.hostname === "raw.githubusercontent.com" ||
+    url.hostname === "konyacami.com"
+  ) && /\\.mp3$/i.test(url.pathname);
+  if (!isAppRequest && !isQuranApi && !isQuranFont && !isAdhanAudio) return;
+
+  if (isAdhanAudio) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(url.href);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.status === 200) {
+          await cache.put(url.href, response.clone());
+        }
+        return response;
+      } catch {
+        return Response.error();
+      }
+    })());
+    return;
+  }
 
   if (isQuranApi || isQuranFont) {
     event.respondWith((async () => {
