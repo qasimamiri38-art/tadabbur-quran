@@ -1399,6 +1399,19 @@ body.quran-glass-page main{max-width:1500px}
 #videos #qvAyahs.qv-qpc-hafs .qv-basmala{
   font-family:"UthmanicHafs",serif!important;
 }
+/* CSS-only immersive player; no browser Fullscreen API, so iOS shows no domain banner. */
+#videos .qv-stage.qv-local-fullscreen{
+  position:fixed!important;
+  inset:0!important;
+  z-index:99990!important;
+  width:100vw!important;
+  height:100dvh!important;
+  max-height:none!important;
+  margin:0!important;
+  border-radius:0!important;
+  overflow:auto!important;
+}
+body.qv-local-fullscreen-active{overflow:hidden!important}
 </style>
 </section>
 
@@ -2720,11 +2733,8 @@ function setTvMode(enabled) {
       $("search").value = "";
       loadSurah();
     }
-    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    }
-  } else if (document.fullscreenElement && document.exitFullscreen) {
-    document.exitFullscreen().catch(() => {});
+    // CSS-only immersive TV layout. Avoid the browser Fullscreen API:
+    // iOS displays a system banner containing the site's domain when it is called.
   }
 }
 if (tvModeButton) tvModeButton.addEventListener("click", () => setTvMode(true));
@@ -3551,8 +3561,10 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     });
     byQvId("qvFullscreen")?.addEventListener("click",() => {
       const stage = document.querySelector("#videos .qv-stage");
-      if (document.fullscreenElement) document.exitFullscreen?.();
-      else stage?.requestFullscreen?.().catch(() => { status.textContent = "تمام‌صفحه در این دستگاه پشتیبانی نشد."; });
+      if (!stage) return;
+      const enabled = stage.classList.toggle("qv-local-fullscreen");
+      document.body.classList.toggle("qv-local-fullscreen-active",enabled);
+      byQvId("qvFullscreen")?.setAttribute("aria-pressed",String(enabled));
     });
     const extraSettings = byQvId("qvExtraSettings");
     const reciterSelect = byQvId("qvReciter");
