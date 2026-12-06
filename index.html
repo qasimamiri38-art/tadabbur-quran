@@ -3542,13 +3542,20 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     };
     byQvId("qvPrevious")?.addEventListener("click",() => jumpToAyah(Math.max(0,currentAyahIndex - 1)));
     byQvId("qvNext")?.addEventListener("click",() => jumpToAyah(currentAyahIndex + 1));
-    byQvId("qvCaptions")?.addEventListener("click",() => {
+    const captionsButton = byQvId("qvCaptions");
+    captionsButton?.addEventListener("click",() => {
       if (!ayahsBox) return;
-      const visible = ayahsBox.classList.toggle("qv-translations-visible");
-      const button = byQvId("qvCaptions");
-      button?.classList.toggle("active",visible);
-      button?.setAttribute("aria-pressed",String(visible));
-      button?.setAttribute("title",visible ? "پنهان‌کردن ترجمه‌ها" : "نمایش ترجمه‌ها");
+      const visible = captionsButton.getAttribute("aria-pressed") !== "true";
+      ayahsBox.classList.toggle("qv-translations-visible",visible);
+      // Explicit inline priority overrides the multiple legacy mobile/desktop
+      // display:none!important rules that previously prevented CC from opening.
+      ayahsBox.querySelectorAll(".qv-translation-grid").forEach(grid => {
+        grid.style.setProperty("display",visible ? "grid" : "none","important");
+      });
+      captionsButton.classList.toggle("active",visible);
+      captionsButton.setAttribute("aria-pressed",String(visible));
+      captionsButton.setAttribute("title",visible ? "پنهان‌کردن ترجمه‌ها" : "نمایش ترجمه‌ها");
+      captionsButton.textContent = visible ? "CC ✓" : "CC";
     });
     byQvId("qvSettings")?.addEventListener("click",() => {
       const settings = byQvId("qvExtraSettings");
