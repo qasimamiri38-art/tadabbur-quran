@@ -1384,9 +1384,11 @@ body.quran-glass-page main{max-width:1500px}
 }
 /* Use the actual Uthmanic Hafs face for Quran verses on every screen size.
    The mobile layout previously forced Noto Sans Arabic, which changed the Mushaf appearance. */
+/* Canonical Unicode Uthmani text uses a Unicode-capable Hafs font by default.
+   KFGQPC's private-use glyph font is activated only after its paired dataset is ready. */
 #videos #qvAyahs .qv-ayah-ar,
 #videos #qvAyahs .qv-basmala{
-  font-family:"KFGQPC-Hafs-Smart",serif!important;
+  font-family:"UthmanicHafs","Noto Naskh Arabic","Amiri",serif!important;
   font-weight:400!important;
   font-style:normal!important;
   font-kerning:normal;
@@ -1397,6 +1399,16 @@ body.quran-glass-page main{max-width:1500px}
   unicode-bidi:plaintext;
 }
 /* KFGQPC Hafs Smart v8 font: must be paired with hafs_smart_v8.json glyph text. */
+#videos #qvAyahs.qv-kfgqpc-smart .qv-ayah-ar,
+#videos #qvAyahs.qv-kfgqpc-smart .qv-basmala{
+  font-family:"KFGQPC-Hafs-Smart",serif!important;
+}
+@font-face{
+  font-family:"UthmanicHafs";
+  src:url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2") format("woff2"),
+      url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf") format("truetype");
+  font-style:normal;font-weight:400;font-display:swap;
+}
 @font-face{
   font-family:"KFGQPC-Hafs-Smart";
   src:url("https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs-smart/font/hafssmart.8.woff2") format("woff2"),
@@ -3168,6 +3180,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
               text_uthmani: row.aya_text
             }))
           };
+          // Enable the private-use Hafs Smart glyph font only with its matching glyph dataset.
+          ayahsBox?.classList.add("qv-kfgqpc-smart");
           renderAyahs(Number(select.value) || 1);
         } catch (fontError) {
           // Keep the standard Uthmani Unicode text visible instead of showing a blank panel.
