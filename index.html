@@ -3535,16 +3535,27 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = Number(seek.value) / 1000 * audio.duration;
     });
     byQvId("qvVolume")?.addEventListener("input",event => { audio.volume = Number(event.target.value); });
-    const jumpToAyah = index => {
-      if (!audioAyahs.length || index < 0 || index >= audioAyahs.length) return;
+    const jumpToAyah = verseIndex => {
+      if (!audioAyahs.length || verseIndex < 0) return;
+      const targetAyah = verseIndex + 1;
+      const index = audioAyahs.findIndex(row => Number(row.numberInSurah) === targetAyah);
+      if (index < 0) return;
       currentAyahIndex = index;
       audio.src = audioAyahs[index].audio;
       audio.load();
-      highlightAyah(audioAyahs[index].numberInSurah || index + 1);
+      highlightAyah(targetAyah);
       audio.play().catch(() => { status.textContent = "برای پخش آیه، دکمهٔ پخش را لمس کن."; });
     };
-    byQvId("qvPrevious")?.addEventListener("click",() => jumpToAyah(Math.max(0,currentAyahIndex - 1)));
-    byQvId("qvNext")?.addEventListener("click",() => jumpToAyah(currentAyahIndex + 1));
+    byQvId("qvPrevious")?.addEventListener("click",() => {
+      const row = audioAyahs[currentAyahIndex];
+      const verseNumber = Number(row?.numberInSurah) || 1;
+      jumpToAyah(Math.max(0, verseNumber - 2));
+    });
+    byQvId("qvNext")?.addEventListener("click",() => {
+      const row = audioAyahs[currentAyahIndex];
+      const verseNumber = Number(row?.numberInSurah) || 0;
+      jumpToAyah(verseNumber);
+    });
     byQvId("qvCaptions")?.addEventListener("click",() => {
       if (!ayahsBox) return;
       const hidden = ayahsBox.classList.toggle("qv-translations-hidden");
