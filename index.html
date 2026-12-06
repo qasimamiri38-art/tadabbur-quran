@@ -1416,6 +1416,32 @@ body.quran-glass-page #tadabburNavigation{
   border-color:rgba(226,190,112,.52);
 }
 body.quran-glass-page main{max-width:1500px}
+
+    /* Final readability and interaction polish for the independent surah player. */
+    #videos .qv-translation-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    #videos .qv-ayah[role="button"]{cursor:pointer}
+    #videos .qv-ayah[role="button"]:focus-visible{
+      outline:2px solid #f0d18a;outline-offset:3px;
+      box-shadow:0 0 0 4px rgba(216,182,107,.16);
+    }
+    #videos .qv-ayah[role="button"]:hover{
+      border-color:rgba(255,218,139,.72);
+      background:rgba(216,182,107,.12);
+    }
+    #videos .qv-ayah.qv-current:hover{background:rgba(216,182,107,.2)}
+    #videos .qv-ayah-translation.qv-dari{
+      direction:rtl;text-align:right;unicode-bidi:plaintext;
+      font-size:clamp(14px,1.15vw,17px);line-height:1.95;
+    }
+    #videos .qv-ayah-translation.qv-english{
+      direction:ltr;text-align:left;unicode-bidi:plaintext;
+      font-size:clamp(13px,1.05vw,16px);line-height:1.85;
+    }
+    @media(max-width:760px){
+      #videos .qv-translation-grid{grid-template-columns:minmax(0,1fr)!important}
+      #videos .qv-ayah-translation.qv-dari{font-size:13px;line-height:1.75}
+      #videos .qv-ayah-translation.qv-english{font-size:12px;line-height:1.7}
+    }
 </style>
 </section>
 
@@ -3497,6 +3523,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     byQvId("qvCaptions")?.addEventListener("click",() => {
       if (!ayahsBox) return;
       const hidden = ayahsBox.classList.toggle("qv-translations-hidden");
+      ayahsBox.classList.toggle("qv-translations-visible", !hidden);
       const button = byQvId("qvCaptions");
       button?.classList.toggle("active",!hidden);
       button?.setAttribute("aria-pressed",String(!hidden));
