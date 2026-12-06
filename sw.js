@@ -55,7 +55,9 @@ self.addEventListener("fetch", event => {
         return response;
       } catch {
         const cached = await caches.match(request);
-        return cached || new Response(JSON.stringify({
+        if (cached) return cached;
+        if (isQuranFont) return Response.error();
+        return new Response(JSON.stringify({
           code: 503,
           status: "offline",
           message: "این داده در حالت آفلاین در دسترس نیست. اتصال اینترنت را بررسی کنید."
