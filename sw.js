@@ -1,5 +1,5 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v59";
+const CACHE = "tadabbur-quran-v60";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -41,9 +41,10 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   const isAppRequest = url.origin === self.location.origin;
   const isQuranApi = url.origin === "https://api.alquran.cloud";
-  if (!isAppRequest && !isQuranApi) return;
+  const isQuranFont = url.origin === "https://verses.quran.foundation" && url.pathname.endsWith(".woff2");
+  if (!isAppRequest && !isQuranApi && !isQuranFont) return;
 
-  if (isQuranApi) {
+  if (isQuranApi || isQuranFont) {
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
