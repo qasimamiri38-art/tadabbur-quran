@@ -3638,6 +3638,56 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       }
     });
     reciter.addEventListener("change", () => loadRecitation(false));
+
+    // Save the selected surah's recitation so it can play without internet.
+    const offlineSurahButton = document.createElement("button");
+    offlineSurahButton.type = "button";
+    offlineSurahButton.id = "qvSaveOffline";
+    offlineSurahButton.textContent = "⬇ ذخیرهٔ صدای این سوره برای آفلاین";
+    offlineSurahButton.style.cssText = "width:100%;margin-top:8px;border:1px solid #c9a653;border-radius:10px;padding:10px;background:#183d2b;color:#f7e7c4";
+    const qvExtraSettings = document.getElementById("qvExtraSettings");
+    if (qvExtraSettings) qvExtraSettings.insertAdjacentElement("afterend", offlineSurahButton);
+    offlineSurahButton.addEventListener("click", async () => {
+      if (!navigator.onLine) {
+        status.textContent = "برای ذخیرهٔ نخستین‌بار، یک‌بار به اینترنت وصل شو.";
+        return;
+      }
+      offlineSurahButton.disabled = true;
+      try {
+        if (!audioAyahs.length) await loadRecitation(false);
+        if (!audioAyahs.length) throw new Error("ابتدا تلاوت سوره را آماده کن.");
+        const cache = await caches.open("tadabbur-quran-v86");
+        const urls = [...new Set(audioAyahs.map(row => row.audio).filter(Boolean))];
+        const currentSurah = Number(select.value);
+        if (currentSurah !== 1 && currentSurah !== 9) {
+          const basmalaResponse = await fetch("https://api.alquran.cloud/v1/surah/1/" + encodeURIComponent(reciter.value));
+          if (basmalaResponse.ok) {
+            const basmalaJson = await basmalaResponse.json();
+            const basmalaUrl = basmalaJson?.data?.ayahs?.[0]?.audio;
+            if (basmalaUrl) urls.unshift(basmalaUrl);
+          }
+        }
+        const uniqueUrls = [...new Set(urls)];
+        let saved = 0;
+        for (const url of uniqueUrls) {
+          const existing = await cache.match(url);
+          if (!existing) {
+            const response = await fetch(url, { cache: "reload" });
+            if (!response.ok || response.status !== 200) throw new Error("دانلود یکی از آیه‌ها ناموفق شد.");
+            await cache.put(url, response.clone());
+          }
+          saved++;
+          offlineSurahButton.textContent = "در حال ذخیره… " + saved + "/" + uniqueUrls.length;
+        }
+        offlineSurahButton.textContent = "✓ صدای سوره برای آفلاین ذخیره شد";
+        status.textContent = "صدای سوره و بسم‌الله ذخیره شد؛ حالا اینترنت را خاموش کن و آزمایش کن.";
+      } catch (error) {
+        offlineSurahButton.textContent = "تلاش دوباره برای ذخیرهٔ آفلاین";
+        status.textContent = "ذخیرهٔ آفلاین کامل نشد: " + error.message;
+      } finally {
+        offlineSurahButton.disabled = false;
+      }
+    });
     audio.addEventListener("error", () => {
       if (audioAyahs.length) status.textContent = "فایل صوتی این آیه در دسترس نیست؛ قاری دیگری را انتخاب کن.";
     });
@@ -4178,7 +4228,7 @@ document.getElementById("barakatJuzSelect")?.remove();
 <script src="./qari-lesson.js"></script>
 <script src="./prayer-auto-setup.js"></script>
 <script src="./smart-adhan-location.js"></script>
-<script src="./short-adhan-playback.js?v=20261130-6"></script>
+<script src="./short-adhan-playback.js?v=20261206-1"></script>
 
 <script>
 (function () {
