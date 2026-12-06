@@ -2480,7 +2480,7 @@ async function playAudio(number) {
     a.setAttribute("webkit-playsinline", "");
 
     const audioEdition = selectedReciter === "ar.abdulbasit"
-      ? "ar.abdulbasitmurattal"
+      ? "ar.abdulbasit"
       : selectedReciter;
 
     async function loadAudioAyahsForSurah(surahNumber) {
@@ -3778,7 +3778,7 @@ document.getElementById("barakatJuzSelect")?.remove();
       // Use ayah-by-ayah audio so the opening Bismillah can be played
       // by the same selected reciter before every surah except Al-Fatiha and At-Tawbah.
       const audioEdition = edition === "ar.abdulbasit"
-        ? "ar.abdulbasitmurattal"
+        ? "ar.abdulbasit"
         : edition;
       const runToken = (window.__tadabburQariRunToken || 0) + 1;
       window.__tadabburQariRunToken = runToken;
