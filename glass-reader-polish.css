@@ -381,3 +381,53 @@ body.quran-glass-page #reflection:before{
 @media(min-width:761px){
   #videos .qv-stage{min-height:680px!important}
 }
+
+
+/* Center the active verse inside the cinematic scene; prevent the lonely top-line layout. */
+#videos .qv-ayah-panel{
+  height:44%!important;
+  max-height:44%!important;
+  min-height:220px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:visible!important;
+}
+#videos #qvAyahs{
+  width:100%!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+#videos #qvAyahs .qv-ayah.qv-current{
+  width:100%!important;
+  margin:auto!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+#videos #qvAyahs .qv-ayah.qv-current .qv-ayah-ar{
+  width:100%!important;
+  text-align:center!important;
+}
+#videos #qvAyahs .qv-ayah.qv-current .qv-translation-grid{
+  width:min(100%,1050px)!important;
+  margin:18px auto 0!important;
+}
+@media(max-width:760px){
+  #videos .qv-ayah-panel{
+    top:45%!important;
+    height:44%!important;
+    max-height:44%!important;
+    min-height:240px!important;
+  }
+  #videos #qvAyahs .qv-ayah.qv-current .qv-ayah-ar{
+    font-size:clamp(31px,7.2vw,44px)!important;
+    line-height:2.1!important;
+  }
+  #videos #qvAyahs .qv-ayah.qv-current .qv-translation-grid{
+    grid-template-columns:1fr!important;
+    gap:8px!important;
+  }
+}
