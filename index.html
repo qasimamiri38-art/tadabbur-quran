@@ -3314,6 +3314,11 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         });
       });
     }
+    // Keep the video player on the same reciter selected in the main Quran reader.
+    const supportedReciters = ["ar.alafasy","ar.abdulbasit","ar.husary"];
+    const savedReciter = localStorage.getItem("selectedReciter");
+    if (supportedReciters.includes(savedReciter)) reciter.value = savedReciter;
+
     let audioRun = 0;
     let audioAyahs = [];
     let currentAyahIndex = -1;
@@ -3362,7 +3367,10 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       highlightAyah(-1);
       status.textContent = "در حال آماده‌سازی تلاوت آیه‌به‌آیهٔ سورهٔ " + name + "…";
       try {
-        const edition = reciter.value;
+        // AlQuran Cloud uses a different edition ID for Abdulbasit Murattal.
+        const edition = reciter.value === "ar.abdulbasit"
+          ? "ar.abdulbasitmurattal"
+          : reciter.value;
         const response = await fetch("https://api.alquran.cloud/v1/surah/" + number + "/" + encodeURIComponent(edition));
         if (!response.ok) throw new Error("HTTP " + response.status);
         const json = await response.json();
@@ -3409,7 +3417,22 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       });
     });
     select.addEventListener("change", () => loadRecitation(false));
-    reciter.addEventListener("change", () => loadRecitation(false));
+    reciter.addEventListener("change", () => {
+      localStorage.setItem("selectedReciter", reciter.value);
+      const readerPicker = byId("quranReciter");
+      if (readerPicker && readerPicker.value !== reciter.value) {
+        readerPicker.value = reciter.value;
+        readerPicker.dispatchEvent(new Event("change"));
+      }
+      loadRecitation(false);
+    });
+    byId("quranReciter")?.addEventListener("change", () => {
+      const selected = byId("quranReciter").value;
+      if (supportedReciters.includes(selected) && reciter.value !== selected) {
+        reciter.value = selected;
+        loadRecitation(false);
+      }
+    });
     audio.addEventListener("error", () => {
       if (audioAyahs.length) status.textContent = "فایل صوتی این آیه در دسترس نیست؛ قاری دیگری را انتخاب کن.";
     });
