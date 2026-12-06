@@ -619,7 +619,7 @@ body.quran-glass-page #videos .qv-player-bar{
 }
 
 </style>
-<link rel="stylesheet" href="./glass-reader-polish.css?v=9">
+<link rel="stylesheet" href="./glass-reader-polish.css?v=10">
 
 
 
@@ -3130,8 +3130,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         const arabic = document.createElement("span");
         arabic.className = "qv-ayah-ar";
         arabic.dir = "rtl";
-        arabic.textContent = String(verse.text_uthmani || verse.source_text || "").trim();
-        arabic.setAttribute("aria-label", "نص الآية بالعربية");
+        arabic.textContent = verse.text_uthmani;
         const mark = document.createElement("span");
         mark.className = "qv-ayah-num";
         mark.dir = "ltr";
