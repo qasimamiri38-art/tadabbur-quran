@@ -453,20 +453,20 @@ main{padding:10px 12px}
 /* Cinematic glass Quran reader — moonlit desert remains visible behind the text */
 body.quran-glass-page{
   color:#fff3dc;
-  background:#08162b url("./hero-quran.png") center 42% / cover fixed no-repeat;
+  background:radial-gradient(ellipse at top,#173d2c 0%,#0b2119 52%,#07150f 100%);
 }
 body.quran-glass-page::before{
   content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:
-    linear-gradient(180deg,rgba(5,13,31,.30),rgba(7,15,30,.18) 36%,rgba(7,12,22,.46)),
-    radial-gradient(ellipse at center,transparent 38%,rgba(3,10,22,.22) 100%);
+    linear-gradient(180deg,rgba(5,24,17,.30),rgba(7,28,19,.18) 36%,rgba(7,20,14,.46)),
+    radial-gradient(ellipse at center,transparent 38%,rgba(3,16,10,.22) 100%);
 }
 body.quran-glass-page main{position:relative;z-index:1}
 body.quran-glass-page #reader{
   position:relative;isolation:isolate;overflow:hidden;
   padding:clamp(12px,2.5vw,24px);
   border:1px solid rgba(238,202,125,.7);border-radius:26px;
-  background:rgba(14,27,49,.14);
+  background:rgba(14,39,27,.28);
   box-shadow:0 18px 60px rgba(0,0,0,.28),inset 0 0 30px rgba(255,255,255,.035);
   -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
 }
@@ -475,7 +475,7 @@ body.quran-glass-page #reader .tools{
   position:relative;z-index:1;
   padding:12px;margin:10px 0;
   border:1px solid rgba(226,190,112,.48);border-radius:18px;
-  background:rgba(7,17,33,.43);
+  background:rgba(7,28,18,.58);
   -webkit-backdrop-filter:blur(15px) saturate(135%);
   backdrop-filter:blur(15px) saturate(135%);
   box-shadow:0 8px 24px rgba(0,0,0,.14);
@@ -483,7 +483,7 @@ body.quran-glass-page #reader .tools{
 body.quran-glass-page #reader select,
 body.quran-glass-page #reader input,
 body.quran-glass-page #reader button{
-  background:rgba(9,20,37,.58);
+  background:rgba(9,31,21,.72);
   border-color:rgba(226,190,112,.52);
   color:#fff1d2;
 }
@@ -505,7 +505,7 @@ body.quran-glass-page #reader #verses{position:relative;z-index:1;background:tra
 body.quran-glass-page #reader .basmala,
 body.quran-glass-page #reader .istiadhah{
   border:1px solid rgba(235,197,119,.66);border-radius:19px;
-  background:rgba(7,16,31,.42);
+  background:rgba(7,27,17,.58);
   -webkit-backdrop-filter:blur(13px) saturate(130%);
   backdrop-filter:blur(13px) saturate(130%);
   box-shadow:0 10px 30px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.1);
@@ -515,7 +515,7 @@ body.quran-glass-page #reader .ayah{
   position:relative;overflow:hidden;
   margin:14px 0;padding:clamp(14px,2.4vw,22px);
   border:1px solid rgba(232,197,123,.58);border-radius:20px;
-  background:linear-gradient(145deg,rgba(28,43,69,.58),rgba(5,14,29,.48));
+  background:linear-gradient(145deg,rgba(27,58,39,.68),rgba(5,24,15,.62));
   -webkit-backdrop-filter:blur(16px) saturate(135%);
   backdrop-filter:blur(16px) saturate(135%);
   box-shadow:0 12px 32px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.12);
@@ -527,7 +527,7 @@ body.quran-glass-page #reader .ayah-top{
 }
 body.quran-glass-page #reader .actions{justify-content:flex-start}
 body.quran-glass-page #reader .actions button{
-  border-radius:999px;background:rgba(6,16,31,.55);
+  border-radius:999px;background:rgba(6,27,17,.68);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
 }
 body.quran-glass-page #reader .ayah-content{
