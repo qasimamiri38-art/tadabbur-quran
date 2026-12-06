@@ -1058,7 +1058,6 @@ setTimeout(() => {
     #videos .qv-controls{position:relative;z-index:8;left:auto;right:auto;bottom:auto;width:100%;max-height:42%;overflow:auto;display:grid;gap:8px;margin:0;padding:12px;background:rgba(5,13,20,.82);border:1px solid rgba(232,195,112,.78);border-radius:18px;backdrop-filter:blur(8px);box-sizing:border-box}
     #videos .qv-ayah-panel{max-height:none;overflow:visible;background:transparent;border:0;padding:0}
     #videos #qvAyahs{max-height:none;overflow:visible}
-    #videos .qv-ayah:not(.qv-current){display:none}
     #videos .qv-ayah.qv-current{display:block;background:rgba(7,13,20,.82);border:1px solid rgba(232,195,112,.8);padding:12px 18px}
     #videos .qv-translation-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
     #videos .qv-translation-group{background:rgba(5,13,20,.76);border-color:rgba(232,195,112,.45);text-align:center}
@@ -1102,7 +1101,7 @@ setTimeout(() => {
     #videos .qv-ayah-panel{border:1px solid var(--line,#51452d);border-radius:16px;padding:14px;background:rgba(8,24,18,.72)}
     #videos .qv-ayah-panel h4{color:var(--gold);margin:0 0 10px}
     #videos #qvAyahs{max-height:360px;overflow:auto;line-height:2.4;font-family:Amiri,serif;font-size:23px;text-align:justify;color:var(--ink,#f5eddd)}
-    #videos .qv-ayah{display:block;padding:12px 4px;border-bottom:1px solid rgba(216,182,107,.16);border-radius:10px;transition:background .2s,border-color .2s}
+    #videos .qv-ayah{display:block;padding:12px 4px;border-bottom:1px solid rgba(216,182,107,.16);border-radius:10px;cursor:pointer;transition:background .2s,border-color .2s}
     #videos .qv-ayah.qv-current{background:rgba(216,182,107,.15);border:1px solid rgba(216,182,107,.72);box-shadow:inset 0 0 0 1px rgba(216,182,107,.12)}
     #videos .qv-ayah.qv-current .qv-ayah-ar{color:#ffe4a6}
     #videos .qv-ayah.qv-current .qv-ayah-translation{color:#fff0ce}
@@ -3299,6 +3298,9 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         const item = document.createElement("div");
         item.className = "qv-ayah";
         item.dataset.ayah = String(verse.ayah);
+        item.setAttribute("role", "button");
+        item.tabIndex = 0;
+        item.setAttribute("aria-label", "پخش آیهٔ " + verse.ayah);
         /* Keep the first verse visibly active before audio metadata arrives. */
         if (Number(verse.ayah) === 1) item.classList.add("qv-current");
         if (verse.ayah === 1 && openingBasmala) {
@@ -3531,6 +3533,25 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       highlightAyah(audioAyahs[index].numberInSurah || index + 1);
       audio.play().catch(() => { status.textContent = "برای پخش آیه، دکمهٔ پخش را لمس کن."; });
     };
+    // Let the visible verse list work like YouTube chapters: tap a verse to jump to it.
+    ayahsBox?.addEventListener("click", event => {
+      const card = event.target.closest(".qv-ayah");
+      if (!card || !ayahsBox.contains(card)) return;
+      const targetIndex = audioAyahs.findIndex(row =>
+        Number(row.numberInSurah) === Number(card.dataset.ayah)
+      );
+      if (targetIndex >= 0) jumpToAyah(targetIndex);
+    });
+    ayahsBox?.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const card = event.target.closest(".qv-ayah");
+      if (!card || !ayahsBox.contains(card)) return;
+      event.preventDefault();
+      const targetIndex = audioAyahs.findIndex(row =>
+        Number(row.numberInSurah) === Number(card.dataset.ayah)
+      );
+      if (targetIndex >= 0) jumpToAyah(targetIndex);
+    });
     byQvId("qvPrevious")?.addEventListener("click",() => jumpToAyah(Math.max(0,currentAyahIndex - 1)));
     byQvId("qvNext")?.addEventListener("click",() => jumpToAyah(currentAyahIndex + 1));
     const captionsButton = byQvId("qvCaptions");
