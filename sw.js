@@ -15,7 +15,7 @@ const APP_SHELL = [
   "./qari-audio-fix.js",
   "./prayer-auto-setup.js",
   "./qari-list-design.js",
-  "./short-adhan-playback.js?v=20261130-6",
+  "./short-adhan-playback.js?v=20261206-1",
 ];
 
 self.addEventListener("install", event => {
@@ -42,13 +42,14 @@ self.addEventListener("fetch", event => {
   const isAppRequest = url.origin === self.location.origin;
   const isQuranApi = url.origin === "https://api.alquran.cloud";
   const isQuranFont = url.origin === "https://verses.quran.foundation" && url.pathname.endsWith(".woff2");
-  const isAdhanAudio = (
+  const isAudioFile = (
     url.hostname === "raw.githubusercontent.com" ||
-    url.hostname === "konyacami.com"
-  ) && /\\.mp3$/i.test(url.pathname);
-  if (!isAppRequest && !isQuranApi && !isQuranFont && !isAdhanAudio) return;
+    url.hostname === "konyacami.com" ||
+    url.hostname === "cdn.islamic.network"
+  ) && url.pathname.toLowerCase().endsWith(".mp3");
+  if (!isAppRequest && !isQuranApi && !isQuranFont && !isAudioFile) return;
 
-  if (isAdhanAudio) {
+  if (isAudioFile) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match(url.href);
