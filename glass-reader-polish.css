@@ -270,3 +270,21 @@ body.quran-glass-page #reflection:before{
     line-height:2.05!important;
   }
 }
+
+/* Explicitly load the alternate King Fahd Complex Uthman Taha Naskh face.
+   Applied last so the visual layer cannot silently override the Quran font. */
+@font-face{
+  font-family:"QPCUthmanNaskh";
+  src:url("https://raw.githubusercontent.com/mustafa0x/qpc-fonts/f93bf5f3/various-woff2/UthmanTN1%20Ver10.woff2") format("woff2");
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+}
+body.quran-glass-page #reader #verses .arabic,
+#reader #verses .arabic.uthmanic,
+#reader #verses .arabic.mushaf,
+#reader #verses .arabic.tajweed,
+#reader #verses .basmala,
+#reader #verses .istiadhah{
+  font-family:"QPCUthmanNaskh","UthmanicHafs","Noto Sans Arabic",serif!important;
+}
