@@ -459,7 +459,7 @@
         try {
           const sync = await syncOneSignalTags();
           if (sync.synced) {
-            result.textContent += " زمان‌ها برای همگام‌سازی اعلان‌ها نیز ثبت شد؛ ارسال خودکار در پس‌زمینه همچنان به زمان‌بندی سرور نیاز دارد.";
+            result.textContent += " زمان‌ها برای سرور ثبت شد؛ سرور هر دقیقه وقت نماز را بررسی می‌کند و تحویل اعلان به معتبر بودن کلید REST در OneSignal وابسته است.";
           }
         } catch (syncError) {
           console.warn("OneSignal prayer sync failed", syncError);
