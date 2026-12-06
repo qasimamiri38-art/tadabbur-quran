@@ -651,6 +651,39 @@ body.quran-glass-page #videos .qv-player-bar{
     @media(max-width:600px){#videos .qv-library{margin:10px 4px 20px;padding:16px 11px;border-radius:20px}#videos .qv-library-head p{font-size:12px}#videos .qv-library-tools{gap:8px}#videos .qv-surah-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#videos .qv-surah-card{min-height:135px;padding:15px 8px}#videos .qv-surah-card-ar{font-size:22px}#videos .qv-surah-card-en{font-size:11px}#videos .qv-back-library{top:58px;left:12px;transform:none;padding:6px 10px;font-size:10px}}
     @media(prefers-reduced-motion:reduce){#videos .qv-surah-card{transition:none}}
 
+
+/* Unified emerald-and-antique-gold theme across all app sections */
+:root{
+  --bg:#08170f;--page-bg:#08170f;--panel:#14291d;
+  --green:#176044;--line:#6a5834;--gold:#d8b66b;
+}
+body{background:radial-gradient(ellipse at 50% 0%,#173b2b 0%,#0b2118 46%,#07140e 100%);color:var(--ink)}
+main{background:transparent}
+#tadabburNavigation{
+  background:rgba(9,29,19,.94)!important;
+  border-color:rgba(216,182,107,.48)!important;
+}
+#tadabburNavigation button{
+  background:linear-gradient(145deg,#1b3a29,#10251a)!important;
+  border-color:rgba(216,182,107,.3)!important;
+  color:#f5eddd!important;
+}
+#tadabburNavigation button.active{
+  background:linear-gradient(145deg,#28583d,#17432e)!important;
+  border-color:#d8b66b!important;color:#f1d48f!important;
+}
+button,select,input,textarea{
+  background-color:#172b20;
+  border-color:rgba(216,182,107,.38);
+  color:#f5eddd;
+}
+button.primary,.home-button,.dua-filters button.active{
+  background:#176044!important;border-color:#6a9a70!important;color:#fff4dd!important;
+}
+.home-tile,.home-panel,.dua-card,.source-card,.live-users-card{
+  border-color:rgba(216,182,107,.34);
+}
+
 </style>
 <link rel="stylesheet" href="./glass-reader-polish.css?v=10">
 
