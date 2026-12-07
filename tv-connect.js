@@ -95,7 +95,7 @@
     });
     return window.__tadabburSupabaseLoading;
   }
-  async function startIndependentTvSession() {
+  async async function startIndependentTvSession() {
     const button=$("tadabburIndependentStart");
     const codeBox=$("tadabburIndependentCode");
     if(button) button.disabled=true;
@@ -352,7 +352,7 @@
     }
   }
 
-  async function playOnCast() {
+  async async function playOnCast() {
     const audio = $("audio");
     if (isAirPlayActive()) {
       try {
@@ -446,7 +446,7 @@
       syncRemoteControls();
     }
   }
-  async function stopCastPlayback() {
+  async async function stopCastPlayback() {
     if(independentChannel){sendIndependentControl("stop");return;}
     try {
       const session = castContext && castContext.getCurrentSession();
