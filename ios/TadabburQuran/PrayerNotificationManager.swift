@@ -12,6 +12,7 @@ final class PrayerNotificationManager {
     }
 
     func updateSchedule(timings: [String: Any], settings: [String: Any], timeZoneName: String) {
+        UserDefaults.standard.set(settings, forKey: "tadabburNativePrayerSettings")
         queue.async {
             guard let zone = TimeZone(identifier: timeZoneName) else { return }
             self.center.getNotificationSettings { permission in
