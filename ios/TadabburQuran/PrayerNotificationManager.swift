@@ -23,7 +23,7 @@ final class PrayerNotificationManager {
                 var requests: [UNNotificationRequest] = []
                 let calendar = Calendar(identifier: .gregorian)
 
-                for dayOffset in 0..<7 {
+                for dayOffset in 0..<1 {
                     guard let day = calendar.date(byAdding: .day, value: dayOffset, to: now) else { continue }
                     for prayer in self.prayers {
                         let config = settings[prayer] as? [String: Any] ?? [:]
@@ -48,7 +48,7 @@ final class PrayerNotificationManager {
                         requests.append(request)
                     }
                 }
-                // iOS limits the number of pending local notifications; five prayers x seven days is below the limit.
+                // Only schedule today's times. The website currently supplies today's calculated times, not a reliable seven-day forecast.
                 for request in requests { self.center.add(request) }
             }
         }
