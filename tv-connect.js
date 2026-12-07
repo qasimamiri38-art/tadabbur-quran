@@ -95,7 +95,7 @@
     });
     return window.__tadabburSupabaseLoading;
   }
-  async async function startIndependentTvSession() {
+  async function startIndependentTvSession() {
     const button=$("tadabburIndependentStart");
     const codeBox=$("tadabburIndependentCode");
     if(button) button.disabled=true;
