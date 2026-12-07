@@ -9,7 +9,7 @@ const audio=new Audio();audio.preload="auto";audio.setAttribute("playsinline",""
 let client=null,channel=null,queue=[],index=0,hasBasmala=false;
 const editions={"ar.alafasy":"ar.alafasy","ar.abdulbasit":"ar.abdulbasitmurattal","ar.husary":"ar.husary"};
 function say(v){if(status)status.textContent=v;}
-if(codeInput)codeInput.addEventListener("input",()=>{const clean=(codeInput.value||"").replace(/[^a-f0-9]/gi,"").toUpperCase();if(codeInput.value!==clean)codeInput.value=clean;say("تعداد نویسه‌های کد: "+clean.length+" از ۱۶");});
+if(codeInput)codeInput.addEventListener("input",()=>{const clean=(codeInput.value||"").replace(/[^a-f0-9]/gi,"");say("تعداد رقم‌های معتبر کد: "+clean.length+" از ۱۶");});
 function render(ayahs){
  box.replaceChildren();
  ayahs.forEach((a,i)=>{
@@ -72,7 +72,8 @@ async function handleControl(p){
 }
 if(join)join.addEventListener("click",async()=>{
  const code=(codeInput&&codeInput.value||"").replace(/[^a-f0-9]/gi,"").toUpperCase();
- if(code.length!==16){say("کد اتصال باید ۱۶ رقم هگزادسیمال باشد.");return;}
+ if(codeInput)codeInput.value=code;
+ if(code.length!==16){say("کد واردشده "+code.length+" رقم معتبر دارد؛ باید دقیقاً ۱۶ رقم باشد. کد را از آیپد کپی و Paste کن تا هیچ رقمی جا نماند.");return;}
  join.disabled=true;
  try{
   if(!window.supabase?.createClient)throw new Error("کتابخانهٔ اتصال بارگذاری نشد.");
