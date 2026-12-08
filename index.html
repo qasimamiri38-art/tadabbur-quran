@@ -1605,6 +1605,36 @@ body.quran-glass-page #videos .qv-ayah-panel,
 #videos .qv-translation-label,
 #videos .qv-ayah-num { color:#ffe0a0 !important; }
 </style>
+<style id="qv-soft-transparent-text">
+/* Softer overlays: keep Quran text readable while letting the artwork show through. */
+#videos .qv-ayah-panel,
+#videos #qvAyahs,
+#videos #qvAyahs > .qv-ayah,
+#videos #qvAyahs > .qv-ayah.qv-current {
+  background:transparent !important;
+  border-color:transparent !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+#videos .qv-translation-group,
+#videos #qvAyahs .qv-translation-group {
+  background:rgba(7,12,18,.13) !important;
+  border:1px solid rgba(255,224,160,.18) !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:blur(1px) !important;
+  backdrop-filter:blur(1px) !important;
+  border-radius:12px !important;
+}
+#videos .qv-ayah-ar,
+#videos .qv-ayah-num,
+#videos .qv-translation-label,
+#videos .qv-ayah-translation,
+#videos .qv-arabic-meaning {
+  text-shadow:0 2px 5px rgba(0,0,0,.95),0 0 14px rgba(255,215,140,.42) !important;
+}
+</style>
+
 
 
 
