@@ -1649,6 +1649,32 @@ body.quran-glass-page #videos .qv-ayah-panel,
   text-shadow:0 2px 5px rgba(0,0,0,.85),0 0 10px rgba(255,218,150,.25) !important;
 }
 </style>
+<style id="qv-long-ayah-visible-area">
+/* Give long ayahs more vertical room so their first and last lines stay visible. */
+@media (min-width:761px) {
+  #videos .qv-ayah-panel {
+    top:12%!important;
+    bottom:17%!important;
+    height:auto!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    scroll-padding-block:26px!important;
+  }
+}
+@media (max-width:760px) {
+  #videos .qv-ayah-panel {
+    top:9%!important;
+    bottom:24%!important;
+    height:auto!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    scroll-padding-block:20px!important;
+  }
+}
+</style>
+
 
 
 
