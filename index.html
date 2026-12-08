@@ -1,7 +1,16 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<style id="home-picture-only-style">#home .home-cover-content h2,#home .home-cover-content p{display:none!important}#home .home-cover-content{padding:24px 16px 28px}#home .home-cover-art{min-height:clamp(420px,72vh,820px)}</style>
+<style id="home-picture-only-style">
+body.home-splash>header,body.home-splash>.tools,body.home-splash #tadabburNavigation{display:none!important}
+body.home-splash main{margin:0!important;padding:0!important;max-width:none!important}
+body.home-splash #home{display:block!important;margin:0!important;padding:0!important;min-height:100svh}
+body.home-splash #home .home-welcome{margin:0!important;padding:0!important;min-height:100svh}
+body.home-splash #home .home-cover-art{position:relative;width:100%;height:100svh;min-height:100svh;max-height:none;margin:0;border:0;border-radius:0;overflow:hidden;cursor:pointer}
+body.home-splash #home .home-cover-art>img{display:block;width:100%;height:100%;min-height:100svh;object-fit:cover}
+body.home-splash #home .home-cover-content,body.home-splash #home .live-users-card{display:none!important}
+body.home-splash #home .home-cover-art:focus-visible{outline:4px solid #d8b66b;outline-offset:-8px}
+</style>
 
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#09251c"><meta name="description" content="قرآن کریم با ترجمه و تفسیر برای تدبر"><link rel="preconnect" href="https://verses.quran.foundation" crossorigin><link rel="preload" href="https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2" as="font" type="font/woff2" crossorigin>
@@ -3880,6 +3889,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   });
 
   function showPage(pageId) {
+    document.body.classList.toggle("home-splash", pageId === "home");
     document.body.classList.toggle("quran-glass-page", pageId === "reader" || pageId === "videos" || pageId === "reflection");
     pageIds.forEach((id) => {
       const section = byId(id);
@@ -3936,17 +3946,25 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     if (button) showPage(button.dataset.page);
   });
 
-  // Add a direct route from the welcome screen to the large reciter gallery.
+  // The picture-only welcome screen opens the Quran reader when tapped.
   const home = byId("home");
-if (home) {
-  const enterReader = home.querySelector("#homeEnterReader");
-  if (enterReader) {
-    enterReader.addEventListener("click", () => {
+  const cover = home?.querySelector(".home-cover-art");
+  if (cover) {
+    cover.setAttribute("role", "button");
+    cover.setAttribute("tabindex", "0");
+    cover.setAttribute("aria-label", "Open the Quran reader");
+    const openReader = () => {
       const readerButton = nav.querySelector('[data-page="reader"]');
       if (readerButton) readerButton.click();
+    };
+    cover.addEventListener("click", openReader);
+    cover.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openReader();
+      }
     });
   }
-}
 if (home && !home.querySelector("#homeAirPlay")) {
   const tvButton = document.createElement("button");
   tvButton.id = "homeAirPlay";
