@@ -1555,6 +1555,20 @@ body.qv-local-fullscreen-active{overflow:hidden!important}
 /* Hide the offline preparation notice that overlaps the video artwork. */
 #videos #qvOfflineStatus { display:none !important; }
 </style>
+<style id="qv-remove-large-ayah-window">
+/* Remove only the large outer panel behind the live Quran text. */
+body.quran-glass-page #videos .qv-ayah-panel,
+#videos .qv-ayah-panel {
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  padding:0 !important;
+  border-radius:0 !important;
+}
+</style>
+
 
 
 </section>
