@@ -2,14 +2,28 @@
 <html lang="fa" dir="rtl">
 <head>
 <style id="home-picture-only-style">
-body.home-splash>header,body.home-splash>.tools,body.home-splash #tadabburNavigation{display:none!important}
-body.home-splash main{margin:0!important;padding:0!important;max-width:none!important}
-body.home-splash #home{display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:20px!important;min-height:100svh;box-sizing:border-box}
-body.home-splash #home .home-welcome{display:flex!important;align-items:center!important;justify-content:center!important;width:100%;min-height:100svh;margin:0!important;padding:0!important;box-sizing:border-box}
-body.home-splash #home .home-cover-art{position:relative;width:min(92vw,1100px);height:min(78svh,760px);min-height:0;max-height:760px;margin:auto;border:0;border-radius:22px;overflow:hidden;cursor:pointer;background:#09251c}
-body.home-splash #home .home-cover-art>img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center}
-body.home-splash #home .home-cover-content,body.home-splash #home .live-users-card{display:none!important}
+/* صفحهٔ خوش‌آمدگویی: چیدمان عمودی و واکنش‌گرا برای آیپد و کامپیوتر */
+body.home-splash main{margin:0!important;padding:18px 24px 32px!important;max-width:1180px!important;width:100%!important}
+body.home-splash #home{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:16px!important;margin:0 auto!important;padding:0!important;min-height:0!important;width:100%!important;box-sizing:border-box}
+body.home-splash #home .home-welcome{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;box-sizing:border-box}
+body.home-splash #home .home-cover-art{position:relative;width:min(100%,900px)!important;height:auto!important;aspect-ratio:16/9!important;min-height:0!important;max-height:none!important;margin:0 auto!important;border:1px solid rgba(216,182,107,.72)!important;border-radius:22px!important;overflow:hidden;cursor:pointer;background:#09251c}
+body.home-splash #home .home-cover-art>img{display:block;width:100%!important;height:100%!important;min-height:0!important;object-fit:cover!important;object-position:center!important}
+body.home-splash #home .home-cover-content{display:none!important}
+body.home-splash #home .live-users-card{display:flex!important;width:min(100%,900px)!important;margin:0 auto!important}
+body.home-splash #home #homeAirPlay{display:block!important;width:min(100%,900px)!important;margin:0 auto!important;order:2}
+body.home-splash #home .home-reciter-link{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:min(100%,900px)!important;margin:0 auto!important;padding:16px 20px!important;order:3}
+body.home-splash #home .home-reciter-link>div{min-width:0!important;flex:1 1 auto!important}
+body.home-splash #home .home-reciter-link h3{margin:0 0 5px!important}
+body.home-splash #home .home-reciter-link p{margin:0!important;line-height:1.8!important}
+body.home-splash #home .home-reciter-link button{flex:0 0 auto!important;white-space:nowrap!important}
 body.home-splash #home .home-cover-art:focus-visible{outline:4px solid #d8b66b;outline-offset:-8px}
+@media(max-width:600px){
+ body.home-splash main{padding:12px 14px 24px!important}
+ body.home-splash #home .home-cover-art{aspect-ratio:4/3!important;border-radius:16px!important}
+ body.home-splash #home .home-reciter-link{flex-direction:column!important;align-items:stretch!important;text-align:center!important;padding:14px!important}
+ body.home-splash #home .home-reciter-link button{width:100%!important}
+ body.home-splash #home #homeAirPlay{font-size:16px!important;padding:14px!important}
+}
 </style>
 
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
