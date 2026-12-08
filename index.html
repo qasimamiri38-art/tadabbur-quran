@@ -1674,6 +1674,38 @@ body.quran-glass-page #videos .qv-ayah-panel,
   }
 }
 </style>
+<style id="qv-keep-long-ayah-below-header">
+/* Keep long live verses clear of the brand and Surah plaque at the top. */
+@media (min-width:761px) {
+  #videos .qv-ayah-panel {
+    top:25%!important;
+    bottom:17%!important;
+    left:4%!important;
+    right:4%!important;
+    width:92%!important;
+    height:auto!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    scroll-padding-block:22px!important;
+  }
+}
+@media (max-width:760px) {
+  #videos .qv-ayah-panel {
+    top:24%!important;
+    bottom:23%!important;
+    left:2.5%!important;
+    right:2.5%!important;
+    width:auto!important;
+    height:auto!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    scroll-padding-block:18px!important;
+  }
+}
+</style>
+
 
 
 
