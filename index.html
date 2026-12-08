@@ -1568,6 +1568,44 @@ body.quran-glass-page #videos .qv-ayah-panel,
   border-radius:0 !important;
 }
 </style>
+<style id="qv-direct-text-on-artwork">
+/* Put the live Quran text and translations directly over the selected artwork. */
+#videos .qv-ayah-panel,
+#videos #qvAyahs,
+#videos .qv-ayah,
+#videos .qv-ayah.qv-current {
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+#videos .qv-ayah-panel { padding:0 !important; }
+#videos .qv-ayah.qv-current { padding:12px 8px !important; }
+#videos .qv-translation-grid {
+  background:transparent !important;
+  gap:18px !important;
+}
+#videos .qv-translation-group {
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  padding:8px 10px !important;
+}
+#videos .qv-ayah-ar,
+#videos .qv-ayah-num,
+#videos .qv-translation-label,
+#videos .qv-ayah-translation,
+#videos .qv-arabic-meaning {
+  text-shadow:0 1px 3px rgba(24,12,3,.95),0 0 12px rgba(255,211,126,.5) !important;
+}
+#videos .qv-ayah-ar { color:#fff5d9 !important; }
+#videos .qv-ayah-translation,
+#videos .qv-arabic-meaning { color:#fff1d1 !important; }
+#videos .qv-translation-label,
+#videos .qv-ayah-num { color:#ffe0a0 !important; }
+</style>
+
 
 
 
