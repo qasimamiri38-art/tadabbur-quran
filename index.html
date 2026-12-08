@@ -1538,6 +1538,20 @@ body.qv-local-fullscreen-active{overflow:hidden!important}
   #videos .qv-player-bar{padding:7px 9px 6px!important}
 }
 </style>
+<style id="qv-home-artwork-final">
+/* Let the selected homepage artwork show through; remove the old CSS moon and dunes. */
+#videos .qv-stars,
+#videos .qv-moon,
+#videos .qv-horizon-glow,
+#videos .qv-dunes { display:none !important; }
+#videos .qv-stage {
+  background-image: linear-gradient(180deg,rgba(2,8,20,.10),rgba(4,10,15,.18)),url("./tadabbur-home.webp?v=20261208-3") !important;
+  background-size:cover !important;
+  background-position:center !important;
+  background-repeat:no-repeat !important;
+}
+</style>
+
 </section>
 
 <section id="memorize" class="hidden">
