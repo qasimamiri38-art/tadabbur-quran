@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">مسجد برای صفحهٔ اصلی تدبر القرآن</title><desc id="desc">نمایی آرام از مسجدی با گنبد طلایی و دو مناره در زیر آسمان آبی</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1685d6"/><stop offset=".55" stop-color="#8bd3ed"/><stop offset="1" stop-color="#f6d99b"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff0b3"/><stop offset=".45" stop-color="#d5a94f"/><stop offset="1" stop-color="#80552a"/></linearGradient>
+ <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#f6e4b9"/><stop offset="1" stop-color="#a97943"/></linearGradient>
+ <linearGradient id="dome" x2="0" y2="1"><stop stop-color="#f7d98a"/><stop offset=".55" stop-color="#a87835"/><stop offset="1" stop-color="#4c684d"/></linearGradient>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#5b8c58"/><stop offset="1" stop-color="#183f31"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="16"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="1270" cy="150" r="76" fill="#fff4c8" opacity=".7"/>
+<g fill="#fff" opacity=".48"><ellipse cx="250" cy="160" rx="140" ry="28"/><ellipse cx="330" cy="145" rx="95" ry="35"/><ellipse cx="1040" cy="235" rx="170" ry="25"/><ellipse cx="1130" cy="215" rx="100" ry="38"/></g>
+<path d="M0 560 180 390 330 540 520 350 710 560 900 390 1090 555 1280 365 1600 570V900H0Z" fill="#557e83" opacity=".55"/>
+<path d="M0 630 230 485 420 620 650 455 890 640 1120 475 1370 620 1600 500V900H0Z" fill="#466d5b" opacity=".62"/>
+<path d="M0 690Q300 590 570 675T1100 660T1600 650V900H0Z" fill="url(#ground)"/>
+<ellipse cx="800" cy="800" rx="570" ry="70" fill="#102b24" opacity=".35" filter="url(#shadow)"/>
+<!-- left minaret -->
+<g stroke="#805b37" stroke-width="5" fill="url(#stone)">
+ <path d="M270 710 300 250 355 250 385 710Z"/><path d="M250 340H405L380 365H275Z"/><path d="M258 445H397L380 470H275Z"/><path d="M270 570H385L372 590H282Z"/>
+ <path d="M282 250 328 185 373 250Z" fill="url(#gold)"/><path d="M328 185V145" stroke="#d6b25d" stroke-width="8"/>
+ <path d="M290 350V430M365 350V430M295 480V550M360 480V550" stroke="#795333" stroke-width="8"/>
+</g>
+<!-- right minaret -->
+<g stroke="#805b37" stroke-width="5" fill="url(#stone)">
+ <path d="M1215 710 1245 250 1300 250 1330 710Z"/><path d="M1195 340H1350L1325 365H1220Z"/><path d="M1203 445H1342L1325 470H1220Z"/><path d="M1215 570H1330L1317 590H1227Z"/>
+ <path d="M1227 250 1273 185 1318 250Z" fill="url(#gold)"/><path d="M1273 185V145" stroke="#d6b25d" stroke-width="8"/>
+ <path d="M1235 350V430M1310 350V430M1240 480V550M1305 480V550" stroke="#795333" stroke-width="8"/>
+</g>
+<!-- mosque body -->
+<path d="M380 710V555Q800 380 1220 555V710Z" fill="url(#stone)" stroke="#805b37" stroke-width="7"/>
+<path d="M430 565Q800 395 1170 565" fill="none" stroke="#fff0c8" stroke-width="15" opacity=".7"/>
+<path d="M500 710V590Q800 465 1100 590V710Z" fill="#c99a5c" stroke="#805b37" stroke-width="6"/>
+<!-- central dome -->
+<path d="M555 500Q565 300 800 255Q1035 300 1045 500Z" fill="url(#dome)" stroke="#75502c" stroke-width="9"/>
+<path d="M555 500Q800 420 1045 500" fill="none" stroke="#f3d48a" stroke-width="13"/>
+<path d="M800 255V205" stroke="#d5aa54" stroke-width="9"/><path d="M785 205Q800 170 815 205Z" fill="url(#gold)" stroke="#805b37" stroke-width="4"/>
+<path d="M650 340Q800 290 950 340" fill="none" stroke="#f6dfaa" stroke-width="9" opacity=".8"/>
+<!-- windows and doors -->
+<g fill="#244a43" stroke="#805b37" stroke-width="8">
+ <path d="M465 710V635Q465 570 520 570Q575 570 575 635V710Z"/>
+ <path d="M1025 710V635Q1025 570 1080 570Q1135 570 1135 635V710Z"/>
+ <path d="M735 710V620Q735 550 800 550Q865 550 865 620V710Z"/>
+ <path d="M625 485V445Q625 405 665 405Q705 405 705 445V485Z"/>
+ <path d="M895 485V445Q895 405 935 405Q975 405 975 445V485Z"/>
+</g>
+<g stroke="#e9c77e" stroke-width="7" fill="none"><path d="M800 550V710M465 650H575M1025 650H1135M625 465H705M895 465H975"/></g>
+<!-- foreground garden -->
+<path d="M0 780Q280 700 520 770T1050 760T1600 770V900H0Z" fill="#173e2d"/>
+<g fill="#2c6b45"><circle cx="95" cy="650" r="105"/><circle cx="145" cy="590" r="85"/><circle cx="1500" cy="635" r="120"/><circle cx="1430" cy="570" r="95"/></g>
+<g fill="#8bb76b" opacity=".75"><circle cx="80" cy="620" r="22"/><circle cx="165" cy="555" r="18"/><circle cx="1480" cy="580" r="20"/><circle cx="1540" cy="650" r="24"/></g>
+<g fill="#fff" opacity=".9"><path d="M170 260q25-22 48 0q-22-8-48 0q-18 22-36 0q18 7 36 0Z"/><path d="M1370 300q25-22 48 0q-22-8-48 0q-18 22-36 0q18 7 36 0Z"/><path d="M1120 180q18-17 36 0q-16-6-36 0q-14 17-28 0q14 5 28 0Z"/></g>
+<rect width="1600" height="900" fill="#071c17" opacity=".10"/>
+</svg>
