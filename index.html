@@ -4779,3 +4779,25 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
   }
 }
 </style>
+
+<style id="qv-final-mobile-clear-artwork">
+@media (max-width:760px) {
+  #videos .qv-ayah-panel,
+  #videos #qvAyahs,
+  #videos #qvAyahs > .qv-ayah,
+  #videos #qvAyahs > .qv-ayah.qv-current,
+  #videos .qv-translation-group {
+    background:transparent!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  #videos .qv-ayah-panel {
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
+  }
+  #videos .qv-ayah.qv-current { padding:8px!important; }
+}
+</style>
