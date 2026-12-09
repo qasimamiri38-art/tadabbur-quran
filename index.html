@@ -4927,3 +4927,20 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 }
 </style>
 \n
+<style id="qv-moon-safe-placement-20261209">
+/* Keep the decorative moon/halo clear of the Bismillah and jump-to-ayah bar. */
+#videos .qv-stage .qv-moon {
+  top:32%!important;
+  left:8%!important;
+  right:auto!important;
+  z-index:3!important;
+  pointer-events:none!important;
+}
+@media(max-width:760px){
+  #videos .qv-stage .qv-moon {
+    top:34%!important;
+    left:7%!important;
+    right:auto!important;
+  }
+}
+</style>
