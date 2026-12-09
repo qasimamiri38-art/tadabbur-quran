@@ -8,10 +8,7 @@ body.home-splash #home{display:flex!important;flex-direction:column!important;al
 body.home-splash #home .home-welcome{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;box-sizing:border-box}
 body.home-splash #home .home-cover-art{position:relative;width:min(100%,900px)!important;height:auto!important;aspect-ratio:16/9!important;min-height:0!important;max-height:none!important;margin:0 auto!important;border:1px solid rgba(216,182,107,.72)!important;border-radius:22px!important;overflow:hidden;cursor:pointer;background:#09251c}
 body.home-splash #home .home-cover-art>img{display:block;width:100%!important;height:100%!important;min-height:0!important;object-fit:cover!important;object-position:center!important}
-body.home-splash #home .home-cover-content{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:18px!important;box-sizing:border-box!important;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.48))!important;z-index:2!important;pointer-events:auto!important}
-body.home-splash #home .home-cover-content h2{display:block!important;color:#fff0c2!important}
-body.home-splash #home .home-cover-content p{display:block!important;color:#fff!important}
-body.home-splash #home .home-enter-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:52px!important;padding:12px 24px!important;margin:12px auto 0!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;pointer-events:auto!important;cursor:pointer!important}
+body.home-splash #home .home-cover-content{display:none!important}
 body.home-splash #home .live-users-card{display:flex!important;width:min(100%,900px)!important;margin:0 auto!important}
 body.home-splash #home #homeAirPlay{display:block!important;width:min(100%,900px)!important;margin:0 auto!important;order:2}
 body.home-splash #home .home-reciter-link{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:min(100%,900px)!important;margin:0 auto!important;padding:16px 20px!important;order:3}
@@ -85,10 +82,6 @@ select{flex:1;min-width:0}input{flex:2;min-width:170px}
 .arabic.indopak{font-family:"Noto Nastaliq Urdu","Noto Sans Arabic",serif;line-height:2.6;text-align:right}
 .arabic.mushaf{font-family:"UthmanicHafs","Noto Sans Arabic",serif;line-height:2.35;text-align:justify}
 .arabic.tajweed{line-height:2.35;text-align:justify}
-/* Reflection helper text uses the interface font; only loaded Quran verses use Uthmani Hafs. */
-.reflection-arabic{font-family:"Noto Sans Arabic",Arial,sans-serif!important;font-size:clamp(20px,3vw,30px);line-height:2.1;white-space:normal}
-.reflection-arabic.is-quran-verse{font-family:"UthmanicHafs","Noto Sans Arabic",serif!important;line-height:2.35}
-
 .tajweed-mark{font-weight:700}
 .tajweed-noon-tanween{color:#f28b82}
 .tajweed-meem-sakinah{color:#ffb86b}
@@ -914,19 +907,6 @@ setTimeout(() => {
   <h1>تدبّر القرآن</h1>
 </header>
 <main>
-<nav id="tadabburNavigation" aria-label="منوی اصلی تدبر القرآن">
-  <button type="button" data-page="home" class="active">🏠 خانه</button>
-  <button type="button" data-page="reader">📖 قرآن کریم</button>
-  <button type="button" data-page="videos">🎬 ویدیوهای قرآن</button>
-  <button type="button" data-page="reflection">✨ پنجرهٔ تدبّر</button>
-  <button type="button" data-page="duas">🤲 دعاها</button>
-  <button type="button" data-page="prayer">🕌 اذان و قبله</button>
-  <button type="button" data-page="reciters">🎙️ کتابخانه قاریان</button>
-  <button type="button" data-page="memorize">استاد حفظ القرآن</button>
-  <button type="button" data-page="saved">☆ آیات نشان‌شده</button>
-  <button type="button" data-page="about">درباره و منابع</button>
-  <button type="button" data-page="feedback">💬 نظریات و پیشنهادها</button>
-</nav>
 <div class="tools" style="justify-content:flex-end"><button id="install" class="primary" hidden>نصب برنامه</button></div>
 
 
@@ -937,7 +917,7 @@ setTimeout(() => {
       <div class="home-cover-content">
         <h2>تدبّر القرآن</h2>
         <p>به سوی فهم، اندیشه و زندگی با کلام الله مجید</p>
-        <button id="homeEnterReader" class="home-enter-button" type="button" onclick="document.getElementById('home').hidden=true;document.getElementById('reader').hidden=false;document.getElementById('reader').classList.remove('hidden');document.body.classList.remove('home-splash');document.body.classList.add('quran-glass-page');window.scrollTo({top:0,behavior:'smooth'});">📖 ورود به قرآن کریم</button>
+        <button id="homeEnterReader" class="home-enter-button" type="button">📖 ورود به قرآن کریم</button>
       </div>
     </div>
   </div>
@@ -955,7 +935,7 @@ setTimeout(() => {
 
 
   
-<section id="reader" class="hidden" hidden>
+<section id="reader">
 <div class="selectors">
   <select id="surah">
     <option>در حال دریافت فهرست سوره‌ها…</option>
@@ -3508,12 +3488,11 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       `;
   document.head.appendChild(style);
 
-  let nav = main.querySelector("#tadabburNavigation");
-  if (!nav) {
-    nav = document.createElement("nav");
-    nav.id = "tadabburNavigation";
-    main.prepend(nav);
-  }
+  const oldNav = main.querySelector("#tadabburNavigation");
+  if (oldNav) oldNav.remove();
+
+  const nav = document.createElement("nav");
+  nav.id = "tadabburNavigation";
 
   nav.innerHTML = `
     <button type="button" data-page="home" class="active">🏠 خانه</button>
@@ -4285,7 +4264,6 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       picker.appendChild(empty);
       byId("reflectionMeta").textContent = "هنوز آیه‌ای بارگذاری نشده است";
       byId("reflectionArabic").textContent = "برای دیدن آیه و تدبّر آن، به بخش قرآن کریم بروید و یک سوره را انتخاب کنید.";
-      byId("reflectionArabic").classList.remove("is-quran-verse");
       byId("reflectionTranslation").textContent = "";
       byId("reflectionTafsir").textContent = "پس از بارگذاری آیه و انتخاب تفسیر، توضیح معتبر در این قسمت نمایش داده می‌شود.";
       return;
@@ -4302,7 +4280,6 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     const surahName = surahSelect?.selectedOptions?.[0]?.textContent || ("سورهٔ " + verse.surah);
     byId("reflectionMeta").textContent = surahName + " · آیهٔ " + verse.n;
     byId("reflectionArabic").textContent = verse.arabic || "";
-    byId("reflectionArabic").classList.add("is-quran-verse");
     byId("reflectionTranslation").textContent = verse.translation || "ترجمهٔ این آیه در زبان انتخاب‌شده موجود نیست.";
     byId("reflectionTafsir").textContent = verse.tafsir || "برای این آیه هنوز تفسیر بارگذاری نشده است. از بخش قرآن، یک تفسیر معتبر انتخاب کنید تا متن آن اینجا نمایش داده شود.";
     byId("reflectionStory").textContent = "حکایت یا شأن نزول این آیه تنها پس از بررسی منبع معتبر افزوده می‌شود. در این نسخه، مطلب بی‌منبع به آیه نسبت داده نمی‌شود.";
@@ -4318,7 +4295,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     document.body.classList.toggle("quran-glass-page", pageId === "reader" || pageId === "videos" || pageId === "reflection");
     pageIds.forEach((id) => {
       const section = byId(id);
-      if (section) { section.classList.toggle("hidden", id !== pageId); section.hidden = id !== pageId; }
+      if (section) section.classList.toggle("hidden", id !== pageId);
     });
     nav.querySelectorAll("button[data-page]").forEach((button) => {
       button.classList.toggle("active", button.dataset.page === pageId);
@@ -4326,35 +4303,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     if (pageId === "saved" && typeof window.renderSaved === "function") {
       window.renderSaved();
     }
-    if (pageId === "reflection") {
-      // Populate the reflection ayah picker on first visit from the currently selected surah.
-      if (!Array.isArray(verses) || verses.length === 0) {
-        const picker = byId("reflectionAyah");
-        if (picker) {
-          picker.replaceChildren();
-          const loadingOption = document.createElement("option");
-          loadingOption.value = "";
-          loadingOption.textContent = "در حال بارگذاری آیات سوره...";
-          picker.appendChild(loadingOption);
-          picker.disabled = true;
-        }
-        loadSurah().then(() => {
-          if (picker) picker.disabled = false;
-          renderReflectionWindow();
-        }).catch(() => {
-          if (picker) {
-            picker.replaceChildren();
-            const retryOption = document.createElement("option");
-            retryOption.value = "";
-            retryOption.textContent = "بارگذاری نشد؛ ابتدا در بخش قرآن یک سوره را باز کنید";
-            picker.appendChild(retryOption);
-            picker.disabled = false;
-          }
-        });
-      } else {
-        renderReflectionWindow();
-      }
-    }
+    if (pageId === "reflection") renderReflectionWindow();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   const feedbackForm = byId("readerFeedbackForm");
@@ -4399,29 +4348,6 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     if (button) showPage(button.dataset.page);
   });
 
-  // Explicit iPad/mobile route for the dynamically-created reciter library.
-  const recitersButton = nav.querySelector('button[data-page="reciters"]');
-  recitersButton?.addEventListener("click", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    pageIds.forEach((id) => {
-      const section = byId(id);
-      if (!section) return;
-      const active = id === "reciters";
-      section.hidden = !active;
-      section.classList.toggle("hidden", !active);
-      if (active) section.style.display = "block";
-    });
-    recitersSection.hidden = false;
-    recitersSection.classList.remove("hidden");
-    recitersSection.style.display = "block";
-    nav.querySelectorAll("button[data-page]").forEach((button) => {
-      button.classList.toggle("active", button.dataset.page === "reciters");
-    });
-    document.body.classList.remove("home-splash", "quran-glass-page");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
-
   // The picture-only welcome screen opens the Quran reader when tapped.
   const home = byId("home");
   const cover = home?.querySelector(".home-cover-art");
@@ -4430,15 +4356,10 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     cover.setAttribute("tabindex", "0");
     cover.setAttribute("aria-label", "Open the Quran reader");
     const openReader = () => {
-      showPage("reader");
+      const readerButton = nav.querySelector('[data-page="reader"]');
+      if (readerButton) readerButton.click();
     };
     cover.addEventListener("click", openReader);
-    const enterButton = byId("homeEnterReader");
-    enterButton?.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      showPage("reader");
-    });
     cover.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -4761,51 +4682,6 @@ document.getElementById("barakatJuzSelect")?.remove();
 
   // Open the welcome screen first; the Quran reader remains one tap away.
   showPage("home");
-})();
-</script>
-
-<script>
-/* Independent navigation safety net: works even if an earlier app initializer fails. */
-(function () {
-  "use strict";
-  const pageIds = ["home","reader","videos","reflection","duas","prayer","reciters","memorize","saved","about","feedback"];
-  const nav = document.getElementById("tadabburNavigation");
-  if (!nav) return;
-  nav.style.position = "relative";
-  nav.style.zIndex = "100";
-  nav.style.pointerEvents = "auto";
-  nav.addEventListener("click", function (event) {
-    const button = event.target.closest("button[data-page]");
-    if (!button || !nav.contains(button)) return;
-    const pageId = button.dataset.page;
-    if (!pageIds.includes(pageId)) return;
-    const target = document.getElementById(pageId);
-    if (!target) {
-      console.error("Tadabbur navigation target is missing:", pageId);
-      return;
-    }
-    pageIds.forEach(function (id) {
-      const section = document.getElementById(id);
-      if (!section) return;
-      const active = id === pageId;
-      section.hidden = !active;
-      section.classList.toggle("hidden", !active);
-    });
-    nav.querySelectorAll("button[data-page]").forEach(function (item) {
-      const active = item.dataset.page === pageId;
-      item.classList.toggle("active", active);
-      if (active) item.setAttribute("aria-current", "page");
-      else item.removeAttribute("aria-current");
-    });
-    document.body.classList.toggle("home-splash", pageId === "home");
-    document.body.classList.toggle("quran-glass-page", ["reader","videos","reflection"].includes(pageId));
-    if (pageId === "saved" && typeof window.renderSaved === "function") window.renderSaved();
-    if (pageId === "reflection") {
-      const selector = document.getElementById("reflectionAyah");
-      if (selector) selector.dispatchEvent(new Event("change"));
-    }
-    window.scrollTo({top:0,behavior:"smooth"});
-  });
 })();
 </script>
 <!-- <script src="./qari-audio-fix.js"></script> -->
