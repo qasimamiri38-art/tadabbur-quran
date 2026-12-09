@@ -1069,7 +1069,10 @@ setTimeout(() => {
     #videos .qv-surah-library{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
     #videos .qv-surah-card{display:flex;align-items:center;gap:11px;min-width:0;min-height:72px;padding:10px 12px;border:1px solid rgba(216,182,107,.22);border-radius:13px;background:rgba(255,255,255,.035);color:#f8f0df;text-align:right;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
     #videos .qv-surah-card:hover,#videos .qv-surah-card:focus-visible{transform:translateY(-2px);border-color:#d8b66b;background:rgba(216,182,107,.12);outline:none}
-    #videos .qv-surah-card[aria-current="true"]{border-color:#e5c77d;background:rgba(216,182,107,.17);box-shadow:inset 0 0 0 1px rgba(216,182,107,.22)}
+    #videos .qv-surah-card[aria-current="true"]{position:relative;border:2px solid #f2d27f;background:linear-gradient(135deg,rgba(216,182,107,.34),rgba(92,69,28,.34));box-shadow:inset 0 0 0 1px rgba(255,231,170,.32),0 0 0 2px rgba(216,182,107,.16),0 7px 20px rgba(216,182,107,.18);transform:translateY(-2px)}
+    #videos .qv-surah-card[aria-current="true"]::after{content:"✓";position:absolute;top:6px;left:7px;width:21px;height:21px;display:grid;place-items:center;border-radius:50%;background:#e5c77d;color:#17251c;font-size:13px;font-weight:900;line-height:1}
+    #videos .qv-surah-card[aria-current="true"] .qv-surah-card-number{background:#d8b66b;color:#14251c;border-color:#f2d27f}
+    #videos .qv-surah-card[aria-current="true"] .qv-surah-card-ar{color:#ffe8ae}
     #videos .qv-surah-card-number{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(216,182,107,.45);border-radius:11px;color:#f1d38d;font-size:13px;font-weight:800;direction:ltr}
     #videos .qv-surah-card-copy{display:grid;gap:3px;min-width:0}
     #videos .qv-surah-card-ar{overflow:hidden;color:#fff1d2;font:700 17px/1.5 "UthmanicHafs","Noto Naskh Arabic",serif;text-overflow:ellipsis;white-space:nowrap}
@@ -3608,6 +3611,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         card.className = "qv-surah-card";
         card.dataset.surah = String(number);
         card.setAttribute("aria-current", String(Number(select.value) === number));
+        card.setAttribute("aria-pressed", String(Number(select.value) === number));
         card.setAttribute("aria-label", "پخش سورهٔ " + arabicName + "، " + englishName);
         const numberBadge = document.createElement("span");
         numberBadge.className = "qv-surah-card-number";
