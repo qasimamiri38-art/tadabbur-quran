@@ -3045,8 +3045,10 @@ async function playAudio(number) {
         playNext().catch(handlePlaybackError);
       };
       a.onerror = () => handlePlaybackError(new Error("فایل صوتی آیه " + v.n + " بارگذاری نشد"));
+      // The next ayah is already warmed by the detached preloader above.
+      // Setting src starts loading automatically; an extra load() can restart
+      // that request and add an avoidable pause between ayahs.
       a.src = ayahAudioUrl;
-      a.load();
       // Fetch the following ayah while this one is still playing.
       preloadNextAyah();
 
