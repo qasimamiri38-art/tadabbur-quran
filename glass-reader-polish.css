@@ -514,3 +514,15 @@ body.quran-glass-page #reflection:before{
     line-height:2.1!important;
   }
 }
+
+/* Brighten Quran video background on phones only */
+@media (max-width:760px){
+  #videos .qv-stage:after{
+    background:linear-gradient(
+      180deg,
+      rgba(4,10,20,.03),
+      rgba(4,8,14,.02) 36%,
+      rgba(2,8,13,.16) 100%
+    ) !important;
+  }
+}
