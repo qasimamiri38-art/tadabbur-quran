@@ -3864,28 +3864,29 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     }
     function highlightAyah(ayahNumber) {
       syncQvJuzBackground(ayahNumber);
+      const panel = ayahsBox?.closest(".qv-ayah-panel");
+      // Keep the opening istiadhah and basmala fully visible when Ayah 1 is active.
+      // Scrolling the first card into view was clipping the top line on iPad layouts.
+      if (Number(ayahNumber) === 1 && panel) panel.scrollTop = 0;
       ayahsBox?.querySelectorAll(".qv-ayah").forEach(item => {
         const active = Number(item.dataset.ayah) === Number(ayahNumber);
         item.classList.toggle("qv-current", active);
-        if (active) {
-          const panel = ayahsBox?.closest(".qv-ayah-panel");
-          if (panel) {
+        if (active && Number(ayahNumber) !== 1) {
+          const activePanel = ayahsBox?.closest(".qv-ayah-panel");
+          if (activePanel) {
             const itemRect = item.getBoundingClientRect();
-            const panelRect = panel.getBoundingClientRect();
+            const panelRect = activePanel.getBoundingClientRect();
             const pad = 10;
-            const visibleHeight = panel.clientHeight - pad * 2;
+            const visibleHeight = activePanel.clientHeight - pad * 2;
             if (itemRect.height > visibleHeight) {
-              // On a phone, a verse plus two translations can be taller than the
-              // viewport. Always align the card's TOP so Arabic never scrolls away
-              // while only its translation remains visible.
-              panel.scrollTo({
-                top: Math.max(0, panel.scrollTop + itemRect.top - panelRect.top - pad),
+              activePanel.scrollTo({
+                top: Math.max(0, activePanel.scrollTop + itemRect.top - panelRect.top - pad),
                 behavior: "auto"
               });
             } else if (itemRect.top < panelRect.top + pad) {
-              panel.scrollTo({ top: panel.scrollTop + itemRect.top - panelRect.top - pad, behavior: "smooth" });
+              activePanel.scrollTo({ top: activePanel.scrollTop + itemRect.top - panelRect.top - pad, behavior: "smooth" });
             } else if (itemRect.bottom > panelRect.bottom - pad) {
-              panel.scrollTo({ top: panel.scrollTop + itemRect.bottom - panelRect.bottom + pad, behavior: "smooth" });
+              activePanel.scrollTo({ top: activePanel.scrollTop + itemRect.bottom - panelRect.bottom + pad, behavior: "smooth" });
             }
           }
         }
@@ -4995,5 +4996,59 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
     padding:9px!important;
   }
   #videos .qv-controls{max-height:none!important;overflow:visible!important}
+}
+</style>
+
+<style id="qv-final-ayah-opening-and-moon-position">
+/* Put the decorative halo in the open left sky, never beside the Bismillah. */
+#videos .qv-stage .qv-moon{
+  display:block!important;
+  position:absolute!important;
+  left:7%!important;
+  right:auto!important;
+  top:38%!important;
+  width:clamp(42px,5vw,62px)!important;
+  z-index:3!important;
+  pointer-events:none!important;
+}
+/* Anchor the first verse card above the player, with room for both opening lines. */
+#videos .qv-controls{position:absolute!important;bottom:2.4%!important}
+#videos .qv-ayah-panel{
+  position:absolute!important;
+  top:auto!important;
+  bottom:calc(100% + 14px)!important;
+  left:0!important;right:0!important;width:100%!important;
+  height:auto!important;min-height:0!important;
+  max-height:min(52vh,480px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  padding:12px 16px!important;
+  scroll-padding-top:12px;
+  z-index:9!important;
+}
+#videos .qv-istiadhah{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  position:relative!important;
+  margin:0 auto 8px!important;
+  padding:8px 8px 2px!important;
+  line-height:2.15!important;
+  white-space:normal!important;
+}
+#videos .qv-basmala{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  margin:0 auto 8px!important;
+  line-height:2.15!important;
+}
+@media(max-width:760px){
+  #videos .qv-stage .qv-moon{left:6%!important;top:38%!important;width:42px!important}
+  #videos .qv-ayah-panel{
+    bottom:calc(100% + 10px)!important;
+    max-height:min(54svh,460px)!important;
+    padding:9px 8px!important;
+  }
+  #videos .qv-istiadhah{font-size:clamp(18px,4.8vw,24px)!important;padding:7px 4px 2px!important}
 }
 </style>
