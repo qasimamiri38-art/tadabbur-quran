@@ -92,7 +92,8 @@
     if (key === DEFAULT_KEY) {
       const cached = await readCached(DEFAULT_KEY, surah);
       if (cached?.length) return new Map(validateTranslationRows(cached, surah).map(row => [Number(row.aya), row.translation]));
-      return null; // let the original Badakhshani fetcher run
+      const rows = await fetchRows(DEFAULT_KEY, surah);
+      return new Map(rows.map(row => [Number(row.aya), row.translation]));
     }
     let rows = await readCached(key, surah);
     if (!rows) rows = await fetchRows(key, surah);
