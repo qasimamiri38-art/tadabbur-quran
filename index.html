@@ -910,6 +910,19 @@ setTimeout(() => {
   <h1>تدبّر القرآن</h1>
 </header>
 <main>
+<nav id="tadabburNavigation" aria-label="منوی اصلی تدبر القرآن">
+  <button type="button" data-page="home" class="active">🏠 خانه</button>
+  <button type="button" data-page="reader">📖 قرآن کریم</button>
+  <button type="button" data-page="videos">🎬 ویدیوهای قرآن</button>
+  <button type="button" data-page="reflection">✨ پنجرهٔ تدبّر</button>
+  <button type="button" data-page="duas">🤲 دعاها</button>
+  <button type="button" data-page="prayer">🕌 اذان و قبله</button>
+  <button type="button" data-page="reciters">🎙️ کتابخانه قاریان</button>
+  <button type="button" data-page="memorize">استاد حفظ القرآن</button>
+  <button type="button" data-page="saved">☆ آیات نشان‌شده</button>
+  <button type="button" data-page="about">درباره و منابع</button>
+  <button type="button" data-page="feedback">💬 نظریات و پیشنهادها</button>
+</nav>
 <div class="tools" style="justify-content:flex-end"><button id="install" class="primary" hidden>نصب برنامه</button></div>
 
 
@@ -3491,11 +3504,12 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       `;
   document.head.appendChild(style);
 
-  const oldNav = main.querySelector("#tadabburNavigation");
-  if (oldNav) oldNav.remove();
-
-  const nav = document.createElement("nav");
-  nav.id = "tadabburNavigation";
+  let nav = main.querySelector("#tadabburNavigation");
+  if (!nav) {
+    nav = document.createElement("nav");
+    nav.id = "tadabburNavigation";
+    main.prepend(nav);
+  }
 
   nav.innerHTML = `
     <button type="button" data-page="home" class="active">🏠 خانه</button>
