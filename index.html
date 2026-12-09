@@ -4326,7 +4326,35 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     if (pageId === "saved" && typeof window.renderSaved === "function") {
       window.renderSaved();
     }
-    if (pageId === "reflection") renderReflectionWindow();
+    if (pageId === "reflection") {
+      // Populate the reflection ayah picker on first visit from the currently selected surah.
+      if (!Array.isArray(verses) || verses.length === 0) {
+        const picker = byId("reflectionAyah");
+        if (picker) {
+          picker.replaceChildren();
+          const loadingOption = document.createElement("option");
+          loadingOption.value = "";
+          loadingOption.textContent = "در حال بارگذاری آیات سوره...";
+          picker.appendChild(loadingOption);
+          picker.disabled = true;
+        }
+        loadSurah().then(() => {
+          if (picker) picker.disabled = false;
+          renderReflectionWindow();
+        }).catch(() => {
+          if (picker) {
+            picker.replaceChildren();
+            const retryOption = document.createElement("option");
+            retryOption.value = "";
+            retryOption.textContent = "بارگذاری نشد؛ ابتدا در بخش قرآن یک سوره را باز کنید";
+            picker.appendChild(retryOption);
+            picker.disabled = false;
+          }
+        });
+      } else {
+        renderReflectionWindow();
+      }
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   const feedbackForm = byId("readerFeedbackForm");
