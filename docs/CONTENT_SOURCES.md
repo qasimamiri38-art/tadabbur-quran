@@ -234,3 +234,32 @@ Official publisher information:
 - Download and terms: https://tanzil.net/pub/download/index.php
 - Uthmani text description: https://tanzil.net/docs/uthmani
 - Version 1.1 change log: https://tanzil.net/docs/text_updates
+
+## 9. Follow-up Quran integrity review (2026-12-09)
+
+A fresh read-only inspection of the current default-branch blobs was performed before making a narrowly scoped display/validation change.
+
+Fresh structural results:
+- `quran-uthmani.txt`: 6,236 lines.
+- `quran-uthmani-structured-v2-min.json`: 6,236 verse records and 114 surah metadata records.
+- All 6,236 `surah:ayah` keys are unique; no duplicate keys were found.
+- Per-surah verse totals match the expected 114-chapter Kufi/Hafs count sequence, totaling 6,236.
+- Every record's `source_line` still points to a raw line whose text exactly matches the preserved `source_text`.
+- The opening basmala metadata exists for 112 surahs (2–8 and 10–114); Al-Fatiha carries basmala as ayah 1 and At-Tawbah has no opening basmala. This is structurally consistent with the intended model.
+- These checks confirm internal consistency only. They do not verify the original publisher, recitation chain, exact Uthmani orthographic profile, or word-for-word identity against a printed Hafs mushaf.
+
+Code safeguard committed:
+- The reader now validates all 6,236 verse records for valid chapter/ayah identifiers, non-empty text, duplicate keys, and exact per-surah counts before accepting either bundled data or the remote QPC-Hafs dataset.
+- The renderer now assigns the canonical source string directly to the Arabic text node; it no longer substitutes Persian Yeh (U+06CC) with Arabic Yeh (U+064A) during display.
+- Commit: `01d8b85cd9e1978e13a33c1f8bb06318bc343954`.
+
+Remaining release blockers:
+- Establish exact provenance/version/license for the bundled raw and structured Quran files.
+- Obtain the publisher's official Tanzil Uthmani 1.1 file and complete a documented surah/ayah-aware comparison, or complete qualified review against a printed Hafs mushaf.
+- Confirm the QPC-Hafs remote dataset's publisher, exact dump version, attribution wording, and terms for this specific pinned asset.
+- Test the updated reader in real Safari/iOS, Android, desktop, and TV browsers. A GitHub commit is not a device test.
+- Keep the Arabic text files unchanged until each difference has been classified and reviewed. No automatic Quran text correction was made in this pass.
+
+Official source notes:
+- Tanzil describes its Uthmani text as carefully verified against the Madinah Mushaf, but its terms require verbatim reproduction, source credit, a link to tanzil.net, and preservation of the copyright notice.
+- Quran Foundation's API documentation distinguishes Uthmani and QPC-Hafs script fields; a script/font pairing must be treated as a specific data format, not casually normalized.
