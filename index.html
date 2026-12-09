@@ -3007,6 +3007,32 @@ async function playAudio(number) {
         a.onerror = () => handlePlaybackError(new Error("پخش بسم‌الله ناموفق بود"));
         a.src = basmalaAudio;
         a.load();
+        // Wait until the opening audio is decoded and seek explicitly to its true beginning.
+        // This avoids starting playback before the browser has initialized the first audio frame.
+        await new Promise((resolve, reject) => {
+          if (a.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+            resolve();
+            return;
+          }
+          const onReady = () => {
+            cleanup();
+            resolve();
+          };
+          const onError = () => {
+            cleanup();
+            reject(new Error("آماده‌سازی صدای بسم‌الله ناموفق بود"));
+          };
+          const cleanup = () => {
+            a.removeEventListener("loadeddata", onReady);
+            a.removeEventListener("canplay", onReady);
+            a.removeEventListener("error", onError);
+          };
+          a.addEventListener("loadeddata", onReady, { once: true });
+          a.addEventListener("canplay", onReady, { once: true });
+          a.addEventListener("error", onError, { once: true });
+        });
+        if (runId !== playbackRunId) return;
+        try { a.currentTime = 0; } catch (_) {}
         // Prepare the first ayah before Bismillah finishes.
         if (audioAyahs[0]?.audio) {
           preloadedAyahUrl = audioAyahs[0].audio;
