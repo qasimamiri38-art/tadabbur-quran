@@ -70,7 +70,10 @@ select{flex:1;min-width:0}input{flex:2;min-width:170px}
 }
 .status{text-align:center;color:var(--gold);padding:12px;min-height:35px}
 .heading{text-align:center;margin:14px}.heading h2{font:30px "Noto Sans Arabic",serif;color:var(--gold);margin:0}.heading p,.muted{color:var(--muted);font-size:13px}
-.ayah{background:linear-gradient(145deg,#1b241f,#151b17);border:1px solid #55482e;border-radius:15px;padding:16px;margin:12px 0}
+.ayah{background:linear-gradient(145deg,#1b241f,#151b17);border:1px solid #55482e;border-radius:15px;padding:16px;margin:12px 0;transition:border-color .2s,background .2s,box-shadow .2s}
+.ayah.is-playing{border:2px solid #d8b66b;background:linear-gradient(145deg,#26382b,#18271f);box-shadow:0 0 0 2px rgba(216,182,107,.16),0 8px 24px rgba(0,0,0,.22)}
+.ayah .arabic{cursor:pointer}
+.ayah .arabic:focus-visible{outline:2px solid #d8b66b;outline-offset:5px;border-radius:8px}
 .ayah-top{display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--gold);font-size:13px}
 .actions button{font-size:12px;padding:6px 9px;background:#222b25}
 
@@ -2771,6 +2774,11 @@ const saved=read("tadabbur-saved",[]);
 content.className="ayah-content";
 
 const ar=document.createElement("p");
+ar.setAttribute("role","button");
+ar.setAttribute("tabindex","0");
+ar.setAttribute("aria-label","برای شروع تلاوت از این آیه لمس کنید");
+ar.addEventListener("click",()=>playAudio(v.global));
+ar.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();playAudio(v.global)}});
 const activeScript=$("quranFont")?.value;
  ar.className="arabic"+(activeScript==="indopak"?" indopak":activeScript==="mushaf"?" mushaf":activeScript==="tajweed"?" tajweed":" uthmanic");
 ar.style.fontSize=fontSize+"px";
@@ -2827,6 +2835,14 @@ function updatePlaybackButtons() {
     button.textContent = active ? "⏹ توقف" : "▶ پخش";
     button.setAttribute("aria-pressed", active ? "true" : "false");
   });
+  document.querySelectorAll("#verses .ayah.is-playing").forEach(card => card.classList.remove("is-playing"));
+  if (activePlaybackGlobal !== null) {
+    const activeVerse = verses.find(v => Number(v.global) === Number(activePlaybackGlobal));
+    if (activeVerse) {
+      const activeCard = $("ayah-" + activeVerse.surah + "-" + activeVerse.n);
+      if (activeCard) activeCard.classList.add("is-playing");
+    }
+  }
   const mainButton = $("playSurah");
   if (mainButton) {
     if (!mainButton.dataset.defaultLabel) mainButton.dataset.defaultLabel = mainButton.textContent;
@@ -2996,46 +3012,11 @@ async function playAudio(number) {
       if (runId !== playbackRunId) return;
 
       if (index >= verses.length) {
-        const finishedSurah = Number($("surah").value);
-        if (finishedSurah >= 114) {
-          stopQuranPlayback("تلاوت قرآن کریم به پایان رسید.");
-          return;
-        }
-
-        const nextSurah = finishedSurah + 1;
-        status("سوره پایان یافت؛ در حال آماده‌سازی سورهٔ بعدی...");
-        $("surah").value = String(nextSurah);
-        await loadSurah();
-        if (runId !== playbackRunId) return;
-        if (!verses.length || Number(verses[0].surah) !== nextSurah) {
-          stopQuranPlayback("بارگذاری سورهٔ بعدی ناموفق بود؛ اتصال اینترنت را بررسی کنید.");
-          return;
-        }
-        index = 0;
-        try {
-          const prefetched = nextSurahAudioCache.get(nextSurah);
-          if (prefetched) {
-            audioAyahs = await prefetched;
-            nextSurahAudioCache.delete(nextSurah);
-            preloadedAyahUrl = "";
-          } else {
-            await loadAudioAyahsForSurah(nextSurah);
-          }
-        } catch (error) {
-          handlePlaybackError(error);
-          return;
-        }
-        if (runId !== playbackRunId) return;
-        playSurahOpening();
+        stopQuranPlayback("تلاوت این سوره به پایان رسید.");
         return;
       }
 
       const v = verses[index];
-      // Start loading the next surah's audio while the last two ayahs are playing.
-      if (index >= verses.length - 2) {
-        const currentSurah = Number(v.surah);
-        if (currentSurah < 114) prefetchSurahAudio(currentSurah + 1);
-      }
       setActive(v);
       document.getElementById("ayah-" + v.surah + "-" + v.n)
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
