@@ -8,7 +8,10 @@ body.home-splash #home{display:flex!important;flex-direction:column!important;al
 body.home-splash #home .home-welcome{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;box-sizing:border-box}
 body.home-splash #home .home-cover-art{position:relative;width:min(100%,900px)!important;height:auto!important;aspect-ratio:16/9!important;min-height:0!important;max-height:none!important;margin:0 auto!important;border:1px solid rgba(216,182,107,.72)!important;border-radius:22px!important;overflow:hidden;cursor:pointer;background:#09251c}
 body.home-splash #home .home-cover-art>img{display:block;width:100%!important;height:100%!important;min-height:0!important;object-fit:cover!important;object-position:center!important}
-body.home-splash #home .home-cover-content{display:none!important}
+body.home-splash #home .home-cover-content{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:18px!important;box-sizing:border-box!important;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.48))!important;z-index:2!important;pointer-events:auto!important}
+body.home-splash #home .home-cover-content h2{display:block!important;color:#fff0c2!important}
+body.home-splash #home .home-cover-content p{display:block!important;color:#fff!important}
+body.home-splash #home .home-enter-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:52px!important;padding:12px 24px!important;margin:12px auto 0!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;pointer-events:auto!important;cursor:pointer!important}
 body.home-splash #home .live-users-card{display:flex!important;width:min(100%,900px)!important;margin:0 auto!important}
 body.home-splash #home #homeAirPlay{display:block!important;width:min(100%,900px)!important;margin:0 auto!important;order:2}
 body.home-splash #home .home-reciter-link{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:min(100%,900px)!important;margin:0 auto!important;padding:16px 20px!important;order:3}
@@ -4356,10 +4359,15 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     cover.setAttribute("tabindex", "0");
     cover.setAttribute("aria-label", "Open the Quran reader");
     const openReader = () => {
-      const readerButton = nav.querySelector('[data-page="reader"]');
-      if (readerButton) readerButton.click();
+      showPage("reader");
     };
     cover.addEventListener("click", openReader);
+    const enterButton = byId("homeEnterReader");
+    enterButton?.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      showPage("reader");
+    });
     cover.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
