@@ -4706,6 +4706,51 @@ document.getElementById("barakatJuzSelect")?.remove();
   showPage("home");
 })();
 </script>
+
+<script>
+/* Independent navigation safety net: works even if an earlier app initializer fails. */
+(function () {
+  "use strict";
+  const pageIds = ["home","reader","videos","reflection","duas","prayer","reciters","memorize","saved","about","feedback"];
+  const nav = document.getElementById("tadabburNavigation");
+  if (!nav) return;
+  nav.style.position = "relative";
+  nav.style.zIndex = "100";
+  nav.style.pointerEvents = "auto";
+  nav.addEventListener("click", function (event) {
+    const button = event.target.closest("button[data-page]");
+    if (!button || !nav.contains(button)) return;
+    const pageId = button.dataset.page;
+    if (!pageIds.includes(pageId)) return;
+    const target = document.getElementById(pageId);
+    if (!target) {
+      console.error("Tadabbur navigation target is missing:", pageId);
+      return;
+    }
+    pageIds.forEach(function (id) {
+      const section = document.getElementById(id);
+      if (!section) return;
+      const active = id === pageId;
+      section.hidden = !active;
+      section.classList.toggle("hidden", !active);
+    });
+    nav.querySelectorAll("button[data-page]").forEach(function (item) {
+      const active = item.dataset.page === pageId;
+      item.classList.toggle("active", active);
+      if (active) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    });
+    document.body.classList.toggle("home-splash", pageId === "home");
+    document.body.classList.toggle("quran-glass-page", ["reader","videos","reflection"].includes(pageId));
+    if (pageId === "saved" && typeof window.renderSaved === "function") window.renderSaved();
+    if (pageId === "reflection") {
+      const selector = document.getElementById("reflectionAyah");
+      if (selector) selector.dispatchEvent(new Event("change"));
+    }
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+})();
+</script>
 <!-- <script src="./qari-audio-fix.js"></script> -->
 <script src="./qari-audio-fix.js"></script>
 <script src="./qari-list-design.js?v=9"></script>
