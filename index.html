@@ -3608,10 +3608,17 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         if (term && !searchText.includes(term)) return;
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "qv-surah-card";
+        const isSelectedSurah = Number(select.value) === number;
+        card.className = "qv-surah-card" + (isSelectedSurah ? " qv-selected" : "");
         card.dataset.surah = String(number);
-        card.setAttribute("aria-current", String(Number(select.value) === number));
-        card.setAttribute("aria-pressed", String(Number(select.value) === number));
+        card.setAttribute("aria-current", String(isSelectedSurah));
+        card.setAttribute("aria-pressed", String(isSelectedSurah));
+        if (isSelectedSurah) {
+          card.style.setProperty("border", "2px solid #f2d27f", "important");
+          card.style.setProperty("background", "linear-gradient(135deg,rgba(216,182,107,.48),rgba(92,69,28,.42))", "important");
+          card.style.setProperty("box-shadow", "inset 0 0 0 1px rgba(255,231,170,.38),0 0 0 3px rgba(216,182,107,.24),0 8px 22px rgba(216,182,107,.24)", "important");
+          card.style.setProperty("transform", "translateY(-2px)", "important");
+        }
         card.setAttribute("aria-label", "پخش سورهٔ " + arabicName + "، " + englishName);
         const numberBadge = document.createElement("span");
         numberBadge.className = "qv-surah-card-number";
