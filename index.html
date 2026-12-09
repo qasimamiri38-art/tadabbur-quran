@@ -1044,6 +1044,11 @@ setTimeout(() => {
         </div>
         <div id="qvExtraSettings" class="qv-extra-settings" hidden><label for="qvReciter">قاری:</label></div>
       </div>
+      <div class="qv-jump-row" style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0;padding:9px;border:1px solid rgba(201,166,83,.55);border-radius:12px;background:rgba(5,13,20,.72)">
+        <label for="qvJumpAyah" style="color:#f0d99b">رفتن مستقیم به آیه:</label>
+        <input id="qvJumpAyah" type="number" min="1" max="286" inputmode="numeric" placeholder="شمارهٔ آیه" aria-label="شمارهٔ آیه" style="width:116px;min-height:40px;padding:7px 10px;border:1px solid #c9a653;border-radius:8px;background:#101d29;color:#fff;text-align:center">
+        <button type="button" id="qvJumpAyahButton" style="min-height:40px;padding:7px 14px;border:1px solid #c9a653;border-radius:8px;background:#c9a653;color:#17202a;font-weight:700">برو به آیه</button>
+      </div>
       <div id="qvOfflineStatus" class="qv-translation-status" role="status" aria-live="polite">برای ذخیرهٔ آفلاین، سوره و قاری را با اینترنت آماده کن.</div>
       <div class="qv-ayah-panel"><div id="qvAyahs" dir="rtl" aria-live="polite">متن آیات پس از بارگذاری نمایش داده می‌شود.</div></div>
       <p id="qvStatus" class="status qv-visible-status" role="status" aria-live="polite">برای شنیدن تلاوت، سوره و قاری را انتخاب کن.</p>
@@ -3990,6 +3995,35 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       }
     });
     reciter.addEventListener("change", () => loadRecitation(false));
+
+    const jumpAyahInput = byId("qvJumpAyah");
+    const jumpAyahButton = byId("qvJumpAyahButton");
+    function jumpToSelectedAyah() {
+      const target = Number(jumpAyahInput?.value);
+      const row = audioAyahs[target - 1];
+      if (!Number.isInteger(target) || target < 1) {
+        status.textContent = "شمارهٔ آیه را به‌صورت عدد درست وارد کن.";
+        return;
+      }
+      if (!row) {
+        status.textContent = "ابتدا سوره و قاری را با اینترنت آماده کن؛ سپس شمارهٔ آیه را وارد کن.";
+        return;
+      }
+      audio.pause();
+      currentAyahIndex = target - 1;
+      playingOpeningBasmala = false;
+      audio.src = row.audio;
+      audio.load();
+      highlightAyah(target);
+      status.textContent = "در حال رفتن به آیهٔ " + target + "…";
+      audio.play().catch(() => {
+        status.textContent = "آیهٔ " + target + " آماده شد؛ برای پخش دکمهٔ ▶ را لمس کن.";
+      });
+    }
+    jumpAyahButton?.addEventListener("click", jumpToSelectedAyah);
+    jumpAyahInput?.addEventListener("keydown", event => {
+      if (event.key === "Enter") jumpToSelectedAyah();
+    });
 
     // Save the selected surah's recitation so it can play without internet.
     const offlineSurahButton = document.createElement("button");
