@@ -4793,3 +4793,51 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
   #videos .qv-ayah.qv-current { padding:8px!important; }
 }
 </style>
+
+
+<style id="qv-mobile-layout-repair-20261209">
+/* Mobile layout repair: keep navigation, Quran text, translations and player controls inside the viewport. */
+@media (max-width:760px) {
+  #tadabburNavigation {
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    width:100%!important;max-width:100%!important;overflow:visible!important;box-sizing:border-box!important;
+  }
+  #tadabburNavigation button {min-width:0!important;width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important}
+  #videos {overflow-x:hidden!important}
+  #videos .qv-wrap {width:100%!important;max-width:100%!important;padding:0 10px!important;box-sizing:border-box!important}
+  #videos .qv-stage {width:100%!important;height:auto!important;min-height:570px!important;max-height:none!important;aspect-ratio:auto!important;overflow:hidden!important;border-radius:18px!important}
+  #videos .qv-ayah-panel {
+    top:23%!important;bottom:27%!important;left:3%!important;right:3%!important;width:auto!important;
+    min-height:150px!important;max-height:none!important;padding:8px!important;overflow-x:hidden!important;
+    overflow-y:auto!important;box-sizing:border-box!important;
+  }
+  #videos #qvAyahs {width:100%!important;max-height:none!important;overflow:visible!important}
+  #videos .qv-translation-grid,#videos #qvAyahs.qv-translations-visible .qv-translation-grid {
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;gap:7px!important;margin-top:7px!important;
+  }
+  #videos .qv-translation-group {width:100%!important;min-width:0!important;padding:7px 9px!important;box-sizing:border-box!important}
+  #videos .qv-translation-label {font-size:11px!important}
+  #videos .qv-ayah-translation {font-size:13px!important;line-height:1.7!important;overflow-wrap:anywhere!important}
+  #videos .qv-controls {left:2%!important;right:2%!important;bottom:2%!important;width:96%!important;max-width:96%!important}
+  #videos .qv-player-bar {width:100%!important;padding:8px 9px!important;box-sizing:border-box!important}
+  #videos .qv-progress-row {display:grid!important;grid-template-columns:40px minmax(0,1fr) 40px!important;gap:6px!important;width:100%!important}
+  #videos .qv-control-row {
+    display:flex!important;flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;
+    gap:7px!important;width:100%!important;direction:ltr!important;
+  }
+  #videos .qv-control-row .qv-control-spacer {display:none!important}
+  #videos .qv-control-row button {flex:0 0 40px!important;min-width:40px!important;min-height:40px!important;box-sizing:border-box!important}
+  #videos .qv-control-row .qv-play-button {flex-basis:46px!important;width:46px!important;height:46px!important}
+  #videos .qv-control-row .qv-volume {
+    order:10!important;flex:1 1 100%!important;width:100%!important;max-width:none!important;
+    justify-content:center!important;padding:3px 8px!important;box-sizing:border-box!important;
+  }
+  #videos .qv-control-row #qvVolume {flex:1 1 auto!important;width:auto!important;max-width:180px!important;min-width:80px!important}
+  #videos .qv-library {margin:14px 0 24px!important}
+}
+@media (max-width:380px) {
+  #videos .qv-control-row {gap:4px!important}
+  #videos .qv-control-row button {flex-basis:36px!important;min-width:36px!important}
+}
+</style>
+\n
