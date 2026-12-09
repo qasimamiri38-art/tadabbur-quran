@@ -263,3 +263,22 @@ Remaining release blockers:
 Official source notes:
 - Tanzil describes its Uthmani text as carefully verified against the Madinah Mushaf, but its terms require verbatim reproduction, source credit, a link to tanzil.net, and preservation of the copyright notice.
 - Quran Foundation's API documentation distinguishes Uthmani and QPC-Hafs script fields; a script/font pairing must be treated as a specific data format, not casually normalized.
+
+## 10. Translation alignment safeguards (2026-12-09)
+
+A fresh code review inspected `translation-library.js` and the reader's `fetchDariSurah` bridge. Before this change, the translation library accepted any non-empty API result and converted it to a map by ayah number; it did not reject incomplete surahs, duplicate ayah numbers, out-of-range ayahs, mismatched surah identifiers, or blank translation strings. The default Dari reader path could also bypass the library bridge and perform its own unchecked API mapping.
+
+A validation guard has now been added in `translation-library.js`:
+
+- Requires the expected verse count for the selected surah, using the project's 114-surah count sequence.
+- Checks that every row belongs to the requested surah (when the API supplies a surah field).
+- Checks ayah numbers are integers in range, unique, and complete from 1 through the expected count.
+- Rejects empty translation strings.
+- Applies the same validation to API responses and cached rows before returning them to the reader.
+- Routes the default `dari_badkhashani` reader path through the same validation instead of bypassing it.
+
+Commits:
+- `fec8b590e3815af7f73ff534cfa082e31001412d` — initial translation row validation.
+- `c1c517a4773a03fa819496ad05f8b0705db28110` — ensure default Dari reader also uses the validator.
+
+**Scope and limitations:** this is a structural completeness/alignment safeguard, not a semantic review of the Dari or other translations. It does not prove that a translation is accurate, that its footnotes are complete or correctly linked, or that its reuse/offline-storage terms permit the current download feature. No translation wording was edited. No live API/device runtime test was performed in this pass. Before public release, verify all translation editions' exact title, translator, source, license, 114-surah coverage, footnote handling, and editorial quality; test both online and offline behavior on supported devices.
