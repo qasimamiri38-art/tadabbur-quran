@@ -85,6 +85,10 @@ select{flex:1;min-width:0}input{flex:2;min-width:170px}
 .arabic.indopak{font-family:"Noto Nastaliq Urdu","Noto Sans Arabic",serif;line-height:2.6;text-align:right}
 .arabic.mushaf{font-family:"UthmanicHafs","Noto Sans Arabic",serif;line-height:2.35;text-align:justify}
 .arabic.tajweed{line-height:2.35;text-align:justify}
+/* Reflection helper text uses the interface font; only loaded Quran verses use Uthmani Hafs. */
+.reflection-arabic{font-family:"Noto Sans Arabic",Arial,sans-serif!important;font-size:clamp(20px,3vw,30px);line-height:2.1;white-space:normal}
+.reflection-arabic.is-quran-verse{font-family:"UthmanicHafs","Noto Sans Arabic",serif!important;line-height:2.35}
+
 .tajweed-mark{font-weight:700}
 .tajweed-noon-tanween{color:#f28b82}
 .tajweed-meem-sakinah{color:#ffb86b}
@@ -4281,6 +4285,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       picker.appendChild(empty);
       byId("reflectionMeta").textContent = "هنوز آیه‌ای بارگذاری نشده است";
       byId("reflectionArabic").textContent = "برای دیدن آیه و تدبّر آن، به بخش قرآن کریم بروید و یک سوره را انتخاب کنید.";
+      byId("reflectionArabic").classList.remove("is-quran-verse");
       byId("reflectionTranslation").textContent = "";
       byId("reflectionTafsir").textContent = "پس از بارگذاری آیه و انتخاب تفسیر، توضیح معتبر در این قسمت نمایش داده می‌شود.";
       return;
@@ -4297,6 +4302,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     const surahName = surahSelect?.selectedOptions?.[0]?.textContent || ("سورهٔ " + verse.surah);
     byId("reflectionMeta").textContent = surahName + " · آیهٔ " + verse.n;
     byId("reflectionArabic").textContent = verse.arabic || "";
+    byId("reflectionArabic").classList.add("is-quran-verse");
     byId("reflectionTranslation").textContent = verse.translation || "ترجمهٔ این آیه در زبان انتخاب‌شده موجود نیست.";
     byId("reflectionTafsir").textContent = verse.tafsir || "برای این آیه هنوز تفسیر بارگذاری نشده است. از بخش قرآن، یک تفسیر معتبر انتخاب کنید تا متن آن اینجا نمایش داده شود.";
     byId("reflectionStory").textContent = "حکایت یا شأن نزول این آیه تنها پس از بررسی منبع معتبر افزوده می‌شود. در این نسخه، مطلب بی‌منبع به آیه نسبت داده نمی‌شود.";
