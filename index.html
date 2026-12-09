@@ -920,7 +920,7 @@ setTimeout(() => {
       <div class="home-cover-content">
         <h2>تدبّر القرآن</h2>
         <p>به سوی فهم، اندیشه و زندگی با کلام الله مجید</p>
-        <button id="homeEnterReader" class="home-enter-button" type="button">📖 ورود به قرآن کریم</button>
+        <button id="homeEnterReader" class="home-enter-button" type="button" onclick="document.getElementById('home').hidden=true;document.getElementById('reader').hidden=false;document.getElementById('reader').classList.remove('hidden');document.body.classList.remove('home-splash');document.body.classList.add('quran-glass-page');window.scrollTo({top:0,behavior:'smooth'});">📖 ورود به قرآن کریم</button>
       </div>
     </div>
   </div>
@@ -938,7 +938,7 @@ setTimeout(() => {
 
 
   
-<section id="reader">
+<section id="reader" class="hidden" hidden>
 <div class="selectors">
   <select id="surah">
     <option>در حال دریافت فهرست سوره‌ها…</option>
@@ -4298,7 +4298,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     document.body.classList.toggle("quran-glass-page", pageId === "reader" || pageId === "videos" || pageId === "reflection");
     pageIds.forEach((id) => {
       const section = byId(id);
-      if (section) section.classList.toggle("hidden", id !== pageId);
+      if (section) { section.classList.toggle("hidden", id !== pageId); section.hidden = id !== pageId; }
     });
     nav.querySelectorAll("button[data-page]").forEach((button) => {
       button.classList.toggle("active", button.dataset.page === pageId);
