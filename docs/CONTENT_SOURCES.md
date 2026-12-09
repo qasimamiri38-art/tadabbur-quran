@@ -282,3 +282,25 @@ Commits:
 - `c1c517a4773a03fa819496ad05f8b0705db28110` — ensure default Dari reader also uses the validator.
 
 **Scope and limitations:** this is a structural completeness/alignment safeguard, not a semantic review of the Dari or other translations. It does not prove that a translation is accurate, that its footnotes are complete or correctly linked, or that its reuse/offline-storage terms permit the current download feature. No translation wording was edited. No live API/device runtime test was performed in this pass. Before public release, verify all translation editions' exact title, translator, source, license, 114-surah coverage, footnote handling, and editorial quality; test both online and offline behavior on supported devices.
+
+## 11. Independent text-source comparison follow-up (2026-12-09)
+
+Two independent datasets were fetched directly from their public Git repositories and compared read-only with the project's current structured Quran file:
+
+1. Tanzil Uthmani Version 1.1 mirror: `iptvchecker/content-tanzil/tanzil-uthmani-1.1.txt`, blob `6ea429ecfe7fc75a5d6717f1b092bb2895617a3a`. Its embedded publisher notice and source description identify Tanzil Uthmani 1.1. Tanzil's official download page confirms Version 1.1 and permits verbatim redistribution only, with source credit/link and no text changes.
+2. Quranpedia QPC-Hafs snapshot in `risan/quran-json/data/quranpedia/qpc-hafs.json`, blob `d924fc96f7a0f798d7cab319db2eefce1de37929`. The Risan repository README says QPC-Hafs is a separate KFGQPC script and names Quranpedia as its source; its dataset licence is CC BY-SA 4.0 while upstream source terms also apply. The README says Quranpedia editions require credit and dump version.
+
+Observed results:
+- Both the repository raw text and Tanzil mirror contain 6,236 non-empty verse lines after removing the Tanzil notice/comment lines. Only 28 lines are byte-identical at the same line number. A conservative Unicode normalization (NFKC; removing combining marks, tatweel, and selected format characters; normalizing yeh/kaf variants) matched 1,269 lines; 4,967 still differed. This normalization is only a diagnostic comparison and is not a permitted transformation of canonical text. These figures do not establish semantic errors; they show that the current local text does not match Tanzil's exact Uthmani encoding under this mapping.
+- The local structured file and QPC-Hafs snapshot each contain 6,236 verse records. Only 206 verse strings match exactly at the same surah/ayah key; 6,030 differ in their Unicode/script representation. This confirms that QPC-Hafs is not an exact textual replacement for the current local strings, even though it is a Hafs-oriented dataset.
+- The local file's own metadata describes Hafs 'an Asim as a project target, not a verified source chain. The source provenance of the local raw text remains unestablished.
+
+**Decision:** No Arabic Quran text was changed, replaced, normalized, or automatically corrected. The comparison is not a zero-difference approval. The repository's Arabic text remains **not approved as a verified canonical source** until its exact original source/edition is identified, the intended script profile is selected (for example, Tanzil Uthmani 1.1 versus KFGQPC QPC-Hafs), verse numbering and opening basmalas are mapped explicitly, and every remaining difference is reviewed by a qualified Quran-text editor against the selected Mushaf. Do not combine orthographic variants from different editions.
+
+Source references:
+- Tanzil official download and terms: https://tanzil.net/pub/download/index.php
+- Tanzil Version 1.1 change log: https://tanzil.net/docs/text_updates
+- Risan Quran JSON documentation and source/licence policy: https://github.com/risan/quran-json
+- QPC-Hafs snapshot: https://github.com/risan/quran-json/blob/main/data/quranpedia/qpc-hafs.json
+
+**Next gate:** obtain the original provenance for `quran-uthmani.txt` from repository history or the person who supplied it; then choose one canonical edition and preserve its exact publisher file, notice, version, and checksum. Only after that should the app's text source or bundled files be migrated.
