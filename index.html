@@ -2793,11 +2793,12 @@ ar.style.fontSize=fontSize+"px";
 const displayArabic = (Number(v.n) === 1 && Number(v.surah) !== 1 && Number(v.surah) !== 9)
   ? removeOpeningBasmala(v.arabic)
   : v.arabic;
+const ayahEndMarker = " ﴿" + Number(v.n).toLocaleString("ar") + "﴾";
 if(activeScript==="tajweed" && tajweedBundle && displayArabic === v.arabic){
  renderTajweed(ar,v.arabic,v.tajweedSpans,tajweedBundle);
- ar.append(document.createTextNode(" ۞"));
+ ar.append(document.createTextNode(ayahEndMarker));
 }else{
- ar.textContent=displayArabic+" ۞";
+ ar.textContent=displayArabic+ayahEndMarker;
 }
 content.append(ar);
 
