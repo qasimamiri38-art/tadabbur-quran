@@ -1705,6 +1705,22 @@ body.quran-glass-page #videos .qv-ayah-panel,
   }
 }
 </style>
+<style id="qv-balanced-uthmani-size">
+/* Slightly reduce Uthmani glyph size so more complete lines fit comfortably. */
+#videos #qvAyahs .qv-ayah-ar,
+#videos #qvAyahs .qv-basmala {
+  font-size:clamp(20px,2.35vw,30px)!important;
+  line-height:1.72!important;
+}
+@media (max-width:760px) {
+  #videos #qvAyahs .qv-ayah-ar,
+  #videos #qvAyahs .qv-basmala {
+    font-size:clamp(18px,4.4vw,24px)!important;
+    line-height:1.65!important;
+  }
+}
+</style>
+
 
 
 
