@@ -304,8 +304,12 @@ body.quran-glass-page #reflection:before{
   background-position:center 46%!important;
 }
 #videos .qv-stage:after{
-  content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
-  background:linear-gradient(180deg,rgba(4,10,20,.18),rgba(4,8,14,.08) 36%,rgba(2,8,13,.55) 100%);
+  content:"";position:absolute;inset:0;z-index:3;pointer-events:background:linear-gradient(
+  180deg,
+  rgba(255,255,255,.20),
+  rgba(255,255,255,.12) 50%,
+  rgba(255,255,255,.18) 100%
+)!important;
 }
 #videos .qv-brand,#videos .qv-surah-plaque{z-index:7}
 #videos .qv-controls{
