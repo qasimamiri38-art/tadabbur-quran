@@ -4371,6 +4371,29 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     if (button) showPage(button.dataset.page);
   });
 
+  // Explicit iPad/mobile route for the dynamically-created reciter library.
+  const recitersButton = nav.querySelector('button[data-page="reciters"]');
+  recitersButton?.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    pageIds.forEach((id) => {
+      const section = byId(id);
+      if (!section) return;
+      const active = id === "reciters";
+      section.hidden = !active;
+      section.classList.toggle("hidden", !active);
+      if (active) section.style.display = "block";
+    });
+    recitersSection.hidden = false;
+    recitersSection.classList.remove("hidden");
+    recitersSection.style.display = "block";
+    nav.querySelectorAll("button[data-page]").forEach((button) => {
+      button.classList.toggle("active", button.dataset.page === "reciters");
+    });
+    document.body.classList.remove("home-splash", "quran-glass-page");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
   // The picture-only welcome screen opens the Quran reader when tapped.
   const home = byId("home");
   const cover = home?.querySelector(".home-cover-art");
