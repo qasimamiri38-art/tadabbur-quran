@@ -4886,22 +4886,6 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
  
 
 
-<style id="qv-mobile-background-clarity">
-@media (max-width:760px) {
-  #videos .qv-stage {
-    background-image:
-      linear-gradient(180deg,rgba(2,8,20,.015) 0%,rgba(4,10,15,.015) 55%,rgba(4,10,15,.10) 100%),
-      url("./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261210-1") !important;
-    background-size:cover !important;
-    background-position:center center !important;
-    background-repeat:no-repeat !important;
-  }
-  #videos .qv-stage-shade {
-    background:linear-gradient(180deg,rgba(2,8,20,.015) 0%,transparent 48%,rgba(4,10,15,.06) 100%)!important;
-  }
-}
-</style>
-
 <style id="qv-final-mobile-clear-artwork">
 @media (max-width:760px) {
   #videos .qv-ayah-panel,
@@ -5094,75 +5078,6 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 }
 </style>
 
-<style id="qv-mobile-remove-backdrop-blur">
-/* Remove the frosted-glass blur from the large verse overlay only; keep the player controls styled. */
-@media (max-width:760px) {
-  body.quran-glass-page #videos .qv-ayah-panel {
-    -webkit-backdrop-filter:none!important;
-    backdrop-filter:none!important;
-    background:transparent!important;
-  }
-}
-</style>
-
-
-<style id="qv-final-mobile-no-crop-20261209">
-/* Keep the complete landscape Quran artwork visible on phones; never enlarge a narrow crop. */
-@media (max-width:760px) {
-  #videos .qv-stage {
-    background-size:100% 100%, contain !important;
-    background-position:center center !important;
-    background-repeat:no-repeat !important;
-    background-color:#071525 !important;
-  }
-}
-</style>
-
-
-<style id="qv-phone-full-artwork-fit-20261209">
-/* Phone: show the entire original landscape artwork at its natural proportions.
-   Keep it at the top of the tall reader stage instead of shrinking it into a
-   blurred-looking strip in the middle or stretching it to fill portrait space. */
-@media (max-width:760px) {
-  #videos .qv-stage {
-    background-image:
-      linear-gradient(180deg,rgba(2,8,20,0),rgba(4,10,15,0)),
-      url("./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261210-1") !important;
-    background-size:100% 100%,100% auto !important;
-    background-position:center center,center top !important;
-    background-repeat:no-repeat,no-repeat !important;
-    background-color:#071525 !important;
-  }
-}
-</style>
-
-<style id="qv-mobile-true-sharp-artwork-20261209">
-/* Final targeted fix: show the original image directly, without a glass/blur layer. */
-@media (max-width:760px) {
-  #videos .qv-stage {
-    background-image: url("./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261209-sharp-1") !important;
-    background-size: 100% auto !important;
-    background-position: center top !important;
-    background-repeat: no-repeat !important;
-    background-color: #071525 !important;
-    filter: none !important;
-  }
-  #videos .qv-stage-shade,
-  #videos .qv-stage-shade::before,
-  #videos .qv-stage-shade::after,
-  #videos .qv-ayah-panel,
-  #videos #qvAyahs,
-  #videos #qvAyahs > .qv-ayah {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-  #videos .qv-stage-shade {
-    background: linear-gradient(180deg, rgba(2,8,20,.02), transparent 42%, rgba(4,10,15,.08)) !important;
-  }
-}
-</style>
-
-
 <style id="home-cover-original-image-sharp-20261209">
 /* Only the first-page cover image: render the original source without blur or overlays. */
 body.home-splash #home .home-cover-art {
@@ -5188,5 +5103,107 @@ body.home-splash #home .home-cover-art::after {
   backdrop-filter:none!important;
   -webkit-backdrop-filter:none!important;
   background:transparent!important;
+}
+</style>
+
+
+<style id="qv-mobile-artwork-and-mushaf-repair">
+/* One authoritative phone-only rule set: clear artwork and always-visible Uthmani verses. */
+@media (max-width:760px) {
+  #videos .qv-stage {
+    background-image:url("./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261210-1") !important;
+    background-size:100% auto !important;
+    background-position:center top !important;
+    background-repeat:no-repeat !important;
+    background-color:#071525 !important;
+    filter:none !important;
+  }
+  #videos .qv-stage-shade,
+  #videos .qv-stars,
+  #videos .qv-horizon-glow,
+  #videos .qv-dunes {
+    display:none !important;
+    background:none !important;
+    filter:none !important;
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+  #videos .qv-ayah-panel {
+    display:block !important;
+    position:absolute !important;
+    left:2% !important;
+    right:2% !important;
+    bottom:calc(100% + 10px) !important;
+    width:96% !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:min(48svh,420px) !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    box-sizing:border-box !important;
+    padding:9px 8px !important;
+    background:rgba(5,13,20,.34) !important;
+    border:1px solid rgba(232,195,112,.34) !important;
+    border-radius:14px !important;
+    box-shadow:none !important;
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    z-index:20 !important;
+  }
+  #videos #qvAyahs,
+  #videos #qvAyahs > .qv-ayah {
+    display:block !important;
+    width:100% !important;
+    height:auto !important;
+    max-height:none !important;
+    min-height:0 !important;
+    overflow:visible !important;
+    visibility:visible !important;
+    opacity:1 !important;
+  }
+  #videos #qvAyahs > .qv-ayah {
+    position:relative !important;
+    color:#fff8e8 !important;
+    background:rgba(3,10,16,.18) !important;
+    border-color:rgba(232,195,112,.24) !important;
+    margin:6px 0 !important;
+    padding:9px 38px 9px 7px !important;
+  }
+  #videos #qvAyahs .qv-ayah-ar,
+  #videos #qvAyahs .qv-basmala,
+  #videos #qvAyahs .qv-istiadhah {
+    display:block !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    font-family:"UthmanicHafs","Noto Naskh Arabic","Amiri",serif !important;
+    color:#fff8e8 !important;
+    direction:rtl !important;
+    unicode-bidi:plaintext !important;
+    text-align:center !important;
+    line-height:1.95 !important;
+    text-shadow:0 2px 6px rgba(0,0,0,.95) !important;
+    white-space:normal !important;
+    overflow:visible !important;
+  }
+  #videos #qvAyahs .qv-ayah-ar {
+    width:100% !important;
+    font-size:clamp(22px,5.8vw,30px) !important;
+  }
+  #videos #qvAyahs .qv-basmala {
+    font-size:clamp(22px,5.7vw,30px) !important;
+  }
+  #videos #qvAyahs .qv-istiadhah {
+    font-size:clamp(18px,4.8vw,24px) !important;
+  }
+  #videos #qvAyahs .qv-translation-grid {
+    display:none !important;
+  }
+  #videos #qvAyahs.qv-translations-visible .qv-translation-grid {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:6px !important;
+  }
 }
 </style>
