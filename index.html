@@ -5135,3 +5135,29 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
   }
 }
 </style>
+
+<style id="qv-mobile-true-sharp-artwork-20261209">
+/* Final targeted fix: show the original image directly, without a glass/blur layer. */
+@media (max-width:760px) {
+  #videos .qv-stage {
+    background-image: url("./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261209-sharp-1") !important;
+    background-size: 100% auto !important;
+    background-position: center top !important;
+    background-repeat: no-repeat !important;
+    background-color: #071525 !important;
+    filter: none !important;
+  }
+  #videos .qv-stage-shade,
+  #videos .qv-stage-shade::before,
+  #videos .qv-stage-shade::after,
+  #videos .qv-ayah-panel,
+  #videos #qvAyahs,
+  #videos #qvAyahs > .qv-ayah {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #videos .qv-stage-shade {
+    background: linear-gradient(180deg, rgba(2,8,20,.02), transparent 42%, rgba(4,10,15,.08)) !important;
+  }
+}
+</style>
