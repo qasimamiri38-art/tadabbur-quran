@@ -5117,3 +5117,21 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
   }
 }
 </style>
+
+
+<style id="qv-phone-full-artwork-fit-20261209">
+/* Phone: show the entire original landscape artwork at its natural proportions.
+   Keep it at the top of the tall reader stage instead of shrinking it into a
+   blurred-looking strip in the middle or stretching it to fill portrait space. */
+@media (max-width:760px) {
+  #videos .qv-stage {
+    background-image:
+      linear-gradient(180deg,rgba(2,8,20,0),rgba(4,10,15,0)),
+      url("./tadabbur-home.webp?v=20261209-4") !important;
+    background-size:100% 100%,100% auto !important;
+    background-position:center center,center top !important;
+    background-repeat:no-repeat,no-repeat !important;
+    background-color:#071525 !important;
+  }
+}
+</style>
