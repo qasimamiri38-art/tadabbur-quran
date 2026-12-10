@@ -3776,6 +3776,12 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
 
         const translationGrid = document.createElement("div");
         translationGrid.className = "qv-translation-grid";
+        // Apply the current CC state to every newly rendered verse as well.
+        translationGrid.style.setProperty(
+          "display",
+          ayahsBox.classList.contains("qv-translations-visible") ? "grid" : "none",
+          "important"
+        );
         // The large Uthmani verse above is the primary Arabic display.
         // Keep only Dari and English in the optional CC translation row.
 
@@ -4193,6 +4199,15 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     byQvId("qvPrevious")?.addEventListener("click",() => jumpToAyah(Math.max(0,currentAyahIndex - 1)));
     byQvId("qvNext")?.addEventListener("click",() => jumpToAyah(currentAyahIndex + 1));
     const captionsButton = byQvId("qvCaptions");
+    // Translations are visible by default; CC controls translations only.
+    // The Arabic Mushaf text remains visible regardless of the CC state.
+    ayahsBox?.classList.add("qv-translations-visible");
+    if (captionsButton) {
+      captionsButton.classList.add("active");
+      captionsButton.setAttribute("aria-pressed","true");
+      captionsButton.setAttribute("title","پنهان‌کردن ترجمه‌ها");
+      captionsButton.textContent = "CC ✓";
+    }
     captionsButton?.addEventListener("click",() => {
       if (!ayahsBox) return;
       const visible = captionsButton.getAttribute("aria-pressed") !== "true";
