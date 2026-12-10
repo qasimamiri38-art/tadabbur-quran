@@ -232,25 +232,40 @@
       const json = await response.json();
       allTranslations = json.translations || [];
       if (!allTranslations.length) throw new Error("فهرست ترجمه‌ها خالی است.");
+      // Show each language in its own name first, followed by its English name.
+      // Keep the full QuranEnc language set; this changes labels and ordering only.
       const languageNames = new Map();
-      const displayNames = new Intl.DisplayNames(["en"], { type: "language" });
+      const englishNames = new Intl.DisplayNames(["en"], { type: "language" });
       allTranslations.forEach(item => {
         const code = item.language_iso_code;
         if (code && !languageNames.has(code)) {
-          let fullName = displayNames.of(code);
-          if (!fullName || fullName === code) fullName = item.language || item.language_name || code;
-          languageNames.set(code, fullName);
+          let english = englishNames.of(code);
+          if (!english || english === code) english = item.language || item.language_name || code;
+          let native = "";
+          try {
+            native = new Intl.DisplayNames([code], { type: "language" }).of(code) || "";
+          } catch (_) {
+            native = "";
+          }
+          if (code === "dari") native = "دری";
+          if (!native || native === code) native = item.language || item.language_name || english;
+          const label = native.toLocaleLowerCase() === english.toLocaleLowerCase()
+            ? english
+            : native + " — " + english;
+          languageNames.set(code, { english, label });
         }
       });
-      // Badakhshani is a Dari translation and is listed separately from Persian.
-      languageNames.set("dari", "Dari");
+      // Badakhshani is a Dari translation and remains separate from Persian.
+      languageNames.set("dari", { english: "Dari", label: "دری — Dari" });
       language.replaceChildren();
-      [...languageNames.entries()].sort((a,b) => a[1].localeCompare(b[1], "en", { sensitivity: "base" })).forEach(([code,name]) => {
-        const option = document.createElement("option");
-        option.value = code;
-        option.textContent = name;
-        language.append(option);
-      });
+      [...languageNames.entries()]
+        .sort((a, b) => a[1].english.localeCompare(b[1].english, "en", { sensitivity: "base" }))
+        .forEach(([code, names]) => {
+          const option = document.createElement("option");
+          option.value = code;
+          option.textContent = names.label;
+          language.append(option);
+        });
       const initial = allTranslations.find(item => item.key === activeKey);
       language.value = activeKey === DEFAULT_KEY ? "dari" : (initial?.language_iso_code || "dari");
       fillTranslations(language.value);
