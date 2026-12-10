@@ -1558,7 +1558,7 @@ body.qv-local-fullscreen-active{overflow:hidden!important}
 #videos .qv-horizon-glow,
 #videos .qv-dunes { display:none !important; }
 #videos .qv-stage {
-  background-image: linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.10)),linear-gradient(180deg,rgba(2,8,20,.04),rgba(4,10,15,.08)),url("./tadabbur-home.webp?v=20261209-2") !important;
+  background-image: linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.10)),linear-gradient(180deg,rgba(2,8,20,.04),rgba(4,10,15,.08)),url("./tadabbur-home.webp?v=20261209-3") !important;
   background-size:cover !important;
   background-position:center !important;
   background-repeat:no-repeat !important;
@@ -3881,7 +3881,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       if (!stage) return;
       const image = juzNumber === 2
         ? "./juz-02-background.png"
-        : "./tadabbur-home.webp?v=20261209-2";
+        : "./tadabbur-home.webp?v=20261209-3";
       stage.style.setProperty(
         "background-image",
         'linear-gradient(180deg,rgba(2,8,20,.08),rgba(4,10,15,.16)),url("' + image + '")',
@@ -4891,8 +4891,8 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
   #videos .qv-stage {
     background-image:
       linear-gradient(180deg,rgba(2,8,20,.015) 0%,rgba(4,10,15,.015) 55%,rgba(4,10,15,.10) 100%),
-      url("./tadabbur-home.webp?v=20261209-2") !important;
-    background-size:100% 100% !important;
+      url("./tadabbur-home.webp?v=20261209-3") !important;
+    background-size:contain !important;
     background-position:center center !important;
     background-repeat:no-repeat !important;
   }
