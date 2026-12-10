@@ -352,7 +352,7 @@
     }
   }
 
-  async async function playOnCast() {
+  async function playOnCast() {
     const audio = $("audio");
     if (isAirPlayActive()) {
       try {
@@ -446,7 +446,7 @@
       syncRemoteControls();
     }
   }
-  async async function stopCastPlayback() {
+  async function stopCastPlayback() {
     if(independentChannel){sendIndependentControl("stop");return;}
     try {
       const session = castContext && castContext.getCurrentSession();
