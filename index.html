@@ -5093,3 +5093,14 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
   #videos .qv-istiadhah{font-size:clamp(18px,4.8vw,24px)!important;padding:7px 4px 2px!important}
 }
 </style>
+
+<style id="qv-mobile-remove-backdrop-blur">
+/* Remove the frosted-glass blur from the large verse overlay only; keep the player controls styled. */
+@media (max-width:760px) {
+  body.quran-glass-page #videos .qv-ayah-panel {
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    background:transparent!important;
+  }
+}
+</style>
