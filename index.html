@@ -3849,20 +3849,29 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     let audioRun = 0;
     let audioAyahs = [];
     let currentAyahIndex = -1;
-    const prefetchedAudio = new Set();
+    const prefetchedAudio = new Map();
     function prefetchUpcomingAudio(fromIndex, runToken) {
-      // Warm the next two complete ayah files while the current ayah is playing.
-      // The service worker stores successful full MP3 responses for later playback/offline use.
+      // Download the next two complete ayah files while the current ayah is playing.
+      // Consuming the response body ensures the service-worker cache is warm before switching tracks.
       const upcoming = audioAyahs.slice(Math.max(0, fromIndex), Math.max(0, fromIndex) + 2);
-      upcoming.forEach(row => {
+      return Promise.all(upcoming.map(row => {
         const url = row && row.audio;
-        if (!url || prefetchedAudio.has(url)) return;
-        prefetchedAudio.add(url);
-        fetch(url, { cache: "force-cache" }).catch(() => {
-          // Playback remains available through the normal audio element request.
-          prefetchedAudio.delete(url);
-        });
-      });
+        if (!url) return Promise.resolve(false);
+        if (!prefetchedAudio.has(url)) {
+          const pending = fetch(url, { cache: "force-cache" })
+            .then(response => {
+              if (!response.ok) throw new Error("Audio prefetch failed: " + response.status);
+              return response.arrayBuffer();
+            })
+            .then(() => true)
+            .catch(() => {
+              prefetchedAudio.delete(url);
+              return false;
+            });
+          prefetchedAudio.set(url, pending);
+        }
+        return prefetchedAudio.get(url);
+      }));
     }
     let playingOpeningBasmala = false;
     // Juz boundaries (first surah/ayah of each Juz); use the active verse,
@@ -3980,7 +3989,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         playingOpeningBasmala = Boolean(openingBasmalaAudio);
         audio.src = openingBasmalaAudio || audioAyahs[0].audio;
         audio.load();
-        prefetchUpcomingAudio(autoplay ? 0 : 1, run);
+        prefetchUpcomingAudio(0, run);
         status.textContent = playingOpeningBasmala
           ? "بسم‌الله با صدای قاری انتخاب‌شده آماده است؛ پس از آن آیهٔ نخست آغاز می‌شود."
           : "تلاوت آماده است؛ برای آغاز دکمهٔ پخش را بزن. نشانگر با هر آیه جابه‌جا می‌شود.";
@@ -4016,13 +4025,17 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         status.textContent = "در حال تلاوت آیهٔ " + (row.numberInSurah || currentAyahIndex + 1) + " از " + audioAyahs.length;
       }
     });
-    audio.addEventListener("ended", () => {
+    audio.addEventListener("ended", async () => {
       if (!audioAyahs.length || currentAyahIndex < 0) return;
+      const runToken = audioRun;
       if (playingOpeningBasmala) {
         playingOpeningBasmala = false;
         const firstAyah = audioAyahs[0];
+        await prefetchUpcomingAudio(0, runToken);
+        if (runToken !== audioRun) return;
         audio.src = firstAyah.audio;
-        audio.load();
+        // Assigning src starts loading automatically; avoid audio.load(), which can restart
+        // the request on Safari and create an audible gap between the opening and Ayah 1.
         audio.play().catch(() => {
           status.textContent = "بسم‌الله پایان یافت؛ برای ادامه، دکمهٔ پخش را لمس کن.";
         });
@@ -4034,10 +4047,12 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         status.textContent = "تلاوت سورهٔ " + surahs[Number(select.value) - 1] + " پایان یافت.";
         return;
       }
-      prefetchUpcomingAudio(currentAyahIndex + 1, audioRun);
       const next = audioAyahs[currentAyahIndex];
+      // Wait for the already-started full-file prefetch before changing the audio source.
+      await prefetchUpcomingAudio(currentAyahIndex, runToken);
+      if (runToken !== audioRun) return;
       audio.src = next.audio;
-      audio.load();
+      // Do not call load() after changing src: it may restart the media request on iPad Safari.
       audio.play().catch(() => {
         status.textContent = "برای ادامهٔ تلاوت، دکمهٔ پخش را لمس کن.";
       });
@@ -5442,6 +5457,29 @@ body.home-splash #home .home-cover-art::after {
   #videos #qvAyahs .qv-ayah-ar {
     font-size:clamp(20px,5.2vw,28px)!important;
     line-height:1.8!important;
+  }
+}
+</style>
+
+
+<style id="qv-moon-open-sky-position-20261210">
+/* Place the decorative moon in the clear sky, not over the tree or the live verse. */
+#videos .qv-stage .qv-moon {
+  display:block!important;
+  position:absolute!important;
+  left:40%!important;
+  right:auto!important;
+  top:18%!important;
+  width:clamp(48px,4.2vw,60px)!important;
+  opacity:1!important;
+  z-index:3!important;
+  pointer-events:none!important;
+}
+@media(max-width:760px) {
+  #videos .qv-stage .qv-moon {
+    left:38%!important;
+    top:17%!important;
+    width:44px!important;
   }
 }
 </style>
