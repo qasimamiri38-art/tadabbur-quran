@@ -913,7 +913,7 @@ setTimeout(() => {
 <section id="home">
   <div class="home-welcome">
     <div class="home-cover-art">
-      <img src="./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261210-1" alt="مسجد تاریخی پل خشتی کابل با صحن و کبوترها">
+      <img src="./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261209-home-sharp-2" alt="تصویر اصلی تدبر القرآن؛ منظره رودخانه و قرآن">
       <div class="home-cover-content">
         <h2>تدبّر القرآن</h2>
         <p>به سوی فهم، اندیشه و زندگی با کلام الله مجید</p>
@@ -5159,5 +5159,34 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
   #videos .qv-stage-shade {
     background: linear-gradient(180deg, rgba(2,8,20,.02), transparent 42%, rgba(4,10,15,.08)) !important;
   }
+}
+</style>
+
+
+<style id="home-cover-original-image-sharp-20261209">
+/* Only the first-page cover image: render the original source without blur or overlays. */
+body.home-splash #home .home-cover-art {
+  filter:none!important;
+  -webkit-filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+body.home-splash #home .home-cover-art > img {
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  filter:none!important;
+  -webkit-filter:none!important;
+  transform:none!important;
+  image-rendering:auto!important;
+  object-fit:cover!important;
+  object-position:center center!important;
+}
+body.home-splash #home .home-cover-art::before,
+body.home-splash #home .home-cover-art::after {
+  filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  background:transparent!important;
 }
 </style>
