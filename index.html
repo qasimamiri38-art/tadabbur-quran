@@ -4612,32 +4612,6 @@ document.getElementById("barakatJuzSelect")?.remove();
       message.textContent = "قاری انتخاب‌شده: " + name + " · در حال آماده‌سازی " + surahName;
 
       (async () => {
-        // Abdul Basit's ayah API stream has been unreliable in this player.
-        // Use the provider's documented surah-level CDN for this reciter only;
-        // leave the other reciters' existing ayah-by-ayah playback untouched.
-        if (audioEdition === "ar.abdulbasit") {
-          audio.onended = null;
-          audio.onerror = () => {
-            if (window.__tadabburQariRunToken === runToken) {
-              message.textContent = "فایل صوتی استاد عبدالباسط در دسترس نیست؛ اتصال اینترنت را بررسی کن.";
-            }
-          };
-          audio.src = "https://cdn.islamic.network/quran/audio-surah/192/ar.abdulbasit/" + surahNumber + ".mp3";
-          audio.load();
-          message.textContent = "تلاوت کامل سورهٔ " + surahName + " با صدای استاد عبدالباسط · در حال آماده‌سازی";
-          try {
-            await audio.play();
-            if (window.__tadabburQariRunToken === runToken) {
-              message.textContent = "در حال پخش تلاوت استاد عبدالباسط · سورهٔ " + surahName;
-            }
-          } catch {
-            if (window.__tadabburQariRunToken === runToken) {
-              message.textContent = "تلاوت آماده است؛ برای آغاز، دکمهٔ پخش را لمس کن.";
-            }
-          }
-          return;
-        }
-
         try {
           const response = await fetch(
             "https://api.alquran.cloud/v1/surah/" + surahNumber + "/" + audioEdition
