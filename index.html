@@ -4500,12 +4500,34 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   (() => {
     const mediaSession = navigator.mediaSession;
     let activeAudio = null;
-    const titles = { qvAudio: "تلاوت قرآن کریم", reciterAudio: "کتابخانه قاریان", qlAudio: "درس و حفظ قرآن" };
+    const titles = {
+      audio: "تلاوت قرآن کریم",
+      qvAudio: "تلاوت قرآن کریم",
+      reciterAudio: "کتابخانه قاریان",
+      qlAudio: "درس و حفظ قرآن"
+    };
+    const updatePosition = audio => {
+      if (!mediaSession || activeAudio !== audio || typeof mediaSession.setPositionState !== "function") return;
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      try {
+        mediaSession.setPositionState({
+          duration: audio.duration,
+          playbackRate: audio.playbackRate || 1,
+          position: Math.min(audio.currentTime || 0, audio.duration)
+        });
+      } catch (_) {}
+    };
     const bindAudio = audio => {
       if (!audio || audio.dataset.tadabburMediaBound === "yes") return;
       audio.dataset.tadabburMediaBound = "yes";
       audio.preload = "auto";
       audio.setAttribute("playsinline", "");
+      audio.setAttribute("webkit-playsinline", "");
+      // Ask iOS for a playback audio session for every player, including the
+      // dynamically-created main Quran reader element (#audio).
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch (_) {}
       audio.addEventListener("play", () => {
         activeAudio = audio;
         if (!mediaSession) return;
@@ -4513,7 +4535,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
           if ("MediaMetadata" in window) mediaSession.metadata = new MediaMetadata({
             title: titles[audio.id] || "تلاوت قرآن کریم",
             artist: "تدبّر القرآن",
-            album: "تلاوت قرآن کریم"
+            album: "قرآن کریم"
           });
           mediaSession.playbackState = "playing";
         } catch (_) {}
@@ -4527,7 +4549,12 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         Object.entries(actions).forEach(([name, handler]) => {
           try { mediaSession.setActionHandler(name, handler); } catch (_) {}
         });
+        updatePosition(audio);
       });
+      audio.addEventListener("loadedmetadata", () => updatePosition(audio));
+      audio.addEventListener("durationchange", () => updatePosition(audio));
+      audio.addEventListener("timeupdate", () => updatePosition(audio));
+      audio.addEventListener("ratechange", () => updatePosition(audio));
       audio.addEventListener("pause", () => {
         if (activeAudio === audio && mediaSession) {
           try { mediaSession.playbackState = "paused"; } catch (_) {}
@@ -4539,10 +4566,11 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         }
       });
     };
-    document.querySelectorAll("#qvAudio,#reciterAudio,#qlAudio").forEach(bindAudio);
-    new MutationObserver(() => {
-      document.querySelectorAll("#qvAudio,#reciterAudio,#qlAudio").forEach(bindAudio);
-    }).observe(document.documentElement, { childList: true, subtree: true });
+    const bindAllAudio = () => {
+      document.querySelectorAll("#audio,#qvAudio,#reciterAudio,#qlAudio").forEach(bindAudio);
+    };
+    bindAllAudio();
+    new MutationObserver(bindAllAudio).observe(document.documentElement, { childList: true, subtree: true });
     window.__tadabburRegisterMediaAudio = bindAudio;
   })();
 
