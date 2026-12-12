@@ -3921,6 +3921,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       }));
     }
     let playingOpeningBasmala = false;
+    let playingWholeSurahFallback = false;
     // Juz boundaries (first surah/ayah of each Juz); use the active verse,
     // not the surah number, because a Juz can begin or end mid-surah.
     const qvJuzStarts = [
@@ -4000,6 +4001,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       audioAyahs = [];
       currentAyahIndex = -1;
       playingOpeningBasmala = false;
+      playingWholeSurahFallback = false;
+      audio.onerror = null;
       highlightAyah(-1);
       status.textContent = "در حال آماده‌سازی تلاوت آیه‌به‌آیهٔ سورهٔ " + name + "…";
       try {
@@ -4049,6 +4052,27 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
           localStorage.setItem("tadabburQvAudio:" + edition + ":" + number, JSON.stringify({ edition, surah: number, ayahs: rows, basmala: openingBasmalaAudio, savedAt: Date.now() }));
         } catch (storageError) { console.warn("Could not save recitation manifest:", storageError); }
         playingOpeningBasmala = Boolean(openingBasmalaAudio);
+        playingWholeSurahFallback = false;
+        let wholeSurahFallbackStarted = false;
+        const startWholeSurahFallback = () => {
+          if (run !== audioRun || wholeSurahFallbackStarted) return;
+          const bitrate = RECITER_AUDIO_BITRATES[edition];
+          if (!bitrate) { status.textContent = "فایل صوتی این قاری در منبع پشتیبان موجود نیست."; return; }
+          wholeSurahFallbackStarted = true;
+          playingOpeningBasmala = false;
+          playingWholeSurahFallback = true;
+          audio.onerror = () => { if (run === audioRun) status.textContent = "منبع پشتیبان صوتی هم در این مرورگر باز نشد."; };
+          const wholeSurahUrl = "https://cdn.islamic.network/quran/audio-surah/" + bitrate + "/" + encodeURIComponent(edition) + "/" + number + ".mp3";
+          status.textContent = "منبع صوتی آیه‌ای خطا داد؛ پخش کامل سوره از منبع پشتیبان آغاز می‌شود…";
+          audio.src = wholeSurahUrl;
+          audio.load();
+          const fallbackPlay = audio.play();
+          if (fallbackPlay && typeof fallbackPlay.catch === "function") fallbackPlay.catch(() => { if (run === audioRun) status.textContent = "مرورگر پخش فایل صوتی را نپذیرفت؛ دکمهٔ پخش را دوباره لمس کن."; });
+        };
+        audio.onerror = () => {
+          if (playingOpeningBasmala) startWholeSurahFallback();
+          else if (run === audioRun) status.textContent = "فایل صوتی این سوره در دسترس نیست.";
+        };
         audio.src = openingBasmalaAudio || audioAyahs[0].audio;
         audio.load();
         prefetchUpcomingAudio(0, run);
@@ -4057,7 +4081,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
           : "تلاوت آماده است؛ برای آغاز دکمهٔ پخش را بزن. نشانگر با هر آیه جابه‌جا می‌شود.";
         if (autoplay) {
           try { await audio.play(); }
-          catch { status.textContent = "برای آغاز تلاوت، دکمهٔ پخش را لمس کن."; }
+          catch { if (playingOpeningBasmala) startWholeSurahFallback(); else status.textContent = "برای آغاز تلاوت، دکمهٔ پخش را لمس کن."; }
         }
       } catch (error) {
         if (run !== audioRun) return;
@@ -4090,6 +4114,12 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     audio.addEventListener("ended", async () => {
       if (!audioAyahs.length || currentAyahIndex < 0) return;
       const runToken = audioRun;
+      if (playingWholeSurahFallback) {
+        playingWholeSurahFallback = false;
+        highlightAyah(-1);
+        status.textContent = "تلاوت کامل سوره پایان یافت."; 
+        return;
+      }
       if (playingOpeningBasmala) {
         playingOpeningBasmala = false;
         const firstAyah = audioAyahs[0];
