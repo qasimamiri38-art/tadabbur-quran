@@ -2452,6 +2452,28 @@ const RECITER_DISPLAY_NAMES = {
   "ar.abdulbasit": "استاد عبدالباسط عبدالصمد",
   "ar.husary": "استاد محمود خلیل الحصری"
 };
+
+// Verified CDN fallback for ayah-by-ayah audio when the JSON API is unavailable.
+const RECITER_AUDIO_BITRATES = {
+  "ar.alafasy": 128,
+  "ar.abdulbasit": 192,
+  "ar.husary": 128
+};
+function buildFallbackAyahAudioRows(surahNumber, edition) {
+  const number = Number(surahNumber);
+  const meta = surahs[number - 1];
+  const count = Number(meta?.numberOfAyahs);
+  const bitrate = RECITER_AUDIO_BITRATES[edition];
+  if (!Number.isInteger(number) || number < 1 || number > 114 ||
+      !Number.isInteger(count) || count < 1 || !bitrate) return [];
+  const firstGlobalAyah = surahs.slice(0, number - 1)
+    .reduce((sum, item) => sum + Number(item.numberOfAyahs || 0), 1);
+  return Array.from({ length: count }, (_, index) => ({
+    numberInSurah: index + 1,
+    audio: "https://cdn.islamic.network/quran/audio/" +
+      bitrate + "/" + edition + "/" + (firstGlobalAyah + index) + ".mp3"
+  }));
+}
 const quranReciterSelect = $("quranReciter");
 function syncReaderReciter() {
   if (quranReciterSelect) quranReciterSelect.value = selectedReciter;
@@ -2957,18 +2979,26 @@ async function playAudio(number) {
 
     async function loadAudioAyahsForSurah(surahNumber) {
       status("در حال دریافت تلاوت " + (RECITER_DISPLAY_NAMES[selectedReciter] || "قاری انتخاب‌شده") + "...");
-      const response = await fetch(
-        "https://api.alquran.cloud/v1/surah/" + surahNumber + "/" + audioEdition
-      );
-      if (!response.ok) throw new Error("منبع صوتی قاری پاسخ نداد: " + response.status);
-      const result = await response.json();
-      const ayahs = result && result.data && Array.isArray(result.data.ayahs)
-        ? result.data.ayahs
-        : [];
-      if (!ayahs.length || ayahs.some(ayah => !ayah.audio)) {
-        throw new Error("فایل صوتی کامل برای این سوره و قاری پیدا نشد.");
+      try {
+        const response = await fetch(
+          "https://api.alquran.cloud/v1/surah/" + surahNumber + "/" + audioEdition
+        );
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const result = await response.json();
+        const ayahs = result && result.data && Array.isArray(result.data.ayahs)
+          ? result.data.ayahs
+          : [];
+        if (!ayahs.length || ayahs.some(ayah => !ayah.audio)) {
+          throw new Error("پاسخ API فایل صوتی کامل ندارد");
+        }
+        audioAyahs = ayahs;
+      } catch (apiError) {
+        const fallbackRows = buildFallbackAyahAudioRows(surahNumber, audioEdition);
+        if (!fallbackRows.length) throw apiError;
+        audioAyahs = fallbackRows;
+        status("منبع اصلی پاسخ نداد؛ مسیر پشتیبان صوتی فعال شد.");
+        console.warn("Using Quran CDN audio fallback:", apiError);
       }
-      audioAyahs = ayahs;
       preloadedAyahUrl = "";
     }
 
@@ -2988,12 +3018,20 @@ async function playAudio(number) {
       }
 
       try {
-        const response = await fetch(
-          "https://api.alquran.cloud/v1/surah/1/" + audioEdition
-        );
-        if (!response.ok) throw new Error("فایل بسم‌الله قاری دریافت نشد");
-        const payload = await response.json();
-        const basmalaAudio = payload?.data?.ayahs?.[0]?.audio;
+        let basmalaAudio = "";
+        try {
+          const response = await fetch(
+            "https://api.alquran.cloud/v1/surah/1/" + audioEdition
+          );
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const payload = await response.json();
+          basmalaAudio = payload?.data?.ayahs?.[0]?.audio || "";
+        } catch (apiError) {
+          console.warn("Basmala API unavailable; using CDN fallback:", apiError);
+        }
+        if (!basmalaAudio) {
+          basmalaAudio = buildFallbackAyahAudioRows(1, audioEdition)[0]?.audio || "";
+        }
         if (!basmalaAudio) throw new Error("صدای بسم‌الله قاری موجود نیست");
         if (runId !== playbackRunId) return;
 
@@ -3957,12 +3995,20 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       status.textContent = "در حال آماده‌سازی تلاوت آیه‌به‌آیهٔ سورهٔ " + name + "…";
       try {
         const edition = reciter.value;
-        const response = await fetch("https://api.alquran.cloud/v1/surah/" + number + "/" + encodeURIComponent(edition));
-        if (!response.ok) throw new Error("HTTP " + response.status);
-        const json = await response.json();
-        const rows = json?.data?.ayahs;
-        if (!Array.isArray(rows) || !rows.length || rows.some(row => !row.audio)) {
-          throw new Error("فایل صوتی آیه‌ها کامل دریافت نشد");
+        let rows = [];
+        try {
+          const response = await fetch("https://api.alquran.cloud/v1/surah/" + number + "/" + encodeURIComponent(edition));
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const json = await response.json();
+          rows = json?.data?.ayahs || [];
+          if (!Array.isArray(rows) || !rows.length || rows.some(row => !row.audio)) {
+            throw new Error("API returned incomplete audio data");
+          }
+        } catch (apiError) {
+          rows = buildFallbackAyahAudioRows(number, edition);
+          if (!rows.length) throw apiError;
+          status.textContent = "منبع اصلی صوتی پاسخ نداد؛ مسیر پشتیبان فعال شد.";
+          console.warn("Using Quran CDN video-player fallback:", apiError);
         }
         if (run !== audioRun) return;
         audioAyahs = rows;
@@ -3974,12 +4020,19 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         // except Al-Fatihah (Bismillah is already its first ayah) and At-Tawbah.
         let openingBasmalaAudio = "";
         if (number !== 1 && number !== 9) {
-          const basmalaResponse = await fetch(
-            "https://api.alquran.cloud/v1/surah/1/" + encodeURIComponent(edition)
-          );
-          if (!basmalaResponse.ok) throw new Error("صدای بسم‌الله دریافت نشد");
-          const basmalaJson = await basmalaResponse.json();
-          openingBasmalaAudio = basmalaJson?.data?.ayahs?.[0]?.audio || "";
+          try {
+            const basmalaResponse = await fetch(
+              "https://api.alquran.cloud/v1/surah/1/" + encodeURIComponent(edition)
+            );
+            if (!basmalaResponse.ok) throw new Error("HTTP " + basmalaResponse.status);
+            const basmalaJson = await basmalaResponse.json();
+            openingBasmalaAudio = basmalaJson?.data?.ayahs?.[0]?.audio || "";
+          } catch (apiError) {
+            console.warn("Video Basmala API unavailable; using CDN fallback:", apiError);
+          }
+          if (!openingBasmalaAudio) {
+            openingBasmalaAudio = buildFallbackAyahAudioRows(1, edition)[0]?.audio || "";
+          }
           if (!openingBasmalaAudio) throw new Error("صدای بسم‌الله این قاری موجود نیست");
         }
         if (run !== audioRun) return;
