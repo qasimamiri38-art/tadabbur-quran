@@ -88,6 +88,20 @@
     header.appendChild(wrap);
   }
 
+  const NAV_LABELS = {
+    en:["🏠 Home","📖 Holy Quran","🎬 Quran Videos","✨ Reflection","🤲 Duas","🕌 Prayer & Qibla","🎙️ Reciters Library","Quran Memorization","☆ Saved Ayahs","About & Sources","💬 Feedback"],
+    fa:["🏠 خانه","📖 قرآن کریم","🎬 ویدیوهای قرآن","✨ پنجرهٔ تدبّر","🤲 دعاها","🕌 نماز و قبله","🎙️ کتابخانهٔ قاریان","حفظ قرآن","☆ آیات نشان‌شده","درباره و منابع","💬 نظریات و پیشنهادها"],
+    prs:["🏠 خانه","📖 قرآن کریم","🎬 ویدیوهای قرآن","✨ پنجرهٔ تدبّر","🤲 دعاها","🕌 نماز و قبله","🎙️ کتابخانهٔ قاریان","حفظ قرآن","☆ آیات نشان‌شده","درباره و منابع","💬 نظریات و پیشنهادها"],
+    ar:["🏠 الرئيسية","📖 القرآن الكريم","🎬 فيديوهات القرآن","✨ نافذة التدبر","🤲 الأدعية","🕌 الصلاة والقبلة","🎙️ مكتبة القراء","حفظ القرآن","☆ الآيات المحفوظة","حول التطبيق والمصادر","💬 الملاحظات والاقتراحات"],
+    ru:["🏠 Главная","📖 Священный Коран","🎬 Видео Корана","✨ Размышление","🤲 Дуа","🕌 Намаз и кибла","🎙️ Библиотека чтецов","Заучивание Корана","☆ Сохранённые аяты","О приложении и источники","💬 Отзывы и предложения"]
+  };
+  const PAGE_HEADINGS = {
+    en:{duas:"Dua Library",prayer:"Prayer Times & Adhan",reciters:"Reciters Library",memorize:"Quran Memorization",saved:"Saved Ayahs",about:"About & Sources",feedback:"Feedback & Suggestions"},
+    fa:{duas:"کتابخانهٔ دعاها",prayer:"اوقات نماز و اذان",reciters:"کتابخانهٔ قاریان",memorize:"حفظ قرآن کریم",saved:"آیات نشان‌شده",about:"درباره و منابع",feedback:"نظریات و پیشنهادها"},
+    prs:{duas:"کتابخانهٔ دعاها",prayer:"اوقات نماز و اذان",reciters:"کتابخانهٔ قاریان",memorize:"حفظ قرآن کریم",saved:"آیات نشان‌شده",about:"درباره و منابع",feedback:"نظریات و پیشنهادها"},
+    ar:{duas:"مكتبة الأدعية",prayer:"مواقيت الصلاة والأذان",reciters:"مكتبة القراء",memorize:"حفظ القرآن الكريم",saved:"الآيات المحفوظة",about:"حول التطبيق والمصادر",feedback:"الملاحظات والاقتراحات"},
+    ru:{duas:"Библиотека дуа",prayer:"Время молитв и азан",reciters:"Библиотека чтецов",memorize:"Заучивание Корана",saved:"Сохранённые аяты",about:"О приложении и источники",feedback:"Отзывы и предложения"}
+  };
   const setText = (selector, value) => {
     const el = document.querySelector(selector);
     if (el && value) el.textContent = value;
@@ -127,6 +141,15 @@
     if(videoHeading) videoHeading.textContent=t.videosTitle;
     const status = document.getElementById("status");
     if(status && /در حال بارگذاری قرآن/.test(status.textContent)) status.textContent=t.loading;
+    const navButtons = document.querySelectorAll("#tadabburNavigation [data-page]");
+    const navLabels = NAV_LABELS[current] || NAV_LABELS.en;
+    navButtons.forEach((button,index)=>{ if(navLabels[index]) button.textContent=navLabels[index]; });
+    const headings = PAGE_HEADINGS[current] || PAGE_HEADINGS.en;
+    Object.entries(headings).forEach(([page,label])=>{
+      const section = document.getElementById(page);
+      const heading = section && section.querySelector("h2");
+      if(heading) heading.textContent=label;
+    });
     document.querySelectorAll("[data-app-i18n]").forEach(el => {
       const key=el.getAttribute("data-app-i18n"); if(t[key]) el.textContent=t[key];
     });
