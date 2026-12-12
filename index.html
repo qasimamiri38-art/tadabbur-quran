@@ -3039,7 +3039,7 @@ async function playAudio(number) {
       return Number(surahNumber) !== 1 && Number(surahNumber) !== 9;
     }
 
-    async function playSurahOpening() {
+    function playSurahOpening() {
       if (runId !== playbackRunId) return;
       const openingVerse = verses[index];
       if (!openingVerse || Number(openingVerse.n) !== 1 ||
@@ -3048,69 +3048,26 @@ async function playAudio(number) {
         return;
       }
 
-      try {
-        let basmalaAudio = "";
-        try {
-          const response = await fetch(
-            "https://api.alquran.cloud/v1/surah/1/" + audioEdition
-          );
-          if (!response.ok) throw new Error("HTTP " + response.status);
-          const payload = await response.json();
-          basmalaAudio = payload?.data?.ayahs?.[0]?.audio || "";
-        } catch (apiError) {
-          console.warn("Basmala API unavailable; using CDN fallback:", apiError);
-        }
-        if (!basmalaAudio) {
-          basmalaAudio = buildFallbackAyahAudioRows(1, audioEdition)[0]?.audio || "";
-        }
-        if (!basmalaAudio) throw new Error("صدای بسم‌الله قاری موجود نیست");
+      // Start from the bundled CDN URL immediately in the original tap event.
+      // Waiting for a network API before audio.play() causes iOS Safari to reject
+      // playback because the user-activation window has expired.
+      const basmalaAudio = buildFallbackAyahAudioRows(1, audioEdition)[0]?.audio || "";
+      if (!basmalaAudio) {
+        handlePlaybackError(new Error("صدای بسم‌الله قاری موجود نیست"));
+        return;
+      }
+      status("در حال پخش بسم‌الله با صدای " +
+        (RECITER_DISPLAY_NAMES[selectedReciter] || "قاری انتخاب‌شده"));
+      a.onended = () => {
         if (runId !== playbackRunId) return;
-
-        status("در حال پخش بسم‌الله با صدای " +
-          (RECITER_DISPLAY_NAMES[selectedReciter] || "قاری انتخاب‌شده"));
-        a.onended = () => {
-          if (runId !== playbackRunId) return;
-          a.onended = null;
-          playNext().catch(handlePlaybackError);
-        };
-        a.onerror = () => handlePlaybackError(new Error("پخش بسم‌الله ناموفق بود"));
-        a.src = basmalaAudio;
-        a.load();
-        // Wait until the opening audio is decoded and seek explicitly to its true beginning.
-        // This avoids starting playback before the browser has initialized the first audio frame.
-        await new Promise((resolve, reject) => {
-          if (a.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-            resolve();
-            return;
-          }
-          const onReady = () => {
-            cleanup();
-            resolve();
-          };
-          const onError = () => {
-            cleanup();
-            reject(new Error("آماده‌سازی صدای بسم‌الله ناموفق بود"));
-          };
-          const cleanup = () => {
-            a.removeEventListener("loadeddata", onReady);
-            a.removeEventListener("canplay", onReady);
-            a.removeEventListener("error", onError);
-          };
-          a.addEventListener("loadeddata", onReady, { once: true });
-          a.addEventListener("canplay", onReady, { once: true });
-          a.addEventListener("error", onError, { once: true });
-        });
-        if (runId !== playbackRunId) return;
-        try { a.currentTime = 0; } catch (_) {}
-        // Prepare the first ayah before Bismillah finishes.
-        if (audioAyahs[0]?.audio) {
-          preloadedAyahUrl = audioAyahs[0].audio;
-          nextAyahPreloader.src = preloadedAyahUrl;
-          nextAyahPreloader.load();
-        }
-        await a.play();
-      } catch (error) {
-        handlePlaybackError(error);
+        a.onended = null;
+        playNext().catch(handlePlaybackError);
+      };
+      a.onerror = () => handlePlaybackError(new Error("پخش بسم‌الله ناموفق بود"));
+      a.src = basmalaAudio;
+      const startPlayback = a.play();
+      if (startPlayback && typeof startPlayback.catch === "function") {
+        startPlayback.catch(handlePlaybackError);
       }
     }
 
@@ -3166,14 +3123,14 @@ async function playAudio(number) {
       if (runId === playbackRunId) status("در حال پخش آیه " + v.n);
     }
 
-    try {
-      await loadAudioAyahsForSurah(Number(verses[index].surah));
-    } catch (error) {
-      handlePlaybackError(error);
+    // Build the known CDN URLs synchronously so iOS receives play() during
+    // the user's tap instead of after an awaited API request.
+    audioAyahs = buildFallbackAyahAudioRows(Number(verses[index].surah), audioEdition);
+    if (!audioAyahs.length) {
+      handlePlaybackError(new Error("فهرست فایل‌های صوتی این قاری آماده نیست."));
       return;
     }
     if (runId !== playbackRunId) return;
-
     playSurahOpening();
   } catch (e) {
     stopQuranPlayback("خطای پخش: " + (e?.message || "خطای نامشخص"));
