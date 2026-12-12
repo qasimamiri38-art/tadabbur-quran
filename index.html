@@ -5822,3 +5822,85 @@ body.quran-glass-page #videos .qv-stage::after,
   scheduleFit();
 })();
 </script>
+
+
+<style id="tadabbur-logo-basmala-final-fix-20261212">
+/* Final precise repair: keep the app emblem fully visible and center it in the header. */
+header {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  padding-top:calc(24px + env(safe-area-inset-top, 0px))!important;
+}
+header > .logo {
+  position:relative!important;
+  inset:auto!important;
+  transform:none!important;
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 88px!important;
+  width:88px!important;
+  height:88px!important;
+  min-width:88px!important;
+  min-height:88px!important;
+  margin:0 auto 8px!important;
+  overflow:visible!important;
+  box-sizing:border-box!important;
+}
+header > .logo img {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+}
+header > h1 {
+  width:100%!important;
+  margin:4px auto 0!important;
+  text-align:center!important;
+}
+/* Bismillah must use the real Uthmanic Hafs face, not the interface font. */
+.basmala,
+body.tv-mode .basmala,
+#videos #qvAyahs .qv-basmala,
+#videos .qv-basmala {
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  direction:rtl!important;
+  unicode-bidi:plaintext!important;
+  text-align:center!important;
+  font-family:"UthmanicHafs",serif!important;
+  font-weight:400!important;
+  font-style:normal!important;
+  letter-spacing:0!important;
+  white-space:normal!important;
+  line-height:2!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+#videos #qvAyahs .qv-basmala {
+  font-size:clamp(22px,3.2vw,34px)!important;
+  padding:4px 8px!important;
+}
+@media(max-width:760px) {
+  header {
+    padding-top:calc(24px + env(safe-area-inset-top, 0px))!important;
+  }
+  header > .logo {
+    flex-basis:88px!important;
+    width:88px!important;
+    height:88px!important;
+    margin-bottom:8px!important;
+  }
+  #videos #qvAyahs .qv-basmala,
+  #videos .qv-basmala {
+    font-size:clamp(22px,5.5vw,29px)!important;
+    line-height:1.9!important;
+  }
+}
+</style>
