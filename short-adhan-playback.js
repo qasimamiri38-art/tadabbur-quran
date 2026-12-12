@@ -48,13 +48,62 @@
   audio.preload = "none";
   audio.playsInline = true;
   let unlocked = false;
+  let unlockPending = false;
   let audioContext = null;
+  const SILENT_AUDIO_URL = "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
   let stopTimer = null;
   let statusNode = null;
   let settingsToggle = null;
 
   function status(message) {
     if (statusNode) statusNode.textContent = message;
+  }
+
+  // Prime the SAME HTMLAudioElement used for Adhan playback from the first
+  // real user gesture. An AudioContext-only unlock does not reliably unlock
+  // HTMLAudioElement playback on iOS Safari.
+  function primeAudioFromGesture() {
+    if (unlocked || unlockPending) return;
+    unlockPending = true;
+    try {
+      audio.pause();
+      audio.muted = true;
+      audio.src = SILENT_AUDIO_URL;
+      audio.load();
+      const request = audio.play();
+      if (request && typeof request.then === "function") {
+        request.then(() => {
+          audio.pause();
+          audio.currentTime = 0;
+          audio.muted = false;
+          audio.removeAttribute("src");
+          audio.load();
+          unlocked = true;
+          unlockPending = false;
+          const button = document.getElementById("shortAdhanUnlock");
+          if (button) button.textContent = "✓ پخش اذان برای این نوبت بازشدن برنامه آماده است";
+          status("صدای برنامه با اولین لمس فعال شد؛ تنظیمات انتخاب‌شدهٔ پنج نماز حفظ می‌شود.");
+          checkPrayerTimes();
+        }).catch((error) => {
+          audio.muted = false;
+          audio.removeAttribute("src");
+          audio.load();
+          unlockPending = false;
+          status("مرورگر هنوز اجازهٔ پخش صدا نداده است؛ یک بار دیگر صفحه را لمس کن.");
+          console.warn("Adhan audio unlock failed:", error);
+        });
+      } else {
+        audio.muted = false;
+        unlocked = true;
+        unlockPending = false;
+        checkPrayerTimes();
+      }
+    } catch (error) {
+      audio.muted = false;
+      unlockPending = false;
+      status("فعال‌سازی صدای برنامه انجام نشد؛ صفحه را یک بار لمس کن.");
+      console.warn("Adhan audio unlock failed:", error);
+    }
   }
 
   function addUnlockButton() {
@@ -105,25 +154,8 @@
       button.id = "shortAdhanUnlock";
       button.className = "secondary";
       button.textContent = "🔊 فعال‌سازی پخش اذان هنگام بازبودن اپ";
-      button.addEventListener("click", async () => {
-        try {
-          audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
-          await audioContext.resume();
-          const oscillator = audioContext.createOscillator();
-          const gain = audioContext.createGain();
-          gain.gain.value = 0.0001;
-          oscillator.connect(gain);
-          gain.connect(audioContext.destination);
-          oscillator.start();
-          oscillator.stop(audioContext.currentTime + 0.02);
-          unlocked = true;
-          button.textContent = "✓ پخش اذان فعال شد";
-          status("صدای اعلان‌ها فعال شد؛ اکنون دکمهٔ آزمایش هر نماز را بزن.");
-          checkPrayerTimes();
-        } catch (error) {
-          unlocked = false;
-          status("آیفون اجازهٔ پخش خودکار نداد؛ دوباره دکمه را لمس کن.");
-        }
+      button.addEventListener("click", () => {
+        primeAudioFromGesture();
       });
       panel.appendChild(button);
     }
@@ -196,7 +228,12 @@
         settings[prayer] = settings[prayer] || {};
         settings[prayer].type = type.value;
         settings[prayer].sound = sound ? sound.value : "mishary";
-        settings[prayer].enabled = true;
+        const enabledControl = document.getElementById("adhan-enabled-" + prayer);
+        settings[prayer].enabled = enabledControl
+          ? enabledControl.checked
+          : settings[prayer].enabled !== false;
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+        catch (error) { console.warn("Could not save tested Adhan settings:", error); }
 
         // Keep audio.play() directly inside the button's user gesture.
         // Awaiting AudioContext.resume() first can lose iOS Safari's
@@ -387,12 +424,6 @@
       return true;
     }
 
-    const zone = currentZone();
-    if (!testMode && (zone === "work" || zone === "other")) {
-      status("وقت نماز " + prayer + " رسید؛ به‌دلیل حالت مکان عمومی، صدا پخش نشد.");
-      return true;
-    }
-
     if (type === "full") {
       return await playAdhan(prayer, item, false);
     }
@@ -455,7 +486,10 @@
 
       const key = todayKey + ":" + prayer;
       const delta = now - at.getTime();
-      if (delta < 0 || delta > 5 * 60 * 1000 || fired[key] === true || prayerAlertsInFlight[key]) continue;
+      // Keep a pending foreground alert for 20 minutes. If iOS blocks audio
+      // until the user's first interaction, the alert can still play when the
+      // audio element is unlocked rather than being silently lost after 5 min.
+      if (delta < 0 || delta > 20 * 60 * 1000 || fired[key] === true || prayerAlertsInFlight[key]) continue;
 
       prayerAlertsInFlight[key] = true;
       Promise.resolve(playAlert(prayer, settings, false))
@@ -479,6 +513,9 @@
   function init() {
     if (!document.getElementById("adhanSettings")) return;
     addUnlockButton();
+    // Any ordinary first tap in the app primes audio; no separate repeated
+    // setup button is required while this page session remains alive.
+    document.addEventListener("pointerdown", primeAudioFromGesture, { once: true, capture: true });
     checkPrayerTimes();
     window.setInterval(checkPrayerTimes, 15000);
     document.addEventListener("visibilitychange", () => {
