@@ -1,5 +1,5 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v94";
+const CACHE = "tadabbur-quran-v95";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -47,7 +47,9 @@ self.addEventListener("fetch", event => {
   const isAudioFile = (
     url.hostname === "raw.githubusercontent.com" ||
     url.hostname === "konyacami.com" ||
-    url.hostname === "cdn.islamic.network"
+    url.hostname === "cdn.islamic.network" ||
+    url.hostname === "everyayah.com" ||
+    url.hostname === "bayyinat.org"
   ) && url.pathname.toLowerCase().endsWith(".mp3");
   if (!isAppRequest && !isQuranApi && !isQuranFont && !isAudioFile) return;
 
@@ -60,7 +62,7 @@ self.addEventListener("fetch", event => {
         // must be able to answer those requests while the device is offline.
         const range = request.headers.get("range");
         if (!range) return cached;
-        const match = /^bytes=(\\d*)-(\\d*)$/.exec(range.trim());
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
         if (!match) return cached;
         const bytes = await cached.arrayBuffer();
         const total = bytes.byteLength;
