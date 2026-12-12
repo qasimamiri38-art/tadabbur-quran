@@ -368,6 +368,10 @@
     const sound = item.sound || "mishary";
     pauseQuranPlayersForAdhan();
     stopCurrentAudio();
+    // Full Adhan playback must never inherit a loop setting from the page.
+    audio.loop = false;
+    audio.removeAttribute("loop");
+    audio.playbackRate = 1;
     audio.src = selectedSource(prayer, sound);
     audio.load();
 
