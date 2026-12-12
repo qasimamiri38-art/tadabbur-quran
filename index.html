@@ -4653,15 +4653,18 @@ document.getElementById("barakatJuzSelect")?.remove();
           };
 
           audio.onended = playNextAyah;
+          // iOS Safari may block play() after an asynchronous fetch because
+          // the original card tap is no longer an active user gesture.
+          // Load the first track, then let the user start it with native controls.
           if (openingBasmala) {
-            message.textContent = "در حال پخش بسم‌الله با صدای " + name;
             audio.src = openingBasmala;
-            audio.load();
-            await audio.play();
           } else {
-            message.textContent = "تلاوت " + surahName + " · پخش آیه‌به‌آیه";
-            playNextAyah();
+            audio.src = ayahs[ayahIndex++].audio;
           }
+          audio.load();
+          message.textContent =
+            "صدای " + name + " آماده است؛ برای شروع، دکمهٔ ▶ پخش را لمس کن.";
+
         } catch (error) {
           if (window.__tadabburQariRunToken !== runToken) return;
           audio.onended = null;
