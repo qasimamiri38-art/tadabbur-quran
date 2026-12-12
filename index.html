@@ -5643,3 +5643,32 @@ body.quran-glass-page #videos .qv-stage::after,
   }
 }
 </style>
+
+
+<style id="qv-mobile-full-ayah-visibility-20261212">
+/* Let long Quran verses wrap into enough visible lines on phone screens. */
+@media (max-width:760px) {
+  #videos .qv-ayah-panel {
+    max-height:35%!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    padding:2px 5px!important;
+  }
+  #videos #qvAyahs > .qv-ayah {
+    height:auto!important;
+    max-height:none!important;
+    padding:2px 10px!important;
+    overflow:visible!important;
+  }
+  #videos #qvAyahs .qv-ayah-ar {
+    width:100%!important;
+    max-height:none!important;
+    font-size:clamp(17px,4.5vw,25px)!important;
+    line-height:1.65!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    overflow-wrap:normal!important;
+    word-break:normal!important;
+  }
+}
+</style>
