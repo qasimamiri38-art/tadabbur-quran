@@ -5672,3 +5672,53 @@ body.quran-glass-page #videos .qv-stage::after,
   }
 }
 </style>
+
+
+<style id="qv-full-verse-ipad-and-mobile-20261212">
+/* Give every long active verse enough room on both iPad landscape and phones. */
+#videos .qv-ayah-panel {
+  top:36%!important;
+  bottom:auto!important;
+  height:auto!important;
+  max-height:40%!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  padding:2px 8px!important;
+  box-sizing:border-box!important;
+}
+#videos #qvAyahs,
+#videos #qvAyahs > .qv-ayah,
+#videos #qvAyahs > .qv-ayah.qv-current {
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+#videos #qvAyahs > .qv-ayah {
+  padding:2px 8px!important;
+  margin:0!important;
+}
+#videos #qvAyahs .qv-ayah-ar {
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  font-size:clamp(18px,2.15vw,27px)!important;
+  line-height:1.9!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  text-align:center!important;
+}
+@media(max-width:760px) {
+  #videos .qv-ayah-panel {
+    top:30%!important;
+    max-height:40%!important;
+  }
+  #videos #qvAyahs .qv-ayah-ar {
+    font-size:clamp(17px,4.2vw,23px)!important;
+    line-height:1.75!important;
+  }
+}
+</style>
