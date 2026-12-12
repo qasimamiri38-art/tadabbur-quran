@@ -2645,10 +2645,43 @@ async function initEditions() {
 
   tafsirId = "local-araf-1-2";
 }
+let localQuranBundlePromise = null;
+async function loadLocalQuranBundle() {
+  if (!localQuranBundlePromise) {
+    localQuranBundlePromise = fetch("./quran-uthmani-structured-v2-min.json", { cache: "force-cache" })
+      .then(response => {
+        if (!response.ok) throw new Error("فایل محلی متن قرآن دریافت نشد");
+        return response.json();
+      })
+      .then(bundle => {
+        if (!Array.isArray(bundle?.verses) || bundle.verses.length !== 6236) {
+          throw new Error("ساختار فایل محلی قرآن معتبر نیست");
+        }
+        return bundle;
+      });
+  }
+  return localQuranBundlePromise;
+}
 async function initSurahs(){
- surahs=await api("/surah");$("surah").replaceChildren();
- surahs.forEach(s=>option($("surah"),s.number,s.number+" ـ "+s.name+" ("+s.englishName+")"));
- const last=read("tadabbur-last",null);$("surah").value=String(last?.surah||1);
+  try {
+    surahs = await api("/surah");
+  } catch (networkError) {
+    const bundle = await loadLocalQuranBundle();
+    const grouped = new Map();
+    bundle.verses.forEach(row => {
+      const number = Number(row.surah);
+      if (!grouped.has(number)) grouped.set(number, {
+        number, name: row.surah_name_ar || ("سوره " + number),
+        englishName: row.surah_name_ar || ("Surah " + number), numberOfAyahs: 0
+      });
+      grouped.get(number).numberOfAyahs++;
+    });
+    surahs = Array.from(grouped.values()).sort((a,b) => a.number-b.number);
+    console.warn("Surah list loaded from bundled Quran text:", networkError);
+  }
+  $("surah").replaceChildren();
+  surahs.forEach(s=>option($("surah"),s.number,s.number+" ـ "+s.name+" ("+s.englishName+")"));
+  const last=read("tadabbur-last",null);$("surah").value=String(last?.surah||1);
 }
 function initAllSurahMemorize() {
   const select = $("memorizeSurah");
@@ -2664,95 +2697,93 @@ function initAllSurahMemorize() {
 async function loadSurah() {
   const n = Number($("surah").value);
   if (!n) return;
-
-  status("در حال دریافت قرآن و ترجمه دری...");
+  status("در حال آماده‌سازی متن قرآن...");
   $("verses").replaceChildren();
 
-  try {
-    const ids = [
-      "quran-uthmani",
-      ...(tafsirId && tafsirId !== "local-araf-1-2"
-        ? [tafsirId]
-        : [])
-    ];
+  const selectedScript = $("quranFont")?.value || "uthmanic";
+  const scriptId = selectedScript === "indopak" ? "hafs-nastaliq"
+    : (selectedScript === "mushaf" || selectedScript === "uthmanic") ? "qpc-hafs" : null;
+  const tajweedMode = selectedScript === "tajweed";
+  const scriptUrl = scriptId
+    ? "https://quran-json.risanb.com/text/" + scriptId + "/chapters/" + n + ".json"
+    : null;
 
-    const selectedScript = $("quranFont")?.value || "uthmanic";
-    const scriptId = selectedScript === "indopak" ? "hafs-nastaliq" : (selectedScript === "mushaf" || selectedScript === "uthmanic") ? "qpc-hafs" : null;
-    const tajweedMode = selectedScript === "tajweed";
-    const scriptUrl = scriptId
-      ? "https://quran-json.risanb.com/text/" + scriptId + "/chapters/" + n + ".json"
-      : null;
+  // Keep Arabic text independent from translation, tafsir, and optional font providers.
+  const requests = await Promise.allSettled([
+    api("/surah/" + n + "/editions/quran-uthmani"),
+    fetchDariSurah(n),
+    scriptUrl ? fetch(scriptUrl).then(response => {
+      if (!response.ok) throw new Error("رسم‌الخط انتخاب‌شده دریافت نشد");
+      return response.json();
+    }) : Promise.resolve(null),
+    tajweedMode ? loadTajweedBundle() : Promise.resolve(null),
+    tafsirId && tafsirId !== "local-araf-1-2"
+      ? api("/surah/" + n + "/editions/" + encodeURIComponent(tafsirId))
+      : Promise.resolve(null)
+  ]);
 
-    const [data, dariByAya, scriptResponse, tajweedData] = await Promise.all([
-      api(
-        "/surah/" + n + "/editions/" +
-        ids.map(encodeURIComponent).join(",")
-      ),
-      fetchDariSurah(n),
-      scriptUrl ? fetch(scriptUrl).then(response => {
-        if (!response.ok) throw new Error("متن هندی‌ـ‌پاکستانی دریافت نشد");
-        return response.json();
-      }) : Promise.resolve(null),
-      tajweedMode ? loadTajweedBundle() : Promise.resolve(null)
-    ]);
-
-    const editions = Array.isArray(data) ? data : [data];
-
-    const ar = editions.find(x =>
-      x.edition?.identifier === "quran-uthmani"
-    ) || editions[0];
-
-    const scriptVerses = scriptResponse?.verses;
-    if(tajweedMode && (!tajweedData?.edition?.ayahs || !tajweedData.annotations?.spans)) throw new Error("داده‌های تجوید کامل دریافت نشد.");
-    if (scriptId &&
-        (!Array.isArray(scriptVerses) || scriptVerses.length !== ar?.ayahs?.length)) {
-      throw new Error("تعداد آیات رسم‌الخط انتخاب‌شده با متن حفص برابر نیست؛ نمایش تغییر داده نشد.");
+  let arabicAyahs = [];
+  if (requests[0].status === "fulfilled") {
+    const editions = Array.isArray(requests[0].value) ? requests[0].value : [requests[0].value];
+    const ar = editions.find(x => x?.edition?.identifier === "quran-uthmani") || editions[0];
+    if (Array.isArray(ar?.ayahs)) {
+      arabicAyahs = ar.ayahs.map(a => ({ global: Number(a.number), n: Number(a.numberInSurah), arabic: a.text }));
     }
+  }
 
-    const tf = editions.find(x =>
-      x.edition?.identifier === tafsirId
-    );
-
-    if (!ar?.ayahs) {
-      throw new Error("متن عربی دریافت نشد");
+  if (!arabicAyahs.length) {
+    try {
+      const bundle = await loadLocalQuranBundle();
+      const rows = bundle.verses.filter(row => Number(row.surah) === n);
+      const firstGlobal = surahs.slice(0, n - 1)
+        .reduce((sum, item) => sum + Number(item.numberOfAyahs || 0), 0) + 1;
+      arabicAyahs = rows.map((row, index) => ({
+        global: firstGlobal + index, n: Number(row.ayah), arabic: row.text_uthmani
+      }));
+      if (!arabicAyahs.length) throw new Error("سوره در فایل محلی پیدا نشد");
+      status("متن قرآن از نسخهٔ محلی پروژه بارگذاری شد.");
+    } catch (localError) {
+      status("متن قرآن دریافت نشد: " + localError.message);
+      $("verses").innerHTML = '<div class="empty">متن این سوره فعلاً در دسترس نیست. اتصال اینترنت را بررسی کنید.</div>';
+      return;
     }
-
-    verses = ar.ayahs.map((a, i) => ({
-      global: a.number,
-      n: a.numberInSurah,
-      surah: n,
-      arabic: tajweedMode ? tajweedData.edition.ayahs[n+":"+a.numberInSurah] : scriptId ? scriptVerses[i].text : a.text,
-      tajweedSpans: tajweedMode ? (tajweedData.annotations.spans[n+":"+a.numberInSurah] || []) : null,
-      translation:
-        dariByAya.get(Number(a.numberInSurah)) || "",
-      tafsir:
-        tf?.ayahs?.[i]?.text ||
-        (n === 7 && tafsirId === "local-araf-1-2" ? localTafsir[String(a.numberInSurah)] : "") ||
-        ""
-    }));
-
-    $("heading").replaceChildren();
-
-    const h = document.createElement("h2");
-    h.textContent = ar.name || surahs[n - 1].name;
-
-    const p = document.createElement("p");
-    p.textContent =
-      (ar.englishName || surahs[n - 1].englishName) +
-      " · " + verses.length + " آیه";
-
-    $("heading").append(h, p);
-
-    render();
-
-    write("tadabbur-last", { surah: n, ayah: 1 });
-
-  } catch (e) {
-    status("دریافت نشد: " + e.message);
-    $("verses").innerHTML =
-      '<div class="empty">متن سوره فعلاً در دسترس نیست. اتصال اینترنت را بررسی کنید.</div>';
   }
-  }
+
+  const dariByAya = requests[1].status === "fulfilled" ? requests[1].value : new Map();
+  const scriptVerses = requests[2].status === "fulfilled" ? requests[2].value?.verses : null;
+  const tajweedData = requests[3].status === "fulfilled" ? requests[3].value : null;
+  const tafsirValue = requests[4].status === "fulfilled" ? requests[4].value : null;
+  const tafsirEditions = Array.isArray(tafsirValue) ? tafsirValue : [tafsirValue];
+  const tf = tafsirEditions.find(x => x?.edition?.identifier === tafsirId) || tafsirEditions[0];
+  const canUseScript = Boolean(scriptId && Array.isArray(scriptVerses) && scriptVerses.length === arabicAyahs.length);
+  const canUseTajweed = Boolean(tajweedMode && tajweedData?.edition?.ayahs && tajweedData?.annotations?.spans);
+
+  verses = arabicAyahs.map(a => {
+    const key = n + ":" + a.n;
+    return {
+      global: a.global, n: a.n, surah: n,
+      arabic: canUseTajweed ? tajweedData.edition.ayahs[key]
+        : canUseScript ? scriptVerses[a.n - 1].text : a.arabic,
+      tajweedSpans: canUseTajweed ? (tajweedData.annotations.spans[key] || []) : null,
+      translation: dariByAya.get(Number(a.n)) || "",
+      tafsir: tf?.ayahs?.[a.n - 1]?.text ||
+        (n === 7 && tafsirId === "local-araf-1-2" ? localTafsir[String(a.n)] : "") || ""
+    };
+  });
+
+  if (requests[1].status !== "fulfilled") console.warn("Dari translation unavailable; Arabic Quran remains available:", requests[1].reason);
+  if (scriptId && !canUseScript) console.warn("Optional script unavailable; using bundled Uthmani text.");
+  if (tajweedMode && !canUseTajweed) console.warn("Tajweed data unavailable; using bundled Uthmani text.");
+
+  $("heading").replaceChildren();
+  const h = document.createElement("h2");
+  h.textContent = surahs[n - 1]?.name || ("سوره " + n);
+  const p = document.createElement("p");
+  p.textContent = (surahs[n - 1]?.englishName || "") + " · " + verses.length + " آیه";
+  $("heading").append(h, p);
+  render();
+  write("tadabbur-last", { surah: n, ayah: 1 });
+}
 function removeOpeningBasmala(text) {
   const source = String(text || "").trimStart();
   const words = source.match(/^\S+/u) ? source.match(/^\S+\s+\S+\s+\S+\s+\S+\s*/u) : null;
@@ -3008,7 +3039,7 @@ async function playAudio(number) {
       return Number(surahNumber) !== 1 && Number(surahNumber) !== 9;
     }
 
-    async function playSurahOpening() {
+    function playSurahOpening() {
       if (runId !== playbackRunId) return;
       const openingVerse = verses[index];
       if (!openingVerse || Number(openingVerse.n) !== 1 ||
@@ -3017,69 +3048,26 @@ async function playAudio(number) {
         return;
       }
 
-      try {
-        let basmalaAudio = "";
-        try {
-          const response = await fetch(
-            "https://api.alquran.cloud/v1/surah/1/" + audioEdition
-          );
-          if (!response.ok) throw new Error("HTTP " + response.status);
-          const payload = await response.json();
-          basmalaAudio = payload?.data?.ayahs?.[0]?.audio || "";
-        } catch (apiError) {
-          console.warn("Basmala API unavailable; using CDN fallback:", apiError);
-        }
-        if (!basmalaAudio) {
-          basmalaAudio = buildFallbackAyahAudioRows(1, audioEdition)[0]?.audio || "";
-        }
-        if (!basmalaAudio) throw new Error("صدای بسم‌الله قاری موجود نیست");
+      // Start from the bundled CDN URL immediately in the original tap event.
+      // Waiting for a network API before audio.play() causes iOS Safari to reject
+      // playback because the user-activation window has expired.
+      const basmalaAudio = buildFallbackAyahAudioRows(1, audioEdition)[0]?.audio || "";
+      if (!basmalaAudio) {
+        handlePlaybackError(new Error("صدای بسم‌الله قاری موجود نیست"));
+        return;
+      }
+      status("در حال پخش بسم‌الله با صدای " +
+        (RECITER_DISPLAY_NAMES[selectedReciter] || "قاری انتخاب‌شده"));
+      a.onended = () => {
         if (runId !== playbackRunId) return;
-
-        status("در حال پخش بسم‌الله با صدای " +
-          (RECITER_DISPLAY_NAMES[selectedReciter] || "قاری انتخاب‌شده"));
-        a.onended = () => {
-          if (runId !== playbackRunId) return;
-          a.onended = null;
-          playNext().catch(handlePlaybackError);
-        };
-        a.onerror = () => handlePlaybackError(new Error("پخش بسم‌الله ناموفق بود"));
-        a.src = basmalaAudio;
-        a.load();
-        // Wait until the opening audio is decoded and seek explicitly to its true beginning.
-        // This avoids starting playback before the browser has initialized the first audio frame.
-        await new Promise((resolve, reject) => {
-          if (a.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-            resolve();
-            return;
-          }
-          const onReady = () => {
-            cleanup();
-            resolve();
-          };
-          const onError = () => {
-            cleanup();
-            reject(new Error("آماده‌سازی صدای بسم‌الله ناموفق بود"));
-          };
-          const cleanup = () => {
-            a.removeEventListener("loadeddata", onReady);
-            a.removeEventListener("canplay", onReady);
-            a.removeEventListener("error", onError);
-          };
-          a.addEventListener("loadeddata", onReady, { once: true });
-          a.addEventListener("canplay", onReady, { once: true });
-          a.addEventListener("error", onError, { once: true });
-        });
-        if (runId !== playbackRunId) return;
-        try { a.currentTime = 0; } catch (_) {}
-        // Prepare the first ayah before Bismillah finishes.
-        if (audioAyahs[0]?.audio) {
-          preloadedAyahUrl = audioAyahs[0].audio;
-          nextAyahPreloader.src = preloadedAyahUrl;
-          nextAyahPreloader.load();
-        }
-        await a.play();
-      } catch (error) {
-        handlePlaybackError(error);
+        a.onended = null;
+        playNext().catch(handlePlaybackError);
+      };
+      a.onerror = () => handlePlaybackError(new Error("پخش بسم‌الله ناموفق بود"));
+      a.src = basmalaAudio;
+      const startPlayback = a.play();
+      if (startPlayback && typeof startPlayback.catch === "function") {
+        startPlayback.catch(handlePlaybackError);
       }
     }
 
@@ -3135,14 +3123,14 @@ async function playAudio(number) {
       if (runId === playbackRunId) status("در حال پخش آیه " + v.n);
     }
 
-    try {
-      await loadAudioAyahsForSurah(Number(verses[index].surah));
-    } catch (error) {
-      handlePlaybackError(error);
+    // Build the known CDN URLs synchronously so iOS receives play() during
+    // the user's tap instead of after an awaited API request.
+    audioAyahs = buildFallbackAyahAudioRows(Number(verses[index].surah), audioEdition);
+    if (!audioAyahs.length) {
+      handlePlaybackError(new Error("فهرست فایل‌های صوتی این قاری آماده نیست."));
       return;
     }
     if (runId !== playbackRunId) return;
-
     playSurahOpening();
   } catch (e) {
     stopQuranPlayback("خطای پخش: " + (e?.message || "خطای نامشخص"));
