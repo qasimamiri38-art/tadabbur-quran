@@ -4824,42 +4824,27 @@ document.getElementById("barakatJuzSelect")?.remove();
       audio.onended = null;
       audio.onerror = null;
 
-      // Keep the library's player UI, but use the same verified 192 kbps
-      // EveryAyah tracks as the Quran reader for Abdul Basit.
+      // Stream one complete surah file for every reciter. A single stream avoids
+      // gaps caused by swapping ayah files at every boundary on iOS Safari.
       const runToken = (window.__tadabburQariRunToken || 0) + 1;
       window.__tadabburQariRunToken = runToken;
       window.__tadabburQariPlaylistActive = false;
-      const surahEdition = edition;
       const bitrate = edition === "ar.abdulbasit" ? "192" : "128";
       const audioUrl =
         "https://cdn.islamic.network/quran/audio-surah/" +
-        bitrate + "/" + encodeURIComponent(surahEdition) + "/" + surahNumber + ".mp3";
+        bitrate + "/" + encodeURIComponent(edition) + "/" + surahNumber + ".mp3";
 
       audio.pause();
       audio.onended = null;
       audio.onerror = () => {
         if (window.__tadabburQariRunToken !== runToken) return;
-        message.textContent =
-          "فایل صوتی این قاری از منبع دریافت نشد؛ لطفاً دوباره تلاش کن.";
+        message.textContent = "فایل صوتی این قاری از منبع دریافت نشد؛ لطفاً دوباره تلاش کن.";
       };
-
-      // Use one continuous full-surah MP3 for every reciter, including Abdul Basit.
-      // Switching hundreds of separate ayah files causes audible gaps and is fragile on iOS.
-      window.__tadabburQariPlaylistActive = false;
+      audio.preload = "auto";
+      audio.setAttribute("playsinline", "");
       audio.src = audioUrl;
       audio.load();
-          const nextPlay = audio.play();
-          if (nextPlay && typeof nextPlay.catch === "function") {
-            nextPlay.catch(() => {
-              message.textContent = "برای ادامهٔ آیه‌ها، دکمهٔ پخش را لمس کن.";
-            });
-          }
-        };
-        audio.src = trackUrl(0);
-      } else {
-        audio.src = audioUrl;
-      }
-      audio.load();
+
       message.textContent =
         "تلاوت " + surahName + " با صدای " + name + " آماده است؛ دکمهٔ ▶ را لمس کن.";
 
