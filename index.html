@@ -4606,10 +4606,14 @@ document.getElementById("barakatJuzSelect")?.remove();
       // treat playback as a user-initiated media action.
       const runToken = (window.__tadabburQariRunToken || 0) + 1;
       window.__tadabburQariRunToken = runToken;
-      const bitrate = edition === "ar.abdulbasit" ? "192" : "128";
+      // The surah CDN uses a distinct folder identifier for Abdul Basit.
+      const surahEdition = edition === "ar.abdulbasit"
+        ? "ar.abdulbasitmurattal"
+        : edition;
+      const bitrate = edition === "ar.abdulbasit" ? "128" : "128";
       const audioUrl =
         "https://cdn.islamic.network/quran/audio-surah/" +
-        bitrate + "/" + encodeURIComponent(edition) + "/" + surahNumber + ".mp3";
+        bitrate + "/" + encodeURIComponent(surahEdition) + "/" + surahNumber + ".mp3";
 
       audio.pause();
       audio.onended = null;
