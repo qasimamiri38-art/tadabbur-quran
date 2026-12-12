@@ -4070,8 +4070,9 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
           if (fallbackPlay && typeof fallbackPlay.catch === "function") fallbackPlay.catch(() => { if (run === audioRun) status.textContent = "مرورگر پخش فایل صوتی را نپذیرفت؛ دکمهٔ پخش را دوباره لمس کن."; });
         };
         audio.onerror = () => {
-          if (playingOpeningBasmala) startWholeSurahFallback();
-          else if (run === audioRun) status.textContent = "فایل صوتی این سوره در دسترس نیست.";
+          // Any unsupported ayah track, including Al-Faatiha (which has no
+          // separate opening Basmala), must try the full-surah MP3 fallback.
+          if (run === audioRun) startWholeSurahFallback();
         };
         audio.src = openingBasmalaAudio || audioAyahs[0].audio;
         audio.load();
