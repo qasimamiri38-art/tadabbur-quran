@@ -3063,11 +3063,32 @@ async function playAudio(number) {
         a.onended = null;
         playNext().catch(handlePlaybackError);
       };
-      a.onerror = () => handlePlaybackError(new Error("پخش بسم‌الله ناموفق بود"));
+      let triedEveryAyahBasmala = false;
+      function retryBasmalaFromEveryAyah(error) {
+        if (runId !== playbackRunId) return;
+        const folder = RECITER_AUDIO_FOLDERS[selectedReciter];
+        const surahCode = String(Number(openingVerse.surah)).padStart(3, "0");
+        const alternateBasmala = folder
+          ? "https://everyayah.com/data/" + folder + "/" + surahCode + "000.mp3"
+          : "";
+        if (!triedEveryAyahBasmala && alternateBasmala) {
+          triedEveryAyahBasmala = true;
+          status("منبع نخست بسم‌الله پاسخ نداد؛ منبع پشتیبان قاری در حال آزمایش است…");
+          a.onerror = () => handlePlaybackError(new Error("پخش بسم‌الله از هر دو منبع ناموفق بود"));
+          a.src = alternateBasmala;
+          const retry = a.play();
+          if (retry && typeof retry.catch === "function") {
+            retry.catch(handlePlaybackError);
+          }
+          return;
+        }
+        handlePlaybackError(error || new Error("پخش بسم‌الله ناموفق بود"));
+      }
+      a.onerror = () => retryBasmalaFromEveryAyah(new Error("پخش بسم‌الله ناموفق بود"));
       a.src = basmalaAudio;
       const startPlayback = a.play();
       if (startPlayback && typeof startPlayback.catch === "function") {
-        startPlayback.catch(handlePlaybackError);
+        startPlayback.catch(retryBasmalaFromEveryAyah);
       }
     }
 
