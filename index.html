@@ -4813,9 +4813,18 @@ document.getElementById("barakatJuzSelect")?.remove();
   const player = document.createElement("audio");
   player.controls = true;
   player.preload = "none";
+  // An Adhan sample must always play once from start to finish.
+  player.loop = false;
+  player.removeAttribute("loop");
+  player.playbackRate = 1;
   player.style.cssText = "width:100%;margin:12px 0";
+  player.addEventListener("ended", () => {
+    player.pause();
+    title.textContent = "اذان " + currentPrayer + " به پایان رسید.";
+  });
 
   const title = document.createElement("p");
+  let currentPrayer = "انتخاب‌شده";
   title.textContent = "نمونهٔ صدای انتخاب‌شده برای هر نماز";
   panel.append(title, player);
 
@@ -4869,7 +4878,11 @@ select.dispatchEvent(new Event("change"));
     btn.style.margin = "6px";
 
     btn.addEventListener("click", () => {
+      currentPrayer = prayer;
+      player.loop = false;
+      player.removeAttribute("loop");
       player.pause();
+      player.currentTime = 0;
       player.removeAttribute("src");
       player.load();
       const fajrAudioFiles = {
