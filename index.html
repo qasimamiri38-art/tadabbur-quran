@@ -5483,3 +5483,46 @@ body.home-splash #home .home-cover-art::after {
   }
 }
 </style>
+
+<style id="qv-mobile-crisp-artwork-final-20261211">
+/* Final targeted repair: never blur the Quran video artwork behind the live verse. */
+body.quran-glass-page #videos .qv-ayah-panel,
+#videos .qv-ayah-panel,
+body.quran-glass-page #videos #qvAyahs,
+#videos #qvAyahs,
+body.quran-glass-page #videos #qvAyahs > .qv-ayah,
+#videos #qvAyahs > .qv-ayah,
+body.quran-glass-page #videos .qv-translation-group,
+#videos .qv-translation-group {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  box-shadow: none !important;
+}
+body.quran-glass-page #videos .qv-ayah-panel,
+#videos .qv-ayah-panel {
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+body.quran-glass-page #videos .qv-stage,
+#videos .qv-stage,
+body.quran-glass-page #videos .qv-stage::before,
+body.quran-glass-page #videos .qv-stage::after,
+#videos .qv-stage::before,
+#videos .qv-stage::after {
+  filter: none !important;
+  -webkit-filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#videos #qvAyahs .qv-ayah-ar,
+#videos #qvAyahs .qv-basmala,
+#videos #qvAyahs .qv-istiadhah,
+#videos #qvAyahs .qv-ayah-num,
+#videos #qvAyahs .qv-translation-label,
+#videos #qvAyahs .qv-ayah-translation {
+  text-shadow: 0 2px 7px rgba(0,0,0,.96), 0 0 14px rgba(0,0,0,.72) !important;
+}
+</style>
