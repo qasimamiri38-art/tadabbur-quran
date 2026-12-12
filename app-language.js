@@ -68,8 +68,9 @@
 
   function addPicker() {
     if (document.getElementById("appLanguagePicker")) return;
+    const nav = document.getElementById("tadabburNavigation");
     const title = document.querySelector("header h1") || document.querySelector(".logo + h1") || document.querySelector("h1");
-    if (!title) return;
+    if (!nav && !title) return;
     const wrap = document.createElement("div");
     wrap.className = "app-language-control";
     const label = document.createElement("label");
@@ -85,7 +86,8 @@
     select.value = current;
     select.addEventListener("change", () => setLanguage(select.value));
     wrap.append(label, select);
-    title.insertAdjacentElement("afterend", wrap);
+    if (nav) nav.appendChild(wrap);
+    else title.insertAdjacentElement("afterend", wrap);
   }
 
   const NAV_LABELS = {
@@ -177,7 +179,7 @@
     document.dispatchEvent(new CustomEvent("tadabbur:languagechange",{detail:{language:code,direction:LANGS[code].dir}}));
   }
   const style=document.createElement("style");
-  style.textContent=".app-language-control{position:relative;z-index:10;display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 24px);margin:10px auto 14px;padding:7px 11px;border:1px solid rgba(216,182,107,.55);border-radius:12px;background:rgba(5,18,12,.92);color:#f5eddd}.app-language-control label{font-size:13px}.app-language-control select{min-width:112px;max-width:155px;padding:7px 9px;font-size:14px}@media(max-width:600px){.app-language-control{gap:6px;margin:8px auto 12px;padding:6px 8px}.app-language-control label{display:block;font-size:12px}.app-language-control select{min-width:105px;max-width:145px;font-size:12px}}";
+  style.textContent=".app-language-control{position:relative;z-index:10;grid-column:1/-1;justify-self:end;display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:100%;margin:0;padding:5px 9px;border:1px solid rgba(216,182,107,.55);border-radius:12px;background:rgba(5,18,12,.92);color:#f5eddd}.app-language-control label{font-size:12px}.app-language-control select{min-width:105px;max-width:145px;padding:5px 8px;font-size:13px}@media(max-width:600px){.app-language-control{gap:6px;padding:5px 7px}.app-language-control label{display:block;font-size:11px}.app-language-control select{min-width:98px;max-width:130px;font-size:12px}}";
   document.head.appendChild(style);
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",()=>{addPicker();apply();});
   else {addPicker();apply();}
