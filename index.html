@@ -3660,28 +3660,54 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     let audioRun = 0;
     let audioAyahs = [];
     let currentAyahIndex = -1;
+    // Keep the next two ayah tracks downloaded as ready-to-play Blob URLs.
+    // This avoids waiting for a fresh network request at every verse boundary on iPhone/iPad.
     const prefetchedAudio = new Map();
+    function clearPrefetchedAudio() {
+      prefetchedAudio.forEach(entry => {
+        if (entry?.objectUrl) URL.revokeObjectURL(entry.objectUrl);
+      });
+      prefetchedAudio.clear();
+    }
+    function getPrefetchedAudioUrl(url) {
+      return prefetchedAudio.get(url)?.objectUrl || "";
+    }
+    function setAyahAudioSource(url, reload = false) {
+      const previousUrl = audio.dataset.prefetchedAudioUrl || "";
+      const cachedUrl = getPrefetchedAudioUrl(url);
+      audio.src = cachedUrl || url;
+      audio.dataset.prefetchedAudioUrl = cachedUrl ? url : "";
+      if (reload) audio.load();
+      if (previousUrl && previousUrl !== url) {
+        const previous = prefetchedAudio.get(previousUrl);
+        if (previous?.objectUrl) URL.revokeObjectURL(previous.objectUrl);
+        prefetchedAudio.delete(previousUrl);
+      }
+    }
     function prefetchUpcomingAudio(fromIndex, runToken) {
-      // Download the next two complete ayah files while the current ayah is playing.
-      // Consuming the response body ensures the service-worker cache is warm before switching tracks.
       const upcoming = audioAyahs.slice(Math.max(0, fromIndex), Math.max(0, fromIndex) + 2);
       return Promise.all(upcoming.map(row => {
         const url = row && row.audio;
         if (!url) return Promise.resolve(false);
         if (!prefetchedAudio.has(url)) {
-          const pending = fetch(url, { cache: "force-cache" })
+          const entry = { objectUrl: "", promise: null };
+          entry.promise = fetch(url, { cache: "force-cache" })
             .then(response => {
               if (!response.ok) throw new Error("Audio prefetch failed: " + response.status);
-              return response.arrayBuffer();
+              return response.blob();
             })
-            .then(() => true)
+            .then(blob => {
+              if (runToken !== audioRun || prefetchedAudio.get(url) !== entry) return false;
+              entry.objectUrl = URL.createObjectURL(blob);
+              return true;
+            })
             .catch(() => {
-              prefetchedAudio.delete(url);
+              if (prefetchedAudio.get(url) === entry) prefetchedAudio.delete(url);
               return false;
             });
-          prefetchedAudio.set(url, pending);
+          prefetchedAudio.set(url, entry);
         }
-        return prefetchedAudio.get(url);
+        return prefetchedAudio.get(url).promise;
       }));
     }
     let playingOpeningBasmala = false;
@@ -3792,7 +3818,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         }
         if (run !== audioRun) return;
         audioAyahs = rows;
-        prefetchedAudio.clear();
+        clearPrefetchedAudio();
         currentAyahIndex = 0;
         highlightAyah(audioAyahs[0].numberInSurah || 1);
 
@@ -3908,7 +3934,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       highlightAyah(next.numberInSurah || currentAyahIndex + 1);
       // Never wait for a network prefetch after an ayah ends: that creates silence
       // between ayahs, especially on iPhone. Start the next track immediately.
-      audio.src = next.audio;
+      setAyahAudioSource(next.audio);
       const nextPlay = audio.play();
       if (nextPlay && typeof nextPlay.catch === "function") {
         nextPlay.catch(() => {
@@ -3945,8 +3971,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       audio.pause();
       currentAyahIndex = target - 1;
       playingOpeningBasmala = false;
-      audio.src = row.audio;
-      audio.load();
+      setAyahAudioSource(row.audio, true);
       highlightAyah(target);
       status.textContent = "در حال رفتن به آیهٔ " + target + "…";
       audio.play().catch(() => {
@@ -4072,8 +4097,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     const jumpToAyah = index => {
       if (!audioAyahs.length || index < 0 || index >= audioAyahs.length) return;
       currentAyahIndex = index;
-      audio.src = audioAyahs[index].audio;
-      audio.load();
+      setAyahAudioSource(audioAyahs[index].audio, true);
       highlightAyah(audioAyahs[index].numberInSurah || index + 1);
       audio.play().catch(() => { status.textContent = "برای پخش آیه، دکمهٔ پخش را لمس کن."; });
     };
