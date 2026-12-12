@@ -4712,13 +4712,11 @@ document.getElementById("barakatJuzSelect")?.remove();
       audio.onended = null;
       audio.onerror = null;
 
-      // Stream the complete surah directly from the official Al Quran Cloud CDN.
-      // Assign the source synchronously inside the card tap so iOS Safari can
-      // treat playback as a user-initiated media action.
+      // Keep the library's player UI, but use the same verified 192 kbps
+      // EveryAyah tracks as the Quran reader for Abdul Basit.
       const runToken = (window.__tadabburQariRunToken || 0) + 1;
       window.__tadabburQariRunToken = runToken;
-      // Use the exact edition identifier published by Al Quran Cloud.
-      // Abdul Basit's valid surah edition is "ar.abdulbasit" (192 kbps).
+      window.__tadabburQariPlaylistActive = false;
       const surahEdition = edition;
       const bitrate = edition === "ar.abdulbasit" ? "192" : "128";
       const audioUrl =
@@ -4732,7 +4730,40 @@ document.getElementById("barakatJuzSelect")?.remove();
         message.textContent =
           "فایل صوتی این قاری از منبع دریافت نشد؛ لطفاً دوباره تلاش کن.";
       };
-      audio.src = audioUrl;
+
+      if (edition === "ar.abdulbasit") {
+        const ayahCount = Number(surahs[surahNumber - 1]?.numberOfAyahs);
+        if (!Number.isInteger(ayahCount) || ayahCount < 1) {
+          message.textContent = "تعداد آیات این سوره دریافت نشد؛ لطفاً دوباره تلاش کن.";
+          return;
+        }
+        const trackUrl = (ayahIndex) =>
+          "https://everyayah.com/data/Abdul_Basit_Murattal_192kbps/" +
+          String(surahNumber).padStart(3, "0") +
+          String(ayahIndex + 1).padStart(3, "0") + ".mp3";
+        let ayahIndex = 0;
+        window.__tadabburQariPlaylistActive = true;
+        audio.onended = () => {
+          if (window.__tadabburQariRunToken !== runToken) return;
+          ayahIndex += 1;
+          if (ayahIndex >= ayahCount) {
+            window.__tadabburQariPlaylistActive = false;
+            message.textContent = "تلاوت سورهٔ " + surahName + " پایان یافت.";
+            return;
+          }
+          audio.src = trackUrl(ayahIndex);
+          audio.load();
+          const nextPlay = audio.play();
+          if (nextPlay && typeof nextPlay.catch === "function") {
+            nextPlay.catch(() => {
+              message.textContent = "برای ادامهٔ آیه‌ها، دکمهٔ پخش را لمس کن.";
+            });
+          }
+        };
+        audio.src = trackUrl(0);
+      } else {
+        audio.src = audioUrl;
+      }
       audio.load();
       message.textContent =
         "تلاوت " + surahName + " با صدای " + name + " آماده است؛ دکمهٔ ▶ را لمس کن.";
@@ -4745,6 +4776,7 @@ document.getElementById("barakatJuzSelect")?.remove();
   });
 
   audio.addEventListener("ended", () => {
+    if (window.__tadabburQariPlaylistActive) return;
     message.textContent = "تلاوت سوره پایان یافت.";
   });
 
