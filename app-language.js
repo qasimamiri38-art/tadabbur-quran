@@ -1,0 +1,147 @@
+/* Tadabbur Al-Quran: app interface language foundation.
+   Quran Arabic text and Quran translations are deliberately not modified here. */
+(() => {
+  "use strict";
+  const KEY = "tadabburAppLanguage";
+  const LANGS = {
+    en: {name:"English",dir:"ltr",t:{
+      language:"App language",home:"Home",reader:"Quran",reflection:"Reflection",videos:"Quran Videos",
+      enter:"📖 Open the Holy Quran",homeLead:"Understand, reflect on, and live by the words of Allah",
+      install:"Install app",surah:"Select a surah",translation:"Translation",font:"Quran script",
+      tafsir:"Tafsir",noTafsir:"No tafsir",reciter:"Reciter:",tv:"📺 TV display",
+      tvHelp:"📡 TV connection help",search:"Search in this surah…",resume:"Continue reading",
+      playSurah:"▶ Play full surah",loading:"Loading the Quran…",reflectionTitle:"Reflection",
+      reflectionLead:"From reading an ayah to reflecting on its message",videosTitle:"Quran Videos",
+      chooseLanguage:"Choose app language"
+    }},
+    fa: {name:"فارسی",dir:"rtl",t:{
+      language:"زبان برنامه",home:"خانه",reader:"قرآن",reflection:"تدبّر",videos:"ویدیوهای قرآن",
+      enter:"📖 ورود به قرآن کریم",homeLead:"به سوی فهم، اندیشه و زندگی با کلام الله مجید",
+      install:"نصب برنامه",surah:"انتخاب سوره",translation:"ترجمه",font:"رسم‌الخط قرآن",
+      tafsir:"تفسیر",noTafsir:"بدون تفسیر",reciter:"قاری تلاوت:",tv:"📺 نمایش تلویزیونی",
+      tvHelp:"📡 راهنمای اتصال تلویزیون",search:"جست‌وجو در آیات این سوره…",resume:"ادامه مطالعه",
+      playSurah:"▶ پخش کامل سوره",loading:"در حال بارگذاری قرآن…",reflectionTitle:"پنجرهٔ تدبّر",
+      reflectionLead:"از خواندن آیه تا اندیشیدن در پیام آن",videosTitle:"ویدیوهای قرآن",
+      chooseLanguage:"انتخاب زبان برنامه"
+    }},
+    prs: {name:"دری",dir:"rtl",t:{
+      language:"زبان برنامه",home:"خانه",reader:"قرآن",reflection:"تدبّر",videos:"ویدیوهای قرآن",
+      enter:"📖 ورود به قرآن کریم",homeLead:"به سوی فهم، اندیشه و زندگی با کلام الله مجید",
+      install:"نصب برنامه",surah:"انتخاب سوره",translation:"ترجمه",font:"رسم‌الخط قرآن",
+      tafsir:"تفسیر",noTafsir:"بدون تفسیر",reciter:"قاری تلاوت:",tv:"📺 نمایش تلویزیونی",
+      tvHelp:"📡 راهنمای اتصال تلویزیون",search:"جست‌وجو در آیات این سوره…",resume:"ادامه مطالعه",
+      playSurah:"▶ پخش کامل سوره",loading:"در حال بارگذاری قرآن…",reflectionTitle:"پنجرهٔ تدبّر",
+      reflectionLead:"از خواندن آیه تا اندیشیدن در پیام آن",videosTitle:"ویدیوهای قرآن",
+      chooseLanguage:"انتخاب زبان برنامه"
+    }},
+    ar: {name:"العربية",dir:"rtl",t:{
+      language:"لغة التطبيق",home:"الرئيسية",reader:"القرآن",reflection:"التدبر",videos:"فيديوهات القرآن",
+      enter:"📖 افتح القرآن الكريم",homeLead:"نحو فهم كلام الله والتفكر فيه والعمل به",
+      install:"تثبيت التطبيق",surah:"اختر السورة",translation:"الترجمة",font:"رسم المصحف",
+      tafsir:"التفسير",noTafsir:"بدون تفسير",reciter:"القارئ:",tv:"📺 عرض التلفاز",
+      tvHelp:"📡 مساعدة الاتصال بالتلفاز",search:"ابحث في آيات هذه السورة…",resume:"متابعة القراءة",
+      playSurah:"▶ تشغيل السورة كاملة",loading:"جارٍ تحميل القرآن…",reflectionTitle:"نافذة التدبر",
+      reflectionLead:"من قراءة الآية إلى التأمل في معناها",videosTitle:"فيديوهات القرآن",
+      chooseLanguage:"اختر لغة التطبيق"
+    }},
+    ru: {name:"Русский",dir:"ltr",t:{
+      language:"Язык приложения",home:"Главная",reader:"Коран",reflection:"Размышление",videos:"Видео Корана",
+      enter:"📖 Открыть Священный Коран",homeLead:"Понимать, осмысливать и жить словами Аллаха",
+      install:"Установить приложение",surah:"Выберите суру",translation:"Перевод",font:"Шрифт Корана",
+      tafsir:"Тафсир",noTafsir:"Без тафсира",reciter:"Чтец:",tv:"📺 Режим ТВ",
+      tvHelp:"📡 Помощь с подключением ТВ",search:"Поиск в этой суре…",resume:"Продолжить чтение",
+      playSurah:"▶ Читать суру полностью",loading:"Загрузка Корана…",reflectionTitle:"Окно размышления",
+      reflectionLead:"От чтения аята к размышлению над его смыслом",videosTitle:"Видео Корана",
+      chooseLanguage:"Выберите язык приложения"
+    }}
+  };
+
+  const detect = () => {
+    const n = (navigator.language || "en").toLowerCase();
+    if (n.startsWith("fa")) return "fa";
+    if (n.startsWith("prs") || n.startsWith("ps") || n.startsWith("uz-af")) return "prs";
+    if (n.startsWith("ar")) return "ar";
+    if (n.startsWith("ru")) return "ru";
+    return "en";
+  };
+  let current = LANGS[localStorage.getItem(KEY)] ? localStorage.getItem(KEY) : detect();
+
+  function addPicker() {
+    if (document.getElementById("appLanguagePicker")) return;
+    const header = document.querySelector("header");
+    if (!header) return;
+    const wrap = document.createElement("div");
+    wrap.className = "app-language-control";
+    const label = document.createElement("label");
+    label.htmlFor = "appLanguagePicker";
+    label.textContent = "App language";
+    const select = document.createElement("select");
+    select.id = "appLanguagePicker";
+    select.setAttribute("aria-label","App language");
+    Object.entries(LANGS).forEach(([code, lang]) => {
+      const option = document.createElement("option");
+      option.value = code; option.textContent = lang.name; select.appendChild(option);
+    });
+    select.value = current;
+    select.addEventListener("change", () => setLanguage(select.value));
+    wrap.append(label, select);
+    header.appendChild(wrap);
+  }
+
+  const setText = (selector, value) => {
+    const el = document.querySelector(selector);
+    if (el && value) el.textContent = value;
+  };
+  function apply() {
+    const lang = LANGS[current], t = lang.t;
+    document.documentElement.lang = current === "prs" ? "fa-AF" : current;
+    document.documentElement.dir = lang.dir;
+    document.documentElement.dataset.appLanguage = current;
+    const picker = document.getElementById("appLanguagePicker");
+    if (picker) picker.value = current;
+    const label = document.querySelector(".app-language-control label");
+    if (label) label.textContent = t.language;
+
+    setText("#home .home-cover-content p",t.homeLead);
+    setText("#homeEnterReader",t.enter);
+    setText("#install",t.install);
+    setText(".reciter-picker label",t.reciter);
+    setText("#tvModeToggle",t.tv);
+    setText("#tvConnectHelp",t.tvHelp);
+    setText("#resume",t.resume);
+    setText("#playSurah",t.playSurah);
+    const search = document.getElementById("search");
+    if(search) search.placeholder=t.search;
+    const surah = document.getElementById("surah");
+    if(surah && surah.options.length===1 && /در حال دریافت/.test(surah.options[0].text)) surah.options[0].text=t.surah;
+    const translation = document.getElementById("translation");
+    if(translation && translation.options.length) translation.setAttribute("aria-label",t.translation);
+    const font = document.getElementById("quranFont");
+    if(font) font.setAttribute("aria-label",t.font);
+    const tafsir = document.getElementById("tafsir");
+    if(tafsir && tafsir.options.length && tafsir.options[0].value==="") tafsir.options[0].text=t.noTafsir;
+    const reflectionTitle = document.querySelector("#reflection .reflection-hero h2");
+    if(reflectionTitle) reflectionTitle.textContent=t.reflectionTitle;
+    setText("#reflection .reflection-hero p",t.reflectionLead);
+    const videoHeading = document.querySelector("#videos .qv-heading h2");
+    if(videoHeading) videoHeading.textContent=t.videosTitle;
+    const status = document.getElementById("status");
+    if(status && /در حال بارگذاری قرآن/.test(status.textContent)) status.textContent=t.loading;
+    document.querySelectorAll("[data-app-i18n]").forEach(el => {
+      const key=el.getAttribute("data-app-i18n"); if(t[key]) el.textContent=t[key];
+    });
+  }
+  function setLanguage(code) {
+    if (!LANGS[code]) return;
+    current=code;
+    try { localStorage.setItem(KEY,code); } catch {}
+    apply();
+    document.dispatchEvent(new CustomEvent("tadabbur:languagechange",{detail:{language:code,direction:LANGS[code].dir}}));
+  }
+  const style=document.createElement("style");
+  style.textContent=".app-language-control{position:absolute;top:12px;right:14px;z-index:1000;display:flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid rgba(216,182,107,.55);border-radius:12px;background:rgba(5,18,12,.88);color:#f5eddd}.app-language-control label{font-size:13px}.app-language-control select{min-width:112px;max-width:155px;padding:7px 9px;font-size:14px}html[dir=rtl] .app-language-control{right:auto;left:14px}@media(max-width:600px){.app-language-control{top:8px;right:8px;gap:4px;padding:4px 6px}.app-language-control label{display:none}.app-language-control select{min-width:105px;max-width:130px;font-size:12px}html[dir=rtl] .app-language-control{left:8px}}";
+  document.head.appendChild(style);
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",()=>{addPicker();apply();});
+  else {addPicker();apply();}
+  window.TadabburAppLanguage={set:setLanguage,get:()=>current,languages:Object.keys(LANGS)};
+})();
