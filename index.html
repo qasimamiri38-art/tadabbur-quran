@@ -3827,7 +3827,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         mark.className = "qv-ayah-num";
         mark.dir = "ltr";
         mark.setAttribute("aria-label", "آیه " + verse.ayah);
-        mark.textContent = "﴿" + verse.ayah + "﴾";
+        // Keep the verse index as a plain UI label; ornate brackets can resemble an extra Quranic circle in the Uthmani font.
+        mark.textContent = String(verse.ayah);
         item.appendChild(mark);
         item.appendChild(arabic);
 
