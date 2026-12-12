@@ -284,9 +284,12 @@
       };
 
       if (audio.src !== verse.audioUrl) {
+        // Setting src starts media loading by itself. Calling load() at every
+        // ayah boundary restarts Safari's media pipeline and adds audible gaps.
         audio.src = verse.audioUrl;
-        audio.load();
       }
+      audio.preload = "auto";
+      audio.setAttribute("playsinline", "");
 
       try {
         await audio.play();
