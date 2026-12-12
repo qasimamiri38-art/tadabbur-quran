@@ -647,7 +647,7 @@ body.quran-glass-page #videos .qv-player-bar{
 }
 
 </style>
-<link rel="stylesheet" href="./glass-reader-polish.css?v=10">
+<link rel="stylesheet" href="./glass-reader-polish.css?v=11">
 
 
 
@@ -5524,5 +5524,21 @@ body.quran-glass-page #videos .qv-stage::after,
 #videos #qvAyahs .qv-translation-label,
 #videos #qvAyahs .qv-ayah-translation {
   text-shadow: 0 2px 7px rgba(0,0,0,.96), 0 0 14px rgba(0,0,0,.72) !important;
+}
+</style>
+
+<style id="qv-iphone-match-ipad-artwork-20261211">
+/* Match the iPhone video artwork framing to the iPad/desktop composition.
+   Keep the chosen soft glass look and existing image; correct only phone scaling/crop. */
+@media (max-width:760px) {
+  #videos .qv-stage {
+    background-image:
+      linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.10)),
+      linear-gradient(180deg,rgba(2,8,20,.03) 0%,rgba(4,10,15,.02) 42%,rgba(4,10,15,.20) 100%),
+      url("./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261210-1") !important;
+    background-size:cover !important;
+    background-position:center 56% !important;
+    background-repeat:no-repeat !important;
+  }
 }
 </style>
