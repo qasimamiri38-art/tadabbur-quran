@@ -1028,7 +1028,7 @@ setTimeout(() => {
         <option value="ar.abdulbasit">استاد عبدالباسط عبدالصمد</option>
         <option value="ar.husary">استاد محمود خلیل الحصری</option>
       </select></div>
-      <audio id="qvAudio" preload="none"></audio>
+      <audio id="qvAudio" preload="none" playsinline x-webkit-airplay="allow"></audio>
       <div class="qv-player-bar" aria-label="کنترول‌های تلاوت">
         <div class="qv-progress-row"><span id="qvCurrentTime">00:00</span><input id="qvSeek" type="range" min="0" max="1000" value="0" aria-label="موقعیت تلاوت"><span id="qvDuration">00:00</span></div>
         <div class="qv-control-row">
@@ -4295,7 +4295,31 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     seek?.addEventListener("input",() => {
       if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = Number(seek.value) / 1000 * audio.duration;
     });
-    byQvId("qvVolume")?.addEventListener("input",event => { audio.volume = Number(event.target.value); });
+    const qvVolume = byQvId("qvVolume");
+    const qvVolumeLabel = qvVolume?.closest(".qv-volume");
+    const isIOSPlayback = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (isIOSPlayback) {
+      // iOS Safari does not expose programmatic media-volume control.
+      // Replace the ineffective slider with the real device-volume instruction.
+      if (qvVolume) {
+        qvVolume.hidden = true;
+        qvVolume.disabled = true;
+        qvVolume.setAttribute("aria-label", "صدای دستگاه با دکمه‌های فیزیکی آیفون تنظیم می‌شود");
+      }
+      if (qvVolumeLabel && !qvVolumeLabel.querySelector(".qv-ios-volume-hint")) {
+        const hint = document.createElement("small");
+        hint.className = "qv-ios-volume-hint";
+        hint.textContent = "صدای آیفون";
+        hint.title = "برای کم و زیاد کردن صدا از دکمه‌های کناری آیفون استفاده کن.";
+        hint.style.cssText = "font-size:11px;white-space:nowrap;color:#f5d58e";
+        qvVolumeLabel.appendChild(hint);
+      }
+    } else {
+      qvVolume?.addEventListener("input", event => {
+        audio.volume = Number(event.target.value);
+      });
+    }
     const jumpToAyah = index => {
       if (!audioAyahs.length || index < 0 || index >= audioAyahs.length) return;
       currentAyahIndex = index;
@@ -4353,19 +4377,58 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       const settings = byQvId("qvExtraSettings");
       if (settings) settings.hidden = !settings.hidden;
     });
-    byQvId("qvCast")?.addEventListener("click",() => {
-      // A browser-hosted page cannot silently pair with an arbitrary Samsung TV.
-      // Open the supported device-level mirroring instructions instead.
+    // The video player has its own audio element. Expose that exact stream
+    // to Apple's native AirPlay picker instead of opening the reader's help only.
+    audio.setAttribute("x-webkit-airplay", "allow");
+    audio.setAttribute("playsinline", "");
+    audio.disableRemotePlayback = false;
+    audio.addEventListener("webkitcurrentplaybacktargetiswirelesschanged", () => {
+      const wireless = audio.webkitCurrentPlaybackTargetIsWireless === true;
+      const cast = byQvId("qvCast");
+      if (cast) {
+        cast.setAttribute("aria-pressed", String(wireless));
+        cast.title = wireless ? "صدا به AirPlay وصل است" : "انتقال صدا به AirPlay";
+      }
+      if (status) status.textContent = wireless
+        ? "صدای تلاوت به دستگاه AirPlay وصل شد."
+        : "اتصال صوتی AirPlay پایان یافت.";
+    });
+    byQvId("qvCast")?.addEventListener("click", () => {
+      const picker = audio.webkitShowPlaybackTargetPicker;
+      if (typeof picker === "function" && (audio.currentSrc || audio.src)) {
+        try {
+          picker.call(audio);
+          if (status) status.textContent = "انتخابگر AirPlay باز شد؛ دستگاه مقصد را انتخاب کن.";
+        } catch (error) {
+          if (status) status.textContent = "AirPlay باز نشد؛ برای انتقال تصویر از Screen Mirroring آیفون استفاده کن.";
+          console.warn("Video Quran AirPlay picker failed:", error);
+        }
+        return;
+      }
+      // Full-screen mirroring carries both the Quran artwork and the player UI.
       const guideButton = document.getElementById("tvConnectHelp");
       if (guideButton) guideButton.click();
-      else status.textContent = "برای انتقال تصویر، از Screen Mirroring دستگاه استفاده کنید.";
+      else if (status) status.textContent = "برای انتقال تصویر و صدا، از Control Center آیفون گزینهٔ Screen Mirroring را انتخاب کن.";
     });
-    byQvId("qvFullscreen")?.addEventListener("click",() => {
+    const qvFullscreenButton = byQvId("qvFullscreen");
+    const setQvFullscreen = enabled => {
       const stage = document.querySelector("#videos .qv-stage");
       if (!stage) return;
-      const enabled = stage.classList.toggle("qv-local-fullscreen");
-      document.body.classList.toggle("qv-local-fullscreen-active",enabled);
-      byQvId("qvFullscreen")?.setAttribute("aria-pressed",String(enabled));
+      stage.classList.toggle("qv-local-fullscreen", enabled);
+      document.body.classList.toggle("qv-local-fullscreen-active", enabled);
+      qvFullscreenButton?.setAttribute("aria-pressed", String(enabled));
+      qvFullscreenButton?.setAttribute("aria-label", enabled ? "خروج از نمایش تمام‌صفحه" : "تمام‌صفحه");
+      qvFullscreenButton?.setAttribute("title", enabled ? "خروج از تمام‌صفحه" : "نمایش تمام‌صفحه");
+      if (qvFullscreenButton) qvFullscreenButton.textContent = enabled ? "✕" : "⛶";
+    };
+    qvFullscreenButton?.addEventListener("click", () => {
+      const stage = document.querySelector("#videos .qv-stage");
+      if (stage) setQvFullscreen(!stage.classList.contains("qv-local-fullscreen"));
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && document.body.classList.contains("qv-local-fullscreen-active")) {
+        setQvFullscreen(false);
+      }
     });
     const extraSettings = byQvId("qvExtraSettings");
     const reciterSelect = byQvId("qvReciter");
