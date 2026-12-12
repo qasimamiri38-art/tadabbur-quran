@@ -4606,10 +4606,9 @@ document.getElementById("barakatJuzSelect")?.remove();
       // treat playback as a user-initiated media action.
       const runToken = (window.__tadabburQariRunToken || 0) + 1;
       window.__tadabburQariRunToken = runToken;
-      // The surah CDN uses a distinct folder identifier for Abdul Basit.
-      const surahEdition = edition === "ar.abdulbasit"
-        ? "ar.abdulbasitmurattal"
-        : edition;
+      // Use the exact edition identifier published by Al Quran Cloud.
+      // Abdul Basit's valid surah edition is "ar.abdulbasit" (192 kbps).
+      const surahEdition = edition;
       const bitrate = edition === "ar.abdulbasit" ? "192" : "128";
       const audioUrl =
         "https://cdn.islamic.network/quran/audio-surah/" +
