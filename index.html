@@ -5722,3 +5722,102 @@ body.quran-glass-page #videos .qv-stage::after,
   }
 }
 </style>
+
+
+<style id="qv-adaptive-uthmani-frame-20261212">
+/* A single responsive frame for Quran text; the script below sizes the active verse. */
+#videos .qv-ayah-panel {
+  box-sizing:border-box!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+}
+#videos #qvAyahs,
+#videos #qvAyahs > .qv-ayah {
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  box-sizing:border-box!important;
+}
+#videos #qvAyahs .qv-ayah-ar {
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  box-sizing:border-box!important;
+  text-align:center!important;
+  font-family:"UthmanicHafs","Noto Naskh Arabic","Amiri",serif!important;
+  direction:rtl!important;
+  unicode-bidi:plaintext!important;
+  line-height:1.8!important;
+}
+#videos #qvAyahs .qv-basmala,
+#videos #qvAyahs .qv-istiadhah {
+  display:block!important;
+  max-width:100%!important;
+  white-space:normal!important;
+  line-height:1.8!important;
+  box-sizing:border-box!important;
+}
+</style>
+<script id="qv-adaptive-verse-font-20261212">
+(() => {
+  const root = document.getElementById("videos");
+  if (!root) return;
+  let scheduled = false;
+  function fitActiveVerse() {
+    scheduled = false;
+    const panel = root.querySelector(".qv-ayah-panel");
+    const active = root.querySelector("#qvAyahs > .qv-ayah.qv-current");
+    const arabic = active?.querySelector(".qv-ayah-ar");
+    if (!panel || !active || !arabic) return;
+
+    // Start large for short verses; reduce only as much as needed for long verses.
+    const width = Math.max(280, panel.clientWidth || root.clientWidth || 768);
+    const textLength = Array.from(arabic.textContent || "").length;
+    const responsiveBase = Math.min(38, Math.max(27, width * 0.043));
+    let size = Math.min(responsiveBase, textLength > 260 ? 25 : textLength > 170 ? 29 : 38);
+    const minSize = width < 760 ? 16 : 18;
+    arabic.style.setProperty("font-size", size + "px", "important");
+    arabic.style.setProperty("line-height", "1.8", "important");
+
+    // Wait for the browser to calculate the actual Uthmani glyph shaping and wrapping.
+    for (let i = 0; i < 18; i++) {
+      const available = Math.max(90, Math.min(panel.clientHeight || 300, root.clientHeight || 700) * 0.82);
+      if (active.getBoundingClientRect().height <= available || size <= minSize) break;
+      size = Math.max(minSize, size - 1.5);
+      arabic.style.setProperty("font-size", size + "px", "important");
+    }
+    // Long verses remain scrollable rather than being clipped if even the minimum size is not enough.
+    active.style.setProperty("height", "auto", "important");
+    active.style.setProperty("max-height", "none", "important");
+    active.style.setProperty("overflow", "visible", "important");
+  }
+  function scheduleFit() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => requestAnimationFrame(fitActiveVerse));
+  }
+  const ayahs = root.querySelector("#qvAyahs");
+  if (ayahs) new MutationObserver(scheduleFit).observe(ayahs, {
+    subtree:true, childList:true, attributes:true, attributeFilter:["class"]
+  });
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(scheduleFit);
+    const panel = root.querySelector(".qv-ayah-panel");
+    if (panel) ro.observe(panel);
+  }
+  root.addEventListener("click", event => {
+    if (event.target.closest(".qv-ayah")) scheduleFit();
+  });
+  window.addEventListener("resize", scheduleFit, {passive:true});
+  if (document.fonts?.ready) document.fonts.ready.then(scheduleFit);
+  scheduleFit();
+})();
+</script>
