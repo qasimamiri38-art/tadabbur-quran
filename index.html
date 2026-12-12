@@ -4276,7 +4276,34 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   // No pause is issued on visibilitychange/pagehide or when switching app sections.
   (() => {
     const mediaSession = navigator.mediaSession;
+    const audioSession = navigator.audioSession || null;
     let activeAudio = null;
+    let interruptionResumeAudio = null;
+
+    // If iOS reports that another app/device temporarily interrupted audio
+    // (for example, a watch announcement), resume the same track when the
+    // playback session becomes active again. Never resume an ordinary pause.
+    if (audioSession && typeof audioSession.addEventListener === "function") {
+      audioSession.addEventListener("statechange", () => {
+        try {
+          if (audioSession.state === "interrupted") {
+            if (activeAudio && !activeAudio.paused) interruptionResumeAudio = activeAudio;
+          } else if (audioSession.state === "active" && interruptionResumeAudio) {
+            const resumeAudio = interruptionResumeAudio;
+            interruptionResumeAudio = null;
+            if (resumeAudio.isConnected && resumeAudio.paused) {
+              const resumeRequest = resumeAudio.play();
+              if (resumeRequest && typeof resumeRequest.catch === "function") {
+                resumeRequest.catch(() => {
+                  // iOS may require a fresh user gesture after some interruptions.
+                });
+              }
+            }
+          }
+        } catch (_) {}
+      });
+    }
+
     const titles = {
       audio: "تلاوت قرآن کریم",
       qvAudio: "تلاوت قرآن کریم",
@@ -4333,6 +4360,10 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       audio.addEventListener("timeupdate", () => updatePosition(audio));
       audio.addEventListener("ratechange", () => updatePosition(audio));
       audio.addEventListener("pause", () => {
+        // Some iOS versions dispatch pause just after the interruption state.
+        if (activeAudio === audio && audioSession && audioSession.state === "interrupted") {
+          interruptionResumeAudio = audio;
+        }
         if (activeAudio === audio && mediaSession) {
           try { mediaSession.playbackState = "paused"; } catch (_) {}
         }
