@@ -1028,7 +1028,7 @@ setTimeout(() => {
         <option value="ar.abdulbasit">استاد عبدالباسط عبدالصمد</option>
         <option value="ar.husary">استاد محمود خلیل الحصری</option>
       </select></div>
-      <audio id="qvAudio" preload="none" playsinline x-webkit-airplay="allow"></audio>
+      <audio id="qvAudio" preload="auto" playsinline x-webkit-airplay="allow"></audio>
       <div class="qv-player-bar" aria-label="کنترول‌های تلاوت">
         <div class="qv-progress-row"><span id="qvCurrentTime">00:00</span><input id="qvSeek" type="range" min="0" max="1000" value="0" aria-label="موقعیت تلاوت"><span id="qvDuration">00:00</span></div>
         <div class="qv-control-row">
@@ -4131,43 +4131,39 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         status.textContent = "در حال تلاوت آیهٔ " + (row.numberInSurah || currentAyahIndex + 1) + " از " + audioAyahs.length;
       }
     });
-    audio.addEventListener("ended", async () => {
+    audio.addEventListener("ended", () => {
       if (!audioAyahs.length || currentAyahIndex < 0) return;
       const runToken = audioRun;
       if (playingWholeSurahFallback) {
         playingWholeSurahFallback = false;
         highlightAyah(-1);
-        status.textContent = "تلاوت کامل سوره پایان یافت."; 
+        status.textContent = "تلاوت کامل سوره پایان یافت.";
         return;
       }
       if (playingOpeningBasmala) {
         playingOpeningBasmala = false;
-        const firstAyah = audioAyahs[0];
-        await prefetchUpcomingAudio(0, runToken);
-        if (runToken !== audioRun) return;
-        audio.src = firstAyah.audio;
-        // Assigning src starts loading automatically; avoid audio.load(), which can restart
-        // the request on Safari and create an audible gap between the opening and Ayah 1.
-        audio.play().catch(() => {
-          status.textContent = "بسم‌الله پایان یافت؛ برای ادامه، دکمهٔ پخش را لمس کن.";
-        });
-        return;
+        currentAyahIndex = 0;
+      } else {
+        currentAyahIndex += 1;
       }
-      currentAyahIndex += 1;
       if (currentAyahIndex >= audioAyahs.length) {
         highlightAyah(-1);
         status.textContent = "تلاوت سورهٔ " + surahs[Number(select.value) - 1] + " پایان یافت.";
         return;
       }
       const next = audioAyahs[currentAyahIndex];
-      // Wait for the already-started full-file prefetch before changing the audio source.
-      await prefetchUpcomingAudio(currentAyahIndex, runToken);
-      if (runToken !== audioRun) return;
+      highlightAyah(next.numberInSurah || currentAyahIndex + 1);
+      // Never wait for a network prefetch after an ayah ends: that creates silence
+      // between ayahs, especially on iPhone. Start the next track immediately.
       audio.src = next.audio;
-      // Do not call load() after changing src: it may restart the media request on iPad Safari.
-      audio.play().catch(() => {
-        status.textContent = "برای ادامهٔ تلاوت، دکمهٔ پخش را لمس کن.";
-      });
+      const nextPlay = audio.play();
+      if (nextPlay && typeof nextPlay.catch === "function") {
+        nextPlay.catch(() => {
+          if (runToken === audioRun) status.textContent = "برای ادامهٔ تلاوت، دکمهٔ پخش را لمس کن.";
+        });
+      }
+      // Warm the following two ayahs in the background while this one plays.
+      prefetchUpcomingAudio(currentAyahIndex + 1, runToken);
     });
     select.addEventListener("change", () => { syncVideoUrl(Number(select.value) || 1); renderSurahLibrary(); loadRecitation(false); });
     window.addEventListener("popstate", () => {
@@ -4483,6 +4479,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   });
 
   function showPage(pageId) {
+    // In-app navigation must never stop an active recitation; only hide the visual section.
     document.body.classList.toggle("home-splash", pageId === "home");
     document.body.classList.toggle("quran-glass-page", pageId === "reader" || pageId === "videos" || pageId === "reflection");
     pageIds.forEach((id) => {
@@ -4498,6 +4495,57 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     if (pageId === "reflection") renderReflectionWindow();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+  // iOS/Safari background audio: publish the active reciter to lock-screen controls.
+  // No pause is issued on visibilitychange/pagehide or when switching app sections.
+  (() => {
+    const mediaSession = navigator.mediaSession;
+    let activeAudio = null;
+    const titles = { qvAudio: "تلاوت قرآن کریم", reciterAudio: "کتابخانه قاریان", qlAudio: "درس و حفظ قرآن" };
+    const bindAudio = audio => {
+      if (!audio || audio.dataset.tadabburMediaBound === "yes") return;
+      audio.dataset.tadabburMediaBound = "yes";
+      audio.preload = "auto";
+      audio.setAttribute("playsinline", "");
+      audio.addEventListener("play", () => {
+        activeAudio = audio;
+        if (!mediaSession) return;
+        try {
+          if ("MediaMetadata" in window) mediaSession.metadata = new MediaMetadata({
+            title: titles[audio.id] || "تلاوت قرآن کریم",
+            artist: "تدبّر القرآن",
+            album: "تلاوت قرآن کریم"
+          });
+          mediaSession.playbackState = "playing";
+        } catch (_) {}
+        const actions = {
+          play: () => { if (activeAudio) activeAudio.play().catch(() => {}); },
+          pause: () => { if (activeAudio) activeAudio.pause(); },
+          seekbackward: details => { if (activeAudio) activeAudio.currentTime = Math.max(0, activeAudio.currentTime - (details.seekOffset || 10)); },
+          seekforward: details => { if (activeAudio && Number.isFinite(activeAudio.duration)) activeAudio.currentTime = Math.min(activeAudio.duration, activeAudio.currentTime + (details.seekOffset || 10)); },
+          seekto: details => { if (activeAudio && Number.isFinite(activeAudio.duration) && Number.isFinite(details.seekTime)) activeAudio.currentTime = details.seekTime; }
+        };
+        Object.entries(actions).forEach(([name, handler]) => {
+          try { mediaSession.setActionHandler(name, handler); } catch (_) {}
+        });
+      });
+      audio.addEventListener("pause", () => {
+        if (activeAudio === audio && mediaSession) {
+          try { mediaSession.playbackState = "paused"; } catch (_) {}
+        }
+      });
+      audio.addEventListener("ended", () => {
+        if (activeAudio === audio && mediaSession) {
+          try { mediaSession.playbackState = "none"; } catch (_) {}
+        }
+      });
+    };
+    document.querySelectorAll("#qvAudio,#reciterAudio,#qlAudio").forEach(bindAudio);
+    new MutationObserver(() => {
+      document.querySelectorAll("#qvAudio,#reciterAudio,#qlAudio").forEach(bindAudio);
+    }).observe(document.documentElement, { childList: true, subtree: true });
+    window.__tadabburRegisterMediaAudio = bindAudio;
+  })();
+
   const feedbackForm = byId("readerFeedbackForm");
   feedbackForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -4667,7 +4715,7 @@ if (home && !home.querySelector("#homeAirPlay")) {
       <div class="reciter-status" id="reciterStatus" role="status">هنوز قاری انتخاب نشده است. برای آغاز، یکی از سه کارت نخست را لمس کن.</div>
       <div class="reciter-player">
         <h3>🔊 پخش تلاوت</h3>
-        <audio id="reciterAudio" controls preload="none"></audio>
+        <audio id="reciterAudio" controls preload="auto" playsinline x-webkit-airplay="allow"></audio>
         <p class="reciter-library-note">سه قاری نخست، فایل کامل سورهٔ انتخاب‌شده را پخش می‌کنند. برای استاد برکت‌الله سلیم، منبع بینات سی فایل MP3 به تفکیک سپاره/جزء همراه ترجمهٔ دری ارائه می‌کند؛ کارت چهارم همان منبع را باز می‌کند تا سپارهٔ دلخواه انتخاب شود.</p>
       </div>
 
@@ -4795,28 +4843,11 @@ document.getElementById("barakatJuzSelect")?.remove();
           "فایل صوتی این قاری از منبع دریافت نشد؛ لطفاً دوباره تلاش کن.";
       };
 
-      if (edition === "ar.abdulbasit") {
-        const ayahCount = Number(surahs[surahNumber - 1]?.numberOfAyahs);
-        if (!Number.isInteger(ayahCount) || ayahCount < 1) {
-          message.textContent = "تعداد آیات این سوره دریافت نشد؛ لطفاً دوباره تلاش کن.";
-          return;
-        }
-        const trackUrl = (ayahIndex) =>
-          "https://everyayah.com/data/Abdul_Basit_Murattal_192kbps/" +
-          String(surahNumber).padStart(3, "0") +
-          String(ayahIndex + 1).padStart(3, "0") + ".mp3";
-        let ayahIndex = 0;
-        window.__tadabburQariPlaylistActive = true;
-        audio.onended = () => {
-          if (window.__tadabburQariRunToken !== runToken) return;
-          ayahIndex += 1;
-          if (ayahIndex >= ayahCount) {
-            window.__tadabburQariPlaylistActive = false;
-            message.textContent = "تلاوت سورهٔ " + surahName + " پایان یافت.";
-            return;
-          }
-          audio.src = trackUrl(ayahIndex);
-          audio.load();
+      // Use one continuous full-surah MP3 for every reciter, including Abdul Basit.
+      // Switching hundreds of separate ayah files causes audible gaps and is fragile on iOS.
+      window.__tadabburQariPlaylistActive = false;
+      audio.src = audioUrl;
+      audio.load();
           const nextPlay = audio.play();
           if (nextPlay && typeof nextPlay.catch === "function") {
             nextPlay.catch(() => {
