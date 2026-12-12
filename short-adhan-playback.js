@@ -290,6 +290,38 @@
     audio.load();
   }
 
+  // Pause any foreground Quran/reciter audio while the Adhan is playing.
+  // Keep each player's exact position so it can continue from the same ayah/time.
+  let pausedQuranPlayers = [];
+  function pauseQuranPlayersForAdhan() {
+    pausedQuranPlayers = Array.from(document.querySelectorAll("audio"))
+      .filter(player => player !== audio && !player.paused && !player.ended)
+      .map(player => ({ player, time: player.currentTime }))
+      .filter(entry => {
+        try { entry.player.pause(); return true; }
+        catch (_) { return false; }
+      });
+  }
+
+  function resumeQuranPlayersAfterAdhan() {
+    const paused = pausedQuranPlayers;
+    pausedQuranPlayers = [];
+    paused.forEach(({ player, time }) => {
+      if (!player || !player.isConnected || !player.src) return;
+      try {
+        if (Number.isFinite(time) && Math.abs(player.currentTime - time) > 0.75) {
+          player.currentTime = time;
+        }
+        const request = player.play();
+        if (request && typeof request.catch === "function") {
+          request.catch(() => status("اذان تمام شد؛ برای ادامهٔ تلاوت، دکمهٔ پخش قاری را لمس کن."));
+        }
+      } catch (_) {
+        status("اذان تمام شد؛ برای ادامهٔ تلاوت، دکمهٔ پخش قاری را لمس کن.");
+      }
+    });
+  }
+
   function playAdhan(prayer, item, shortMode) {
     if (!unlocked) {
       status("برای پخش اذان، ابتدا دکمهٔ «فعال‌سازی پخش اذان» را لمس کن.");
@@ -297,6 +329,7 @@
     }
 
     const sound = item.sound || "mishary";
+    pauseQuranPlayersForAdhan();
     stopCurrentAudio();
     audio.src = selectedSource(prayer, sound);
     audio.load();
@@ -307,6 +340,7 @@
         stopTimer = null;
       }
       status("اذان " + prayer + " پایان یافت.");
+      resumeQuranPlayersAfterAdhan();
     };
     audio.onerror = () => {
       if (stopTimer) {
@@ -314,6 +348,7 @@
         stopTimer = null;
       }
       status("فایل صوتی اذان بارگذاری نشد؛ منبع صدا یا اتصال اینترنت را بررسی کن.");
+      resumeQuranPlayersAfterAdhan();
     };
 
     return audio.play().then(() => {
@@ -324,6 +359,7 @@
           audio.currentTime = 0;
           stopTimer = null;
           status("نمونهٔ کوتاه اذان " + prayer + " پایان یافت.");
+          resumeQuranPlayersAfterAdhan();
         }, (SHORT_ADHAN_SECONDS_BY_SOUND[sound] || SHORT_ADHAN_SECONDS) * 1000);
         status("نمونهٔ کوتاه اذان " + prayer + " در حال پخش است.");
       } else {
@@ -336,6 +372,7 @@
         stopTimer = null;
       }
       status("پخش صدا انجام نشد؛ دکمهٔ فعال‌سازی صدا را دوباره لمس کن و اینترنت را بررسی کن.");
+      resumeQuranPlayersAfterAdhan();
       console.warn("Adhan audio playback failed:", error);
       return false;
     });
