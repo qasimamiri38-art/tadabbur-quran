@@ -2003,7 +2003,7 @@ body.qv-local-fullscreen-active{overflow:hidden!important}
   </div>
 <div class="panel" id="adhanSettings">
   <h2 style="color:var(--gold)">🔔 تنظیمات اذان و اعلان</h2>
-  <p class="muted">برای هر نماز، نوع اعلان و صدای دلخواه را جداگانه انتخاب کنید.</p>
+  <p class="muted">تنظیم اذان را یک‌بار برای هر پنج نماز انتخاب کن؛ انتخاب‌ها روی همین دستگاه ذخیره می‌شوند.</p>
 
   <div id="adhanPrayerOptions">
     <div class="adhan-row">
@@ -2096,7 +2096,7 @@ body.qv-local-fullscreen-active{overflow:hidden!important}
       </select>
     </div>
   </div>
-  <p class="muted">تنظیمات هر نماز مستقل است.</p><p id="adhanSaveStatus" class="muted">تنظیمات اذان آماده است.</p>
+  <p class="muted">تنظیمات جداگانهٔ هر نماز فقط در بخش پیشرفته و در صورت نیاز قابل تغییر است.</p><p id="adhanSaveStatus" class="muted">تنظیمات اذان آماده است.</p>
   <div class="adhan-row" style="margin:12px 0">
     <h3>نوع پیام‌های صفحهٔ قفل</h3>
     <label><input type="checkbox" data-notify-tag="notify_adhan" checked> 🔔 اذان و نماز</label>
@@ -4727,6 +4727,7 @@ document.getElementById("barakatJuzSelect")?.remove();
 <script src="./prayer-auto-setup.js"></script>
 <script src="./smart-adhan-location.js"></script>
 <script src="./short-adhan-playback.js?v=20261213-fajr-single-play-1"></script>
+<script src="./adhan-global-settings.js?v=20261213-shared-1"></script>
 
 <script>
 (function () {
