@@ -29,7 +29,8 @@
     const global = read(GLOBAL_KEY);
     const first = saved.Fajr || saved.Dhuhr || {};
     const initial = {
-      enabled: typeof global.enabled === "boolean" ? global.enabled : true,
+      enabled: typeof global.enabled === "boolean" ? global.enabled :
+        (typeof first.enabled === "boolean" ? first.enabled : true),
       type: typeof global.type === "string" ? global.type :
         (typeof first.type === "string" ? first.type : "full"),
       sound: typeof global.sound === "string" ? global.sound :
