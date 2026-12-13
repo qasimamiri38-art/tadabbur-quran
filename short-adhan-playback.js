@@ -496,15 +496,28 @@
       if (delta < 0 || delta > 20 * 60 * 1000 || fired[key] === true || prayerAlertsInFlight[key]) continue;
 
       prayerAlertsInFlight[key] = true;
-      Promise.resolve(playAlert(prayer, settings, false))
-        .then((played) => {
-          // Never mark a sound as delivered until the browser confirms playback.
-          // If iOS audio is still locked, retry while the app remains open.
-          if (played) {
-            fired[key] = true;
-            localStorage.setItem(FIRED_KEY, JSON.stringify(fired));
-          }
-        })
+
+      // Fajr can be checked by more than one open app tab at the same time.
+      // Serialize its delivery across same-origin tabs so only one tab plays it.
+      const deliverAlert = async () => {
+        const latestFired = read(FIRED_KEY);
+        if (latestFired[key] === true) return true;
+
+        const played = await playAlert(prayer, settings, false);
+        // Never mark a sound as delivered until the browser confirms playback.
+        // If iOS audio is still locked, leave it eligible for a later retry.
+        if (played) {
+          latestFired[key] = true;
+          localStorage.setItem(FIRED_KEY, JSON.stringify(latestFired));
+        }
+        return played;
+      };
+
+      const delivery = prayer === "Fajr" && navigator.locks && navigator.locks.request
+        ? navigator.locks.request("tadabbur-adhan-" + key, deliverAlert)
+        : deliverAlert();
+
+      Promise.resolve(delivery)
         .catch((error) => {
           console.warn("Prayer alert failed:", error);
         })
