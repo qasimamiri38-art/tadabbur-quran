@@ -1723,6 +1723,137 @@ body.qv-local-fullscreen-active{overflow:hidden!important}
   </div>
 </section>
 
+
+<section id="prayer-school" class="hidden">
+  <style id="prayer-school-styles">
+    #prayer-school{color:#f8f1df}
+    #prayer-school .ps-panel{padding:clamp(14px,3vw,26px);border:1px solid rgba(225,190,111,.62);border-radius:22px;background:rgba(8,28,23,.88);box-shadow:0 14px 42px rgba(0,0,0,.2)}
+    #prayer-school h2,#prayer-school h3{color:#f2d28b}
+    #prayer-school .ps-intro{line-height:1.9;color:#e4e8dc}
+    #prayer-school .ps-note{padding:12px 14px;border-inline-start:4px solid #d9b66b;background:rgba(226,190,112,.1);border-radius:12px;line-height:1.85}
+    #prayer-school .ps-table-wrap{overflow-x:auto}
+    #prayer-school table{width:100%;border-collapse:collapse;min-width:520px}
+    #prayer-school th,#prayer-school td{padding:10px;border:1px solid rgba(225,190,111,.3);text-align:center}
+    #prayer-school th{color:#f5d58d;background:rgba(225,190,111,.1)}
+    #prayer-school td{color:#f6f0e4}
+    #prayer-school .ps-visual{display:block;width:100%;height:auto;margin:12px 0;border-radius:16px;background:#f7edda}
+    #prayer-school .ps-step{padding:14px;margin:12px 0;border:1px solid rgba(225,190,111,.36);border-radius:16px;background:rgba(255,255,255,.045)}
+    #prayer-school .ps-step[hidden]{display:none}
+    #prayer-school .ps-step h4{color:#f3d58f;margin:0 0 8px}
+    #prayer-school .ps-ar{font-family:"UthmanicHafs","Amiri Quran","Amiri",serif;font-size:1.65rem;line-height:2.1;text-align:center;direction:rtl;color:#fff0c9}
+    #prayer-school .ps-translation{line-height:1.85;color:#e7e4d8}
+    #prayer-school .ps-controls{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:14px 0}
+    #prayer-school .ps-controls button{min-height:44px;padding:9px 16px;border:1px solid #d6b66e;border-radius:12px;background:#174b38;color:#fff1d0;font:inherit}
+    #prayer-school .ps-controls button:disabled{opacity:.45}
+    #prayer-school .ps-progress{color:#f4d58f;font-weight:700}
+    #prayer-school .ps-sources a{display:inline-block;margin:6px 12px 6px 0;color:#f4d58f;text-decoration:underline}
+    @media(max-width:600px){#prayer-school .ps-panel{padding:12px}#prayer-school .ps-ar{font-size:1.35rem}}
+  </style>
+  <div class="ps-panel">
+    <h2>🕌 مدرسهٔ نماز؛ آموزش بر اساس فقه حنفی</h2>
+    <p class="ps-intro">درس تصویری و مرحله‌به‌مرحله برای نوجوانان و نوآموزان: شناخت پنج نماز روزانه، آمادگی پیش از نماز، حالت‌های اصلی نماز و ذکرهای آن با ترجمهٔ دری.</p>
+    <div class="ps-note"><strong>امانت علمی:</strong> این درس یک راهنمای آموزشی عمومی بر اساس منابع فقه حنفی است، نه فتوا برای وضعیت‌های شخصی. در جزئیات اختلافی، عذرها، بیماری، سفر و مسائل ویژهٔ بانوان از عالم آگاه حنفی پرسیده شود. متن کتاب‌های دارای حق نشر در این صفحه کپی نشده؛ منابع برای مراجعه معرفی شده‌اند.</div>
+
+    <h3>۱. پنج نماز روزانه و رکعت‌ها</h3>
+    <p class="ps-intro">در جدول زیر رکعت‌های فرض از سنت‌ها و وتر جدا شده‌اند. سنت غیرمؤکده نیز با سنت مؤکده یکسان نیست.</p>
+    <div class="ps-table-wrap">
+      <table>
+        <thead><tr><th>نماز</th><th>سنت پیش از فرض</th><th>فرض</th><th>پس از فرض</th></tr></thead>
+        <tbody>
+          <tr><th>فجر</th><td>۲ سنت مؤکده</td><td>۲</td><td>—</td></tr>
+          <tr><th>ظهر</th><td>۴ سنت مؤکده</td><td>۴</td><td>۲ سنت مؤکده</td></tr>
+          <tr><th>عصر</th><td>۴ سنت غیرمؤکده</td><td>۴</td><td>—</td></tr>
+          <tr><th>مغرب</th><td>—</td><td>۳</td><td>۲ سنت مؤکده</td></tr>
+          <tr><th>عشا</th><td>۴ سنت غیرمؤکده</td><td>۴</td><td>۲ سنت مؤکده؛ سپس ۳ وتر واجب</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="ps-note">این جدول، ترتیب رایج رکعت‌های سنت و فرض را نشان می‌دهد؛ نوافل اضافی و جزئیات اوقات در درس‌های جداگانه آموزش داده می‌شوند. جمع رکعت‌های فرض پنج وقت ۱۷ رکعت است و وتر سه رکعت واجب جداگانه پس از عشا ادا می‌شود.</p>
+
+    <h3>۲. پیش از آغاز نماز</h3>
+    <ol class="ps-intro">
+      <li>داخل‌شدن وقت نماز را بررسی کنید.</li>
+      <li>برای حدث، وضو یا غسل لازم را انجام دهید؛ در صورت عذر شرعی، احکام تیمم را از منبع معتبر بیاموزید.</li>
+      <li>بدن، لباس و جای نماز پاک باشد.</li>
+      <li>ستر عورت مطابق حکم فقه حنفی پوشیده باشد.</li>
+      <li>به سوی قبله بایستید.</li>
+      <li>قصد نماز را در دل داشته باشید؛ نیت لفظی شرط صحت نیست.</li>
+    </ol>
+
+    <h3>۳. درس تصویری حرکت‌های نماز</h3>
+    <p class="ps-intro">تصویر زیر چهار حالت اصلی را به صورت آموزشی نشان می‌دهد. برای یادگیری دقیق، هر درس را جداگانه بخوانید و با آرامش تمرین کنید.</p>
+    <svg class="ps-visual" viewBox="0 0 1000 300" role="img" aria-label="تصویر آموزشی چهار حالت قیام، رکوع، سجده و نشستن در نماز">
+      <rect x="4" y="4" width="992" height="292" rx="22" fill="#f7edda" stroke="#d5ae57" stroke-width="5"/>
+      <g fill="#164b39" stroke="#164b39" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="translate(125 25)"><circle cx="65" cy="34" r="22"/><path d="M65 60 L65 158 M65 88 L43 122 L65 137 L87 122 Z" fill="#1b6148"/><path d="M65 158 L42 226 M65 158 L88 226"/><path d="M35 230 L96 230" fill="none"/></g>
+        <g transform="translate(365 25)"><circle cx="78" cy="64" r="22"/><path d="M65 88 L120 145 L165 174" fill="none"/><path d="M67 92 L45 154 L92 170 L125 145" fill="#1b6148"/><path d="M125 145 L140 226 M140 226 L183 226"/><path d="M90 170 L82 226" fill="none"/></g>
+        <g transform="translate(610 25)"><circle cx="110" cy="156" r="21"/><path d="M95 177 L56 205 L22 207 M95 177 L138 205 L170 207" fill="none"/><path d="M93 176 L54 136 L18 154" fill="#1b6148"/><path d="M55 205 L38 232 M138 205 L154 232" fill="none"/></g>
+        <g transform="translate(830 25)"><circle cx="60" cy="96" r="21"/><path d="M60 120 L60 180 L108 210 L145 210" fill="#1b6148"/><path d="M60 180 L30 212 L10 212 M108 210 L90 235" fill="none"/><path d="M60 130 L32 166 M60 130 L86 166" fill="none"/></g>
+      </g>
+      <g stroke="#b18b43" stroke-width="7" stroke-linecap="round"><path d="M35 260 H215 M275 260 H455 M520 260 H700 M760 260 H960"/></g>
+      <g fill="#234b3b" font-size="23" font-family="sans-serif" text-anchor="middle"><text x="125" y="286">قیام</text><text x="365" y="286">رکوع</text><text x="610" y="286">سجده</text><text x="850" y="286">قعده</text></g>
+    </svg>
+
+    <div id="psLessonSteps">
+      <article class="ps-step" data-ps-step="0">
+        <h4>درس ۱ — نیت و تکبیر تحریمه</h4>
+        <p class="ps-translation">قصد نماز را در دل داشته باشید و نماز را با گفتن «الله اکبر» آغاز کنید. پس از تکبیر، وارد نماز شده‌اید و باید از کارهای بیرون نماز خودداری کنید.</p>
+        <div class="ps-ar">اللّٰهُ أَكْبَرُ</div>
+        <p class="ps-translation">معنا: الله بزرگ‌تر و برتر از هر چیز است.</p>
+      </article>
+      <article class="ps-step" data-ps-step="1" hidden>
+        <h4>درس ۲ — قیام و قرائت</h4>
+        <p class="ps-translation">در نماز فرض، کسی که توان ایستادن دارد، در رکعت‌های فرض ایستاده نماز می‌خواند. ثنا، تعوذ و تسمیه و سپس فاتحه و سوره در جای خود خوانده می‌شود. احکام قرائت امام و مأموم درس جداگانه دارد.</p>
+        <div class="ps-ar">سُبْحَانَكَ اللّٰهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَىٰ جَدُّكَ وَلَا إِلٰهَ غَيْرُكَ</div>
+        <p class="ps-translation">ترجمهٔ ثنا: پاک و منزّهی، ای الله، و ستایش از آن توست؛ نامت با برکت و بزرگی‌ات بلندمرتبه است و جز تو معبودی نیست.</p>
+      </article>
+      <article class="ps-step" data-ps-step="2" hidden>
+        <h4>درس ۳ — رکوع و ایستادن پس از آن</h4>
+        <p class="ps-translation">با تکبیر به رکوع بروید، دست‌ها را بر زانوها بگذارید و با آرامش ذکر رکوع را بخوانید. سپس کاملاً راست بایستید؛ شتاب‌زدگی در این حرکت‌ها درست نیست.</p>
+        <div class="ps-ar">سُبْحَانَ رَبِّيَ الْعَظِيمِ</div>
+        <p class="ps-translation">معنا: پروردگار بزرگ من پاک و منزّه است. این ذکر سه بار خوانده می‌شود.</p>
+        <div class="ps-ar">سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ</div>
+        <p class="ps-translation">معنا: الله ستایش کسی را که او را ستایش کند می‌شنود.</p>
+      </article>
+      <article class="ps-step" data-ps-step="3" hidden>
+        <h4>درس ۴ — سجده و نشستن میان دو سجده</h4>
+        <p class="ps-translation">با تکبیر به سجده بروید. سجده با قرارگرفتن پیشانی و بینی و اعضای لازم بر زمین انجام می‌شود. ذکر سجده را با آرامش بخوانید، بنشینید و سپس سجدهٔ دوم را انجام دهید. این مجموعه یک رکعت را کامل می‌کند.</p>
+        <div class="ps-ar">سُبْحَانَ رَبِّيَ الْأَعْلَىٰ</div>
+        <p class="ps-translation">معنا: پروردگار بلندمرتبهٔ من پاک و منزّه است. این ذکر سه بار خوانده می‌شود.</p>
+      </article>
+      <article class="ps-step" data-ps-step="4" hidden>
+        <h4>درس ۵ — تشهد، درود و سلام</h4>
+        <p class="ps-translation">پس از رکعت دوم در نمازهای سه و چهار رکعتی، قعدهٔ اول انجام می‌شود و تشهد خوانده می‌شود. در قعدهٔ اخیر تشهد، درود ابراهیمی و دعا خوانده می‌شود و نماز با سلام به راست و چپ پایان می‌یابد.</p>
+        <div class="ps-ar">التَّحِيَّاتُ لِلّٰهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ</div>
+        <p class="ps-translation">آغاز تشهد: همهٔ تعظیم‌ها، عبادت‌ها و پاکیزه‌گفتارها برای الله است.</p>
+        <div class="ps-ar">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ</div>
+        <p class="ps-translation">معنا: سلام و رحمت الله بر شما باد.</p>
+      </article>
+    </div>
+    <div class="ps-controls">
+      <button type="button" id="psPrev" disabled>درس قبلی</button>
+      <span class="ps-progress" id="psProgress" aria-live="polite">درس ۱ از ۵</span>
+      <button type="button" id="psNext">درس بعدی</button>
+    </div>
+
+    <h3>۴. فرق فرض، واجب و سنت در فقه حنفی</h3>
+    <ul class="ps-intro">
+      <li><strong>فرض:</strong> رکن اساسی نماز؛ ترک آن نماز را ناقص و باطل می‌کند و سجدهٔ سهو جای آن را نمی‌گیرد.</li>
+      <li><strong>واجب:</strong> ترک عمدی آن گناه و موجب اعادهٔ نماز است؛ اگر از روی فراموشی ترک شود، در موارد مقرر سجدهٔ سهو لازم می‌شود.</li>
+      <li><strong>سنت:</strong> عمل پیروی از روش پیامبر ﷺ؛ ترک آن مانند ترک فرض و واجب نیست. جزئیات سنت مؤکده و غیرمؤکده باید جداگانه آموخته شود.</li>
+    </ul>
+    <div class="ps-note"><strong>یادآوری مهم:</strong> حکم اشتباه در نماز به نوع عمل، عمد یا سهو، و زمان یادآوری بستگی دارد. این خلاصه برای صدور حکم دربارهٔ نماز شخصی کافی نیست؛ در مورد واقعی از عالم حنفی سؤال شود.</div>
+
+    <h3>۵. منابع برای مطالعه و بررسی</h3>
+    <div class="ps-sources">
+      <a href="https://data2.dawateislami.net/Data/Books/Download/en/pdf/2006/71-1.pdf" target="_blank" rel="noopener noreferrer">کتاب Method of Salah (Hanafi) — دعوت اسلامی</a>
+      <a href="https://www.learningquraan.co.uk/guides/how-to-pray/" target="_blank" rel="noopener noreferrer">راهنمای مرحله‌به‌مرحلهٔ نماز حنفی</a>
+      <a href="https://www.islamicportal.com/courses/fiqh-of-worship-salah-purification/lessons/pillars-and-obligations-of-salah" target="_blank" rel="noopener noreferrer">ارکان و واجبات نماز — Islamic Portal</a>
+    </div>
+    <p class="ps-translation">برای حفظ حقوق نشر، متن کامل کتاب‌ها یا تصویرهای آن‌ها در برنامه کپی نشده است. این تصویر آموزشی، تصویرسازی مستقل برای نمایش حالت‌های کلی است و جای آموزش عملی نزد آموزگار آگاه را نمی‌گیرد.</p>
+  </div>
+</section>
+
 <section id="about" class="hidden">
   <div class="panel about-panel">
     <h2 class="about-title">دربارهٔ تدبّر القرآن و منابع</h2>
@@ -3357,6 +3488,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     <button type="button" data-page="prayer">🕌 اذان و قبله</button>
     <button type="button" data-page="reciters">🎙️ کتابخانه قاریان</button>
     <button type="button" data-page="tafsir-library">📚 کتابخانه تفاسیر</button>
+    <button type="button" data-page="prayer-school">🕌 مدرسهٔ نماز حنفی</button>
     <button type="button" data-page="memorize">استاد حفظ القرآن</button>
     <button type="button" data-page="saved">☆ آیات نشان‌شده</button>
     <button type="button" data-page="about">درباره و منابع</button>
@@ -3384,7 +3516,26 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   if (connectionBar) connectionBar.after(nav);
   else main.prepend(nav);
 
-  const pageIds = ["home", "reader", "videos", "reflection", "duas", "prayer", "reciters", "tafsir-library", "memorize", "saved", "about", "feedback"];
+  const pageIds = ["home", "reader", "videos", "reflection", "duas", "prayer", "reciters", "tafsir-library", "prayer-school", "memorize", "saved", "about", "feedback"];
+  // Small, accessible step-by-step lesson controller for the Hanafi prayer school.
+  (() => {
+    const cards = Array.from(document.querySelectorAll("#psLessonSteps [data-ps-step]"));
+    const previous = byId("psPrev");
+    const next = byId("psNext");
+    const progress = byId("psProgress");
+    if (!cards.length || !previous || !next || !progress) return;
+    let current = 0;
+    const render = () => {
+      cards.forEach((card, index) => { card.hidden = index !== current; });
+      previous.disabled = current === 0;
+      next.disabled = current === cards.length - 1;
+      progress.textContent = "درس " + (current + 1) + " از " + cards.length;
+    };
+    previous.addEventListener("click", () => { if (current > 0) { current--; render(); } });
+    next.addEventListener("click", () => { if (current < cards.length - 1) { current++; render(); } });
+    render();
+  })();
+
 
   // Search, category filters, and copy actions for the Quranic dua library.
   const duaSearch = byId("duaSearch");
