@@ -3363,6 +3363,23 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     <button type="button" data-page="feedback">💬 نظریات و پیشنهادها</button>
   `;
 
+  // Keep the navigation predictable: one button per page and always include the tafsir library.
+  const seenNavPages = new Set();
+  nav.querySelectorAll("button[data-page]").forEach((button) => {
+    const page = button.dataset.page;
+    if (seenNavPages.has(page)) button.remove();
+    else seenNavPages.add(page);
+  });
+  if (!nav.querySelector('button[data-page="tafsir-library"]')) {
+    const tafsirButton = document.createElement("button");
+    tafsirButton.type = "button";
+    tafsirButton.dataset.page = "tafsir-library";
+    tafsirButton.textContent = "📚 کتابخانه تفاسیر";
+    const recitersButton = nav.querySelector('button[data-page="reciters"]');
+    if (recitersButton) recitersButton.after(tafsirButton);
+    else nav.append(tafsirButton);
+  }
+
   const connectionBar = main.querySelector("#connection")?.closest(".tools");
   if (connectionBar) connectionBar.after(nav);
   else main.prepend(nav);
