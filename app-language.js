@@ -12,7 +12,7 @@
       tvHelp:"📡 TV connection help",search:"Search in this surah…",resume:"Continue reading",
       playSurah:"▶ Play full surah",loading:"Loading the Quran…",reflectionTitle:"Reflection",
       reflectionLead:"From reading an ayah to reflecting on its message",videosTitle:"Quran Videos",
-      chooseLanguage:"Choose app language",homeNow:"On Tadabbur Al-Quran now",connectingLive:"Connecting to live counter…",activeConnection:"Active connection",translationLanguage:"Translation language",quranScript:"Quran script",chooseSurah:"Select a surah",duaSearch:"Search duas or topics…",duaEmpty:"No duas found for this search.",prayerLocation:"Enable location to calculate prayer times.",getPrayerTimes:"Get prayer times",memorizeTitle:"Memorize the Holy Quran",savedEmpty:"No ayahs saved yet.",feedbackIntro:"Share your comment, suggestion, criticism, or a problem report with the app team."
+      chooseLanguage:"Choose app language",homeNow:"On Tadabbur Al-Quran now",connectingLive:"Connecting to live counter…",activeConnection:"Active connection",translationLanguage:"Translation language",quranScript:"Quran script",chooseSurah:"Select a surah",duaSearch:"Search duas or topics…",duaEmpty:"No duas found for this search.",prayerLocation:"Enable location to calculate prayer times.",getPrayerTimes:"Get prayer times",memorizeTitle:"Memorize the Holy Quran",savedEmpty:"No ayahs saved yet.",feedbackIntro:"Share your comment, suggestion, criticism, or a problem report with the app team.",homeAirplay:"📺 Cast to TV · AirPlay",reciterLibraryTitle:"🎙️ Quran reciters library",reciterLibraryLead:"Choose your preferred recitation from four reciters.",seeReciters:"View reciters"
     }},
     fa: {name:"فارسی",dir:"rtl",t:{
       language:"زبان برنامه",home:"خانه",reader:"قرآن",reflection:"تدبّر",videos:"ویدیوهای قرآن",
@@ -22,7 +22,7 @@
       tvHelp:"📡 راهنمای اتصال تلویزیون",search:"جست‌وجو در آیات این سوره…",resume:"ادامه مطالعه",
       playSurah:"▶ پخش کامل سوره",loading:"در حال بارگذاری قرآن…",reflectionTitle:"پنجرهٔ تدبّر",
       reflectionLead:"از خواندن آیه تا اندیشیدن در پیام آن",videosTitle:"ویدیوهای قرآن",
-      chooseLanguage:"انتخاب زبان برنامه",homeNow:"هم‌اکنون در تدبر القرآن",connectingLive:"در حال اتصال به شمارندهٔ زنده…",activeConnection:"اتصال فعال",translationLanguage:"زبان ترجمه",quranScript:"رسم‌الخط قرآن",chooseSurah:"انتخاب سوره",duaSearch:"جست‌وجوی دعا یا موضوع آن…",duaEmpty:"دعایی با این جست‌وجو پیدا نشد.",prayerLocation:"برای محاسبهٔ اوقات نماز، موقعیت مکانی را فعال کن.",getPrayerTimes:"دریافت اوقات نماز",memorizeTitle:"حفظ قرآن کریم",savedEmpty:"هنوز آیه‌ای نشان نشده است.",feedbackIntro:"نظر، پیشنهاد، انتقاد یا گزارش مشکل خود را با مدیریت برنامه شریک بسازید."
+      chooseLanguage:"انتخاب زبان برنامه",homeNow:"هم‌اکنون در تدبر القرآن",connectingLive:"در حال اتصال به شمارندهٔ زنده…",activeConnection:"اتصال فعال",translationLanguage:"زبان ترجمه",quranScript:"رسم‌الخط قرآن",chooseSurah:"انتخاب سوره",duaSearch:"جست‌وجوی دعا یا موضوع آن…",duaEmpty:"دعایی با این جست‌وجو پیدا نشد.",prayerLocation:"برای محاسبهٔ اوقات نماز، موقعیت مکانی را فعال کن.",getPrayerTimes:"دریافت اوقات نماز",memorizeTitle:"حفظ قرآن کریم",savedEmpty:"هنوز آیه‌ای نشان نشده است.",feedbackIntro:"نظر، پیشنهاد، انتقاد یا گزارش مشکل خود را با مدیریت برنامه شریک بسازید.",homeAirplay:"📺 انتقال به تلویزیون · AirPlay",reciterLibraryTitle:"🎙️ کتابخانهٔ قاریان قرآن",reciterLibraryLead:"از میان چهار قاری، تلاوت دلخواهت را انتخاب کن.",seeReciters:"دیدن قاریان",homeAirplay:"📺 انتقال به تلویزیون · AirPlay",reciterLibraryTitle:"🎙️ کتابخانهٔ قاریان قرآن",reciterLibraryLead:"از میان چهار قاری، تلاوت دلخواهت را انتخاب کن.",seeReciters:"دیدن قاریان"
     }},
     prs: {name:"دری",dir:"rtl",t:{
       language:"زبان برنامه",home:"خانه",reader:"قرآن",reflection:"تدبّر",videos:"ویدیوهای قرآن",
@@ -42,7 +42,7 @@
       tvHelp:"📡 مساعدة الاتصال بالتلفاز",search:"ابحث في آيات هذه السورة…",resume:"متابعة القراءة",
       playSurah:"▶ تشغيل السورة كاملة",loading:"جارٍ تحميل القرآن…",reflectionTitle:"نافذة التدبر",
       reflectionLead:"من قراءة الآية إلى التأمل في معناها",videosTitle:"فيديوهات القرآن",
-      chooseLanguage:"اختر لغة التطبيق",homeNow:"المستخدمون الآن في تدبر القرآن",connectingLive:"جارٍ الاتصال بالعداد المباشر…",activeConnection:"اتصال نشط",translationLanguage:"لغة الترجمة",quranScript:"رسم المصحف",chooseSurah:"اختر السورة",duaSearch:"ابحث عن دعاء أو موضوع…",duaEmpty:"لم يتم العثور على أدعية لهذا البحث.",prayerLocation:"فعّل الموقع لحساب مواقيت الصلاة.",getPrayerTimes:"عرض مواقيت الصلاة",memorizeTitle:"حفظ القرآن الكريم",savedEmpty:"لم يتم حفظ أي آية بعد.",feedbackIntro:"شارك تعليقك أو اقتراحك أو نقدك أو بلّغ عن مشكلة لفريق التطبيق."
+      chooseLanguage:"اختر لغة التطبيق",homeNow:"المستخدمون الآن في تدبر القرآن",connectingLive:"جارٍ الاتصال بالعداد المباشر…",activeConnection:"اتصال نشط",translationLanguage:"لغة الترجمة",quranScript:"رسم المصحف",chooseSurah:"اختر السورة",duaSearch:"ابحث عن دعاء أو موضوع…",duaEmpty:"لم يتم العثور على أدعية لهذا البحث.",prayerLocation:"فعّل الموقع لحساب مواقيت الصلاة.",getPrayerTimes:"عرض مواقيت الصلاة",memorizeTitle:"حفظ القرآن الكريم",savedEmpty:"لم يتم حفظ أي آية بعد.",feedbackIntro:"شارك تعليقك أو اقتراحك أو نقدك أو بلّغ عن مشكلة لفريق التطبيق.",homeAirplay:"📺 العرض على التلفاز · AirPlay",reciterLibraryTitle:"🎙️ مكتبة قرّاء القرآن",reciterLibraryLead:"اختر التلاوة التي تفضلها من بين أربعة قرّاء.",seeReciters:"عرض القرّاء"
     }},
     ru: {name:"Русский",dir:"ltr",t:{
       language:"Язык приложения",home:"Главная",reader:"Коран",reflection:"Размышление",videos:"Видео Корана",
@@ -52,7 +52,7 @@
       tvHelp:"📡 Помощь с подключением ТВ",search:"Поиск в этой суре…",resume:"Продолжить чтение",
       playSurah:"▶ Читать суру полностью",loading:"Загрузка Корана…",reflectionTitle:"Окно размышления",
       reflectionLead:"От чтения аята к размышлению над его смыслом",videosTitle:"Видео Корана",
-      chooseLanguage:"Выберите язык приложения",homeNow:"Сейчас в Tadabbur Al-Quran",connectingLive:"Подключение к счётчику…",activeConnection:"Активное подключение",translationLanguage:"Язык перевода",quranScript:"Шрифт Корана",chooseSurah:"Выберите суру",duaSearch:"Поиск дуа или темы…",duaEmpty:"По этому запросу дуа не найдены.",prayerLocation:"Включите геолокацию для расчёта времени молитв.",getPrayerTimes:"Получить время молитв",memorizeTitle:"Заучивание Священного Корана",savedEmpty:"Сохранённых аятов пока нет.",feedbackIntro:"Отправьте команде приложения отзыв, предложение, замечание или сообщение о проблеме."
+      chooseLanguage:"Выберите язык приложения",homeNow:"Сейчас в Tadabbur Al-Quran",connectingLive:"Подключение к счётчику…",activeConnection:"Активное подключение",translationLanguage:"Язык перевода",quranScript:"Шрифт Корана",chooseSurah:"Выберите суру",duaSearch:"Поиск дуа или темы…",duaEmpty:"По этому запросу дуа не найдены.",prayerLocation:"Включите геолокацию для расчёта времени молитв.",getPrayerTimes:"Получить время молитв",memorizeTitle:"Заучивание Священного Корана",savedEmpty:"Сохранённых аятов пока нет.",feedbackIntro:"Отправьте команде приложения отзыв, предложение, замечание или сообщение о проблеме.",homeAirplay:"📺 Трансляция на ТВ · AirPlay",reciterLibraryTitle:"🎙️ Библиотека чтецов Корана",reciterLibraryLead:"Выберите чтение одного из четырёх чтецов.",seeReciters:"Смотреть чтецов"
     }}
   };
 
@@ -123,6 +123,10 @@
     setText("#liveUsersStatus",t.connectingLive);
     setText("#home .live-users-caption",t.activeConnection);
     setText("#homeEnterReader",t.enter);
+    setText("#homeAirPlay",t.homeAirplay);
+    setText("#home .home-reciter-link h3",t.reciterLibraryTitle);
+    setText("#home .home-reciter-link p",t.reciterLibraryLead);
+    setText("#home .home-reciter-link button",t.seeReciters);
     const languageSelect = document.getElementById("language");
     if(languageSelect) languageSelect.setAttribute("aria-label",t.translationLanguage);
     const surahSelect = document.getElementById("surah");
@@ -183,5 +187,8 @@
   document.head.appendChild(style);
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",()=>{addPicker();apply();});
   else {addPicker();apply();}
+  const homeObserver = new MutationObserver(() => apply());
+  const observeHome = () => { const home = document.getElementById("home"); if (home) homeObserver.observe(home,{childList:true}); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",observeHome,{once:true}); else observeHome();
   window.TadabburAppLanguage={set:setLanguage,get:()=>current,languages:Object.keys(LANGS)};
 })();
