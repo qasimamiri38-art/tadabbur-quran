@@ -1752,6 +1752,13 @@ body.qv-local-fullscreen-active{overflow:hidden!important}
   <div class="ps-panel">
     <h2>🕌 مدرسهٔ نماز؛ آموزش بر اساس فقه حنفی</h2>
     <p class="ps-intro">درس تصویری و مرحله‌به‌مرحله برای نوجوانان و نوآموزان: شناخت پنج نماز روزانه، آمادگی پیش از نماز، حالت‌های اصلی نماز و ذکرهای آن با ترجمهٔ دری.</p>
+    <div class="ps-language" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0;padding:12px;border:1px solid rgba(225,190,111,.4);border-radius:14px">
+      <label for="psLanguage" style="color:#f2d28b;font-weight:700">Teaching language / زبان آموزش:</label>
+      <select id="psLanguage" aria-label="Choose lesson language" style="min-height:44px;min-width:190px;padding:8px 12px;border-radius:10px;background:#173b30;color:#fff1d0;border:1px solid #d6b66e;font:inherit">
+        <option value="en" selected>English</option><option value="fa">دری</option><option value="fa-ir">فارسی</option><option value="ar">العربية</option><option value="ur">اردو</option>
+      </select>
+      <span id="psLanguageStatus" class="ps-translation" aria-live="polite">English lesson selected.</span>
+    </div>
     <div class="ps-note"><strong>امانت علمی:</strong> این درس یک راهنمای آموزشی عمومی بر اساس منابع فقه حنفی است، نه فتوا برای وضعیت‌های شخصی. در جزئیات اختلافی، عذرها، بیماری، سفر و مسائل ویژهٔ بانوان از عالم آگاه حنفی پرسیده شود. متن کتاب‌های دارای حق نشر در این صفحه کپی نشده؛ منابع برای مراجعه معرفی شده‌اند.</div>
 
     <h3>۱. پنج نماز روزانه و رکعت‌ها</h3>
@@ -3507,20 +3514,76 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   else main.prepend(nav);
 
   const pageIds = ["home", "reader", "videos", "reflection", "duas", "prayer", "reciters", "tafsir-library", "prayer-school", "memorize", "saved", "about", "feedback"];
-  // Small, accessible step-by-step lesson controller for the Hanafi prayer school.
+  // Multilingual, step-by-step lesson controller. Arabic adhkar remain in Arabic in every language.
   (() => {
     const cards = Array.from(document.querySelectorAll("#psLessonSteps [data-ps-step]"));
-    const previous = byId("psPrev");
-    const next = byId("psNext");
-    const progress = byId("psProgress");
-    if (!cards.length || !previous || !next || !progress) return;
-    let current = 0;
-    const render = () => {
-      cards.forEach((card, index) => { card.hidden = index !== current; });
-      previous.disabled = current === 0;
-      next.disabled = current === cards.length - 1;
-      progress.textContent = "درس " + (current + 1) + " از " + cards.length;
+    const previous = byId("psPrev"), next = byId("psNext"), progress = byId("psProgress");
+    const language = byId("psLanguage"), status = byId("psLanguageStatus");
+    if (!cards.length || !previous || !next || !progress || !language) return;
+    const lessons = {
+      en: [
+        ["Lesson 1 — Intention and opening takbir","Make the intention in your heart. Begin the prayer by saying “Allahu Akbar”. From this opening takbir, you are in prayer; avoid ordinary actions and speech.","اللّٰهُ أَكْبَرُ","Meaning: Allah is the Greatest."],
+        ["Lesson 2 — Standing and recitation","In an obligatory prayer, a person who is able should stand for the standing portions. The Hanafi method includes the opening praise, seeking refuge, basmala, al-Fatiha and additional Quranic recitation in their appropriate places. The rules for an imam and a follower are taught separately.","سُبْحَانَكَ اللّٰهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَىٰ جَدُّكَ وَلَا إِلٰهَ غَيْرُكَ","Meaning: Glory and praise are Yours, O Allah; blessed is Your name, exalted is Your majesty, and there is no deity besides You."],
+        ["Lesson 3 — Bowing and rising","Move into ruku with the takbir, place the hands on the knees and bow calmly. Say the bowing remembrance, then rise fully and stand at ease before going down to prostration.","سُبْحَانَ رَبِّيَ الْعَظِيمِ","Meaning: Glory be to my Lord, the Magnificent. Commonly recited three times. Also: سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ — Allah hears the one who praises Him."],
+        ["Lesson 4 — Prostration and sitting between prostrations","Go down with the takbir into sujud. Place the required parts of the body firmly on the ground, remain still, and recite the remembrance. Sit calmly, then perform the second prostration. This completes one rak‘ah.","سُبْحَانَ رَبِّيَ الْأَعْلَىٰ","Meaning: Glory be to my Lord, the Most High. Commonly recited three times."],
+        ["Lesson 5 — Tashahhud, blessings and salam","After the second rak‘ah, sit for tashahhud in prayers of three or four rak‘ahs. In the final sitting, recite tashahhud, blessings upon the Prophet ﷺ and a supplication, then finish with salam to the right and left.","التَّحِيَّاتُ لِلّٰهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ","Beginning meaning: All greetings, prayers and good words are for Allah. السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ — Peace and Allah’s mercy be upon you."]
+      ],
+      fa: [
+        ["درس ۱ — نیت و تکبیر تحریمه","نیت نماز را در دل داشته باشید و نماز را با گفتن «الله اکبر» آغاز کنید. پس از تکبیر تحریمه وارد نماز می‌شوید و از سخن و کارهای عادی خودداری می‌کنید.","اللّٰهُ أَكْبَرُ","معنا: الله بزرگ‌تر و برتر از هر چیز است."],
+        ["درس ۲ — قیام و قرائت","در نماز فرض، شخصی که توانایی دارد ایستاده نماز می‌خواند. در روش حنفی ثنا، تعوذ، تسمیه، سورهٔ فاتحه و قرائت قرآن در جای خود خوانده می‌شود. احکام قرائت امام و مقتدی جداگانه آموزش داده می‌شود.","سُبْحَانَكَ اللّٰهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَىٰ جَدُّكَ وَلَا إِلٰهَ غَيْرُكَ","معنا: ای الله، تو پاک و ستوده‌ای؛ نامت با برکت و بزرگی‌ات بلندمرتبه است و جز تو معبودی نیست."],
+        ["درس ۳ — رکوع و برخاستن","با تکبیر به رکوع بروید، دست‌ها را بر زانوها بگذارید و با آرامش خم شوید. ذکر رکوع را بخوانید، سپس کاملاً راست بایستید و آرام بگیرید.","سُبْحَانَ رَبِّيَ الْعَظِيمِ","معنا: پروردگار بزرگ من پاک و منزّه است. معمولاً سه بار خوانده می‌شود. «سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ» یعنی الله ستایش کسی را که او را حمد کند می‌شنود."],
+        ["درس ۴ — سجده و نشستن میان دو سجده","با تکبیر به سجده بروید، اعضای لازم را بر زمین قرار دهید و با آرامش ذکر سجده را بخوانید. سپس بنشینید و سجدهٔ دوم را انجام دهید. با این کار یک رکعت کامل می‌شود.","سُبْحَانَ رَبِّيَ الْأَعْلَىٰ","معنا: پروردگار بلندمرتبهٔ من پاک و منزّه است. معمولاً سه بار خوانده می‌شود."],
+        ["درس ۵ — تشهد، درود و سلام","پس از رکعت دوم در نمازهای سه و چهار رکعتی قعدهٔ اول و تشهد انجام می‌شود. در قعدهٔ آخر تشهد، درود و دعا خوانده می‌شود و نماز با سلام به راست و چپ پایان می‌یابد.","التَّحِيَّاتُ لِلّٰهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ","معنای آغاز تشهد: همهٔ تعظیم‌ها، عبادت‌ها و پاکیزه‌گفتارها برای الله است. «السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ» یعنی سلام و رحمت الله بر شما باد."]
+      ],
+      "fa-ir": [
+        ["درس ۱ — نیت و تکبیرةالاحرام","نیت نماز را در دل داشته باشید و نماز را با گفتن «الله اکبر» آغاز کنید. پس از تکبیر تحریمه وارد نماز می‌شوید و از سخن و کارهای عادی خودداری می‌کنید.","اللّٰهُ أَكْبَرُ","معنا: خداوند بزرگ‌تر و برتر از هر چیز است."],
+        ["درس ۲ — قیام و قرائت","در نماز فرض، فردی که توانایی دارد ایستاده نماز می‌خواند. در روش حنفی ثنا، تعوذ، تسمیه، سورهٔ فاتحه و قرائت قرآن در جای خود خوانده می‌شود. احکام قرائت امام و مأموم جداگانه آموزش داده می‌شود.","سُبْحَانَكَ اللّٰهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَىٰ جَدُّكَ وَلَا إِلٰهَ غَيْرُكَ","معنا: خدایا، تو پاک و ستوده‌ای؛ نامت پربرکت و بزرگی‌ات بلندمرتبه است و جز تو معبودی نیست."],
+        ["درس ۳ — رکوع و برخاستن","با تکبیر به رکوع بروید، دست‌ها را بر زانوها بگذارید و با آرامش خم شوید. ذکر رکوع را بخوانید، سپس کاملاً راست بایستید و آرام بگیرید.","سُبْحَانَ رَبِّيَ الْعَظِيمِ","معنا: پروردگار بزرگ من پاک و منزه است. معمولاً سه بار خوانده می‌شود. «سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ» یعنی خداوند ستایش ستایشگر را می‌شنود."],
+        ["درس ۴ — سجده و نشستن میان دو سجده","با تکبیر به سجده بروید، اعضای لازم را بر زمین قرار دهید و با آرامش ذکر سجده را بخوانید. سپس بنشینید و سجدهٔ دوم را انجام دهید. با این کار یک رکعت کامل می‌شود.","سُبْحَانَ رَبِّيَ الْأَعْلَىٰ","معنا: پروردگار والای من پاک و منزه است. معمولاً سه بار خوانده می‌شود."],
+        ["درس ۵ — تشهد، درود و سلام","پس از رکعت دوم در نمازهای سه و چهار رکعتی قعدهٔ اول و تشهد انجام می‌شود. در قعدهٔ آخر تشهد، درود و دعا خوانده می‌شود و نماز با سلام به راست و چپ پایان می‌یابد.","التَّحِيَّاتُ لِلّٰهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ","معنای آغاز تشهد: همهٔ تعظیم‌ها، عبادت‌ها و پاکیزه‌گفتارها برای خداوند است. «السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ» یعنی سلام و رحمت خداوند بر شما باد."]
+      ],
+      ar: [
+        ["الدرس ١ — النية وتكبيرة الإحرام","انوِ الصلاة بقلبك، وابدأها بقول «الله أكبر». بعد تكبيرة الإحرام تكون داخل الصلاة، فتجنب الكلام والأعمال العادية.","اللّٰهُ أَكْبَرُ","المعنى: الله أعظم من كل شيء."],
+        ["الدرس ٢ — القيام والقراءة","في الصلاة المفروضة يقف القادر في مواضع القيام. وفي الطريقة الحنفية تُقرأ الثناء والاستعاذة والبسملة والفاتحة وما تيسر من القرآن في مواضعها. وتُدرس أحكام قراءة الإمام والمأموم على حدة.","سُبْحَانَكَ اللّٰهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَىٰ جَدُّكَ وَلَا إِلٰهَ غَيْرُكَ","المعنى: سبحانك اللهم وبحمدك، تبارك اسمك وتعالى جدك، ولا معبود بحق سواك."],
+        ["الدرس ٣ — الركوع والرفع منه","انتقل إلى الركوع بالتكبير، وضع يديك على ركبتيك واركع بسكينة. قل ذكر الركوع، ثم ارفع واعتدل قائمًا واطمئن.","سُبْحَانَ رَبِّيَ الْعَظِيمِ","المعنى: سبحان ربي العظيم. ويقال عادة ثلاث مرات. «سمع الله لمن حمده» أي استجاب الله لمن حمده."],
+        ["الدرس ٤ — السجود والجلوس بين السجدتين","انزل إلى السجود بالتكبير، وضع الأعضاء المطلوبة على الأرض واطمئن في سجودك. ثم اجلس بهدوء واسجد السجدة الثانية. وبذلك تتم ركعة واحدة.","سُبْحَانَ رَبِّيَ الْأَعْلَىٰ","المعنى: سبحان ربي الأعلى. ويقال عادة ثلاث مرات."],
+        ["الدرس ٥ — التشهد والصلاة على النبي والسلام","بعد الركعة الثانية يكون الجلوس الأول والتشهد في الصلاة الثلاثية والرباعية. وفي الجلوس الأخير يُقرأ التشهد والصلاة على النبي ﷺ والدعاء، ثم يُختم بالسلام يمينًا ويسارًا.","التَّحِيَّاتُ لِلّٰهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ","المعنى: جميع التحيات والصلوات والطيبات لله. «السلام عليكم ورحمة الله» دعاء بالسلام ورحمة الله."]
+      ],
+      ur: [
+        ["سبق ۱ — نیت اور تکبیرِ تحریمہ","نماز کی نیت دل میں کریں اور «اللہ اکبر» کہہ کر نماز شروع کریں۔ تکبیرِ تحریمہ کے بعد آپ نماز میں داخل ہو جاتے ہیں، اس لیے عام گفتگو اور کاموں سے بچیں۔","اللّٰهُ أَكْبَرُ","مطلب: اللہ سب سے بڑا ہے۔"],
+        ["سبق ۲ — قیام اور قراءت","فرض نماز میں جو شخص کھڑا ہو سکتا ہو وہ قیام کرے۔ حنفی طریقے میں ثنا، تعوذ، تسمیہ، سورۂ فاتحہ اور قرآن کی قراءت اپنے مقررہ مقام پر ہوتی ہے۔ امام اور مقتدی کی قراءت کے مسائل الگ سبق میں سمجھائے جائیں گے۔","سُبْحَانَكَ اللّٰهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَىٰ جَدُّكَ وَلَا إِلٰهَ غَيْرُكَ","مطلب: اے اللہ! تو پاک ہے، تیری حمد کے ساتھ؛ تیرا نام بابرکت اور تیری شان بلند ہے، تیرے سوا کوئی معبود نہیں۔"],
+        ["سبق ۳ — رکوع اور رکوع سے اٹھنا","تکبیر کہتے ہوئے رکوع میں جائیں، ہاتھ گھٹنوں پر رکھیں اور اطمینان سے جھکیں۔ رکوع کی تسبیح پڑھیں، پھر پوری طرح سیدھے کھڑے ہو کر اطمینان کریں۔","سُبْحَانَ رَبِّيَ الْعَظِيمِ","مطلب: میرا عظمت والا رب پاک ہے۔ عموماً تین مرتبہ پڑھا جاتا ہے۔ «سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ» یعنی اللہ اس کی حمد سنتا ہے جو اس کی تعریف کرے۔"],
+        ["سبق ۴ — سجدہ اور دونوں سجدوں کے درمیان بیٹھنا","تکبیر کے ساتھ سجدے میں جائیں، ضروری اعضا زمین پر رکھیں اور اطمینان سے تسبیح پڑھیں۔ پھر بیٹھیں اور دوسرا سجدہ کریں۔ اس طرح ایک رکعت مکمل ہوتی ہے۔","سُبْحَانَ رَبِّيَ الْأَعْلَىٰ","مطلب: میرا بلند و برتر رب پاک ہے۔ عموماً تین مرتبہ پڑھا جاتا ہے۔"],
+        ["سبق ۵ — تشہد، درود اور سلام","تین یا چار رکعت والی نماز میں دوسری رکعت کے بعد قعدۂ اولیٰ اور تشہد پڑھا جاتا ہے۔ آخری قعدے میں تشہد، درود اور دعا پڑھ کر دائیں اور بائیں سلام پھیرا جاتا ہے۔","التَّحِيَّاتُ لِلّٰهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ","مطلب: تمام قولی، بدنی اور پاکیزہ عبادتیں اللہ کے لیے ہیں۔ «السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ» یعنی تم پر سلامتی اور اللہ کی رحمت ہو۔"]
+      ]
     };
+    const ui = {
+      en:{prev:"Previous lesson",next:"Next lesson",lesson:"Lesson",of:"of",status:"English lesson selected.",dir:"ltr"},
+      fa:{prev:"درس قبلی",next:"درس بعدی",lesson:"درس",of:"از",status:"زبان دری انتخاب شد.",dir:"rtl"},
+      "fa-ir":{prev:"درس قبلی",next:"درس بعدی",lesson:"درس",of:"از",status:"زبان فارسی انتخاب شد.",dir:"rtl"},
+      ar:{prev:"الدرس السابق",next:"الدرس التالي",lesson:"الدرس",of:"من",status:"تم اختيار اللغة العربية.",dir:"rtl"},
+      ur:{prev:"پچھلا سبق",next:"اگلا سبق",lesson:"سبق",of:"میں سے",status:"اردو زبان منتخب ہے۔",dir:"rtl"}
+    };
+    let current = 0, selected = "en";
+    const render = () => {
+      const t = ui[selected], data = lessons[selected];
+      cards.forEach((card,index) => {
+        const [title,body,arabic,meaning] = data[index];
+        card.innerHTML = '<h4></h4><p class="ps-translation"></p><div class="ps-ar"></div><p class="ps-translation"></p>';
+        card.querySelector("h4").textContent = title;
+        card.querySelectorAll("p")[0].textContent = body;
+        card.querySelector(".ps-ar").textContent = arabic;
+        card.querySelectorAll("p")[1].textContent = meaning;
+        card.hidden = index !== current;
+        card.dir = t.dir;
+      });
+      previous.textContent = t.prev; next.textContent = t.next;
+      previous.disabled = current === 0; next.disabled = current === cards.length - 1;
+      progress.textContent = t.lesson + " " + (current + 1) + " " + t.of + " " + cards.length;
+      status.textContent = t.status;
+      document.getElementById("psLessonSteps").dir = t.dir;
+    };
+    language.addEventListener("change", () => { selected = lessons[language.value] ? language.value : "en"; render(); });
     previous.addEventListener("click", () => { if (current > 0) { current--; render(); } });
     next.addEventListener("click", () => { if (current < cards.length - 1) { current++; render(); } });
     render();
