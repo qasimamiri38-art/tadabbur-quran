@@ -4451,6 +4451,34 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         : "اتصال صوتی AirPlay پایان یافت.";
     });
     byQvId("qvCast")?.addEventListener("click", () => {
+      // Prefer Tadabbur's independent 16-digit TV pairing. Keep AirPlay available
+      // in the same connection panel as a fallback.
+      const sourceSurah = byQvId("qvSurah");
+      const sourceReciter = byQvId("qvReciter");
+      const targetSurah = document.getElementById("surah");
+      const targetReciter = document.getElementById("quranReciter");
+      if (sourceSurah && targetSurah && sourceSurah.value) {
+        targetSurah.value = sourceSurah.value;
+        targetSurah.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (sourceReciter && targetReciter && sourceReciter.value) {
+        targetReciter.value = sourceReciter.value;
+        localStorage.setItem("selectedReciter", sourceReciter.value);
+        targetReciter.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+
+      const readerButton = document.querySelector('nav [data-page="reader"]');
+      if (readerButton) readerButton.click();
+      const connectionPanel = document.getElementById("tadabburTvConnect");
+      const pairingButton = document.getElementById("tadabburIndependentStart");
+      if (connectionPanel && pairingButton) {
+        connectionPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (status) status.textContent = "در حال آماده‌سازی اتصال مستقل تلویزیون…";
+        pairingButton.click();
+        return;
+      }
+
+      // If the pairing panel is unavailable, retain the existing AirPlay fallback.
       const picker = audio.webkitShowPlaybackTargetPicker;
       if (typeof picker === "function" && (audio.currentSrc || audio.src)) {
         try {
@@ -4462,10 +4490,9 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         }
         return;
       }
-      // Full-screen mirroring carries both the Quran artwork and the player UI.
       const guideButton = document.getElementById("tvConnectHelp");
       if (guideButton) guideButton.click();
-      else if (status) status.textContent = "برای انتقال تصویر و صدا، از Control Center آیفون گزینهٔ Screen Mirroring را انتخاب کن.";
+      else if (status) status.textContent = "برای اتصال تلویزیون، پنل راه‌اندازی کد مستقل را از بخش قرآن باز کن.";
     });
     const qvFullscreenButton = byQvId("qvFullscreen");
     const setQvFullscreen = enabled => {
