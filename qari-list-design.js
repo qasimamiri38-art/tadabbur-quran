@@ -481,4 +481,30 @@
     homeLink.textContent = "🎙️ کتابخانه تلاوت";
   }
 
+
+  // Final navigation safeguard: keep one working button for each page.
+  function repairTafsirNavigation() {
+    const nav = document.getElementById("tadabburNavigation");
+    if (!nav) return;
+    const seen = new Set();
+    nav.querySelectorAll('button[data-page]').forEach((button) => {
+      const key = button.dataset.page;
+      if (seen.has(key)) button.remove();
+      else seen.add(key);
+    });
+    if (!nav.querySelector('button[data-page="tafsir-library"]')) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.page = "tafsir-library";
+      button.textContent = "📚 کتابخانه تفاسیر";
+      const reciters = nav.querySelector('button[data-page="reciters"]');
+      if (reciters) reciters.after(button);
+      else nav.append(button);
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", repairTafsirNavigation, { once: true });
+  } else {
+    repairTafsirNavigation();
+  }
 })();
