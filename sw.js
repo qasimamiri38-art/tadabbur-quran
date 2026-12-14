@@ -1,5 +1,5 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v98";
+const CACHE = "tadabbur-quran-v99";
 const APP_SHELL = [
   "./",
   "./index.html",
