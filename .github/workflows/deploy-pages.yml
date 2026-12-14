@@ -1,8 +1,8 @@
 name: Deploy Tadabbur Quran to GitHub Pages
 
 on:
-  push:
-    branches: ["main"]
+  # GitHub Pages' built-in "pages build and deployment" workflow deploys every main push.
+  # Keep this optional manual workflow from racing the built-in publisher.
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: "tadabbur-quran-manual-deploy"
   cancel-in-progress: true
 
 jobs:
