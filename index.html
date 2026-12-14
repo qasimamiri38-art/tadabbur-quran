@@ -3470,8 +3470,8 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       `;
   document.head.appendChild(style);
 
-  const oldNav = main.querySelector("#tadabburNavigation");
-  if (oldNav) oldNav.remove();
+  // Remove any navigation copy left by an earlier script execution, wherever it was inserted.
+  document.querySelectorAll("#tadabburNavigation").forEach((existingNav) => existingNav.remove());
 
   const nav = document.createElement("nav");
   nav.id = "tadabburNavigation";
