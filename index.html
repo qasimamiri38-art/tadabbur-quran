@@ -1782,17 +1782,7 @@ body.qv-local-fullscreen-active{overflow:hidden!important}
 
     <h3>۳. درس تصویری حرکت‌های نماز</h3>
     <p class="ps-intro">تصویر زیر چهار حالت اصلی را به صورت آموزشی نشان می‌دهد. برای یادگیری دقیق، هر درس را جداگانه بخوانید و با آرامش تمرین کنید.</p>
-    <svg class="ps-visual" viewBox="0 0 1000 300" role="img" aria-label="تصویر آموزشی چهار حالت قیام، رکوع، سجده و نشستن در نماز">
-      <rect x="4" y="4" width="992" height="292" rx="22" fill="#f7edda" stroke="#d5ae57" stroke-width="5"/>
-      <g fill="#164b39" stroke="#164b39" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-        <g transform="translate(125 25)"><circle cx="65" cy="34" r="22"/><path d="M65 60 L65 158 M65 88 L43 122 L65 137 L87 122 Z" fill="#1b6148"/><path d="M65 158 L42 226 M65 158 L88 226"/><path d="M35 230 L96 230" fill="none"/></g>
-        <g transform="translate(365 25)"><circle cx="78" cy="64" r="22"/><path d="M65 88 L120 145 L165 174" fill="none"/><path d="M67 92 L45 154 L92 170 L125 145" fill="#1b6148"/><path d="M125 145 L140 226 M140 226 L183 226"/><path d="M90 170 L82 226" fill="none"/></g>
-        <g transform="translate(610 25)"><circle cx="110" cy="156" r="21"/><path d="M95 177 L56 205 L22 207 M95 177 L138 205 L170 207" fill="none"/><path d="M93 176 L54 136 L18 154" fill="#1b6148"/><path d="M55 205 L38 232 M138 205 L154 232" fill="none"/></g>
-        <g transform="translate(830 25)"><circle cx="60" cy="96" r="21"/><path d="M60 120 L60 180 L108 210 L145 210" fill="#1b6148"/><path d="M60 180 L30 212 L10 212 M108 210 L90 235" fill="none"/><path d="M60 130 L32 166 M60 130 L86 166" fill="none"/></g>
-      </g>
-      <g stroke="#b18b43" stroke-width="7" stroke-linecap="round"><path d="M35 260 H215 M275 260 H455 M520 260 H700 M760 260 H960"/></g>
-      <g fill="#234b3b" font-size="23" font-family="sans-serif" text-anchor="middle"><text x="125" y="286">قیام</text><text x="365" y="286">رکوع</text><text x="610" y="286">سجده</text><text x="850" y="286">قعده</text></g>
-    </svg>
+    <img class="ps-visual" src="./prayer-steps.svg" alt="تصویر آموزشی چهار حالت قیام، رکوع، سجده و قعده در نماز" loading="lazy" decoding="async">
 
     <div id="psLessonSteps">
       <article class="ps-step" data-ps-step="0">
@@ -4484,7 +4474,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   function showPage(pageId) {
     // In-app navigation must never stop an active recitation; only hide the visual section.
     document.body.classList.toggle("home-splash", pageId === "home");
-    document.body.classList.toggle("quran-glass-page", pageId === "reader" || pageId === "videos" || pageId === "reflection" || pageId === "tafsir-library");
+    document.body.classList.toggle("quran-glass-page", pageId === "reader" || pageId === "videos" || pageId === "reflection" || pageId === "tafsir-library" || pageId === "prayer-school");
     pageIds.forEach((id) => {
       const section = byId(id);
       if (section) section.classList.toggle("hidden", id !== pageId);
@@ -4647,7 +4637,13 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
 
   nav.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-page]");
-    if (button) showPage(button.dataset.page);
+    if (!button) return;
+    const targetPage = button.dataset.page;
+    // Only navigate to a section that actually exists; keep this independent of external links.
+    if (pageIds.includes(targetPage) && byId(targetPage)) {
+      event.preventDefault();
+      showPage(targetPage);
+    }
   });
 
   // The picture-only welcome screen opens the Quran reader when tapped.
