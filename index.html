@@ -4590,8 +4590,11 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     const grid = byId("juzGalleryGrid");
     if (!grid || grid.dataset.ready === "true") return;
     const verifiedArt = {
-      1: "./a_serene_richly_detailed_golden_sunset_outdoor_s.png",
-      2: "./juz-02-background.png"
+      1: "./assets/juz-gallery/img_5905.jpg",
+      2: "./assets/juz-gallery/img_5922.jpg",
+      3: "./assets/juz-gallery/img_5904.jpg",
+      4: "./assets/juz-gallery/img_2526.jpg",
+      5: "./assets/juz-gallery/img_2527.jpg"
     };
     const fragment = document.createDocumentFragment();
     for (let juz = 1; juz <= 30; juz++) {
