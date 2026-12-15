@@ -2,10 +2,11 @@
 /*
  * Tadabbur Al-Quran — automatic prayer setup + OneSignal sync
  * - Reuses the app's existing location/prayer-time and Qibla flow.
- * - Saves today's prayer times and timezone locally.
- * - Uses a random local device identifier for OneSignal; never sends GPS coordinates.
+ * - Calculates a rolling 13-month prayer calendar after one-time location permission.
+ * - Saves date-keyed prayer times and timezone locally and syncs them to the secure server.
+ * - Coordinates are used only in the browser for calculation and are never sent to Supabase.
  * - New users get quiet reminders by default; explicit saved choices are preserved.
- * - Does NOT schedule background notifications. A secure server scheduler is still required.
+ * - Background delivery depends on device push permission and OneSignal delivery.
  */
 (() => {
   "use strict";
@@ -497,8 +498,8 @@
         saved.calculationMethod = "AlAdhan method 2; Asr school 1";
         localStorage.setItem(CACHE_KEY, JSON.stringify(saved));
 
-        status.textContent = "اوقات نماز امروز با موقعیت فعلی محاسبه شد.";
-        result.textContent = "الحمدلله! اوقات نماز تازه دریافت و در همین دستگاه ذخیره شد.";
+        status.textContent = "اوقات امروز و تقویم روزهای آینده با موقعیت فعلی محاسبه شد.";
+        result.textContent = "الحمدلله! تقویم اوقات نماز برای روزهای آینده در همین دستگاه ذخیره شد.";
 
         // Qibla is optional: it must never cancel successful prayer-time setup.
         try {
