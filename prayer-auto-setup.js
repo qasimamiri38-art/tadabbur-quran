@@ -456,7 +456,7 @@
 
     const note = document.createElement("p");
     note.className = "muted";
-    note.textContent = "با اجازهٔ موقعیت مکانی، اوقات امروز را برای محل فعلی محاسبه و در همین دستگاه ذخیره می‌کند.";
+    note.textContent = "با یک‌بار اجازهٔ موقعیت مکانی، تقویم نماز بیش از یک سال را محاسبه و فقط اوقات و منطقهٔ زمانی را برای اعلان خودکار ذخیره می‌کند؛ مختصات ذخیره نمی‌شود.";
 
     const result = document.createElement("p");
     result.id = "prayerAutoSetupStatus";
@@ -567,7 +567,7 @@
 
     const pushStatus = byId("onesignalStatus");
     if (pushStatus) {
-      pushStatus.textContent = "زمان‌بندی سرور برای بررسی و ارسال اعلان‌های پنج نماز فعال است. برای ثبت اوقات امروز، «تنظیم خودکار پنج وقت نماز» را بزن و سپس اجازهٔ اعلان را فعال کن."
+      pushStatus.textContent = "زمان‌بندی سرور برای بررسی و ارسال اعلان‌های پنج نماز فعال است. برای راه‌اندازی نخست، یک‌بار «تنظیم خودکار پنج وقت نماز» را بزن و اجازهٔ اعلان را بده؛ پس از آن سرور بدون نیاز به بازکردن روزانهٔ برنامه یادآوری می‌کند."
     }
     const pushButton = byId("enableAdhanNotifications");
     if (pushButton) pushButton.textContent = "🔔 اجازهٔ اعلان و ثبت دستگاه";
