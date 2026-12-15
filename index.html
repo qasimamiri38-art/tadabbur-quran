@@ -3518,6 +3518,14 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   if (connectionBar) connectionBar.after(nav);
   else main.prepend(nav);
 
+  // Prevent repeated page links if an older/secondary navigation block is also present.
+  const seenPageLinks = new Set();
+  document.querySelectorAll('nav button[data-page]').forEach((button) => {
+    const page = button.dataset.page;
+    if (seenPageLinks.has(page)) button.remove();
+    else seenPageLinks.add(page);
+  });
+
   const pageIds = ["home", "reader", "videos", "reflection", "duas", "prayer", "reciters", "tafsir-library", "memorize", "saved", "about", "feedback"];
   // Multilingual, step-by-step lesson controller. Arabic adhkar remain in Arabic in every language.
   (() => {
