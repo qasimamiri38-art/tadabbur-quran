@@ -32,6 +32,27 @@ body.home-splash #home .home-cover-art:focus-visible{outline:4px solid #d8b66b;o
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
 <title>تدبّر القرآن</title>
+<style id="reader-simple-mode-style">
+/* خوانش ساده: ابزارهای اصلی آشکار، تنظیمات تکمیلی در بخش بازشونده */
+#reader .reader-basic-selectors{align-items:stretch;gap:10px}
+#reader .reader-basic-selectors>#surah{flex:1 1 100%;width:100%;min-height:56px;font-size:18px}
+#reader .reader-advanced-settings{flex:1 0 100%;min-width:0;border:1px solid rgba(216,182,107,.42);border-radius:13px;background:rgba(25,39,30,.58);padding:0 14px}
+#reader .reader-advanced-settings>summary{cursor:pointer;list-style:none;padding:13px 4px;color:var(--gold);font-weight:600;font-size:15px}
+#reader .reader-advanced-settings>summary::-webkit-details-marker{display:none}
+#reader .reader-advanced-settings>summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
+#reader .reader-settings-content{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:0 0 13px}
+#reader .reader-settings-content>select,#reader .reader-settings-content>input{flex:1 1 220px;min-width:0;width:100%;min-height:48px}
+#reader .reader-settings-content .reciter-picker{flex:1 1 100%;width:100%}
+#reader .reader-basic-tools{align-items:stretch;gap:10px}
+#reader .reader-basic-tools>.reader-play-button,#reader .reader-basic-tools>.reader-tv-button{flex:1 1 220px;min-height:54px;font-size:16px;font-weight:600}
+#reader .reader-playback-settings{margin-top:2px}
+#reader .reader-playback-settings .reader-settings-content>button{flex:1 1 120px;min-height:46px}
+@media(max-width:600px){
+ #reader .reader-basic-tools>.reader-play-button,#reader .reader-basic-tools>.reader-tv-button{flex:1 1 100%;width:100%}
+ #reader .reader-settings-content>select,#reader .reader-settings-content>input{flex-basis:100%}
+}
+</style>
+
 <style>
 :root{color-scheme:dark;--bg:#0b100f;--page-bg:#0b100f;--panel:#17211b;--gold:#d8b66b;--ink:#f5eddd;--muted:#a9b3aa;--line:#51452d;--green:#164b36;--arabic-color:#fff4dd;--translation-color:#e6dcc8;--tafsir-color:#d6dccc}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#14271e,#0b100f 48rem);color:var(--ink);font-family:"Noto Sans Arabic",Arial,sans-serif}
@@ -936,37 +957,40 @@ setTimeout(() => {
 
   
 <section id="reader">
-<div class="selectors">
-  <select id="surah">
+<div class="selectors reader-basic-selectors">
+  <select id="surah" aria-label="انتخاب سوره">
     <option>در حال دریافت فهرست سوره‌ها…</option>
   </select>
-
-  <select id="language" aria-label="زبان ترجمه">
-    <option value="">در حال دریافت زبان‌ها…</option>
-  </select>
-
-  <select id="translation" disabled>
-  <option value="dari_badkhashani">ترجمه دری بدخشیانی</option>
-</select>
-
-  <select id="quranFont" aria-label="رسم‌الخط قرآن"><option value="uthmanic" selected>عثمانی (حفص)</option><option value="indopak">هندی ـ پاکستانی (حفص نستعلیق)</option><option value="tajweed">مصحف تجویدی (حفص)</option><option value="mushaf">مصحف مدینه (حفص)</option></select>
-  <select id="tafsir">
-    <option value="">بدون تفسیر</option>
-  </select>
+  <details class="reader-advanced-settings">
+    <summary>⚙️ تنظیمات ترجمه و نمایش</summary>
+    <div class="reader-settings-content">
+      <select id="language" aria-label="زبان ترجمه"><option value="">در حال دریافت زبان‌ها…</option></select>
+      <select id="translation" disabled><option value="dari_badkhashani">ترجمه دری بدخشیانی</option></select>
+      <select id="quranFont" aria-label="رسم‌الخط قرآن"><option value="uthmanic" selected>عثمانی (حفص)</option><option value="indopak">هندی ـ پاکستانی (حفص نستعلیق)</option><option value="tajweed">مصحف تجویدی (حفص)</option><option value="mushaf">مصحف مدینه (حفص)</option></select>
+      <select id="tafsir"><option value="">بدون تفسیر</option></select>
+    </div>
+  </details>
 </div>
-<div class="tools">
-  <div class="reciter-picker">
-    <label for="quranReciter">قاری تلاوت:</label>
-    <select id="quranReciter" aria-label="انتخاب قاری تلاوت قرآن">
-      <option value="ar.alafasy">استاد مشاری بن راشد العفاسی</option>
-      <option value="ar.abdulbasit">استاد عبدالباسط عبدالصمد</option>
-      <option value="ar.husary">استاد محمود خلیل الحصری</option>
-    </select>
-    <span id="readerReciterStatus" class="muted" aria-live="polite">قاری انتخاب‌شده: مشاری العفاسی</span>
-    <button id="tvModeToggle" type="button" class="primary">📺 نمایش تلویزیونی</button>
-    <button id="tvConnectHelp" type="button">📡 راهنمای اتصال واقعی تلویزیون</button>
-  </div>
-  <input id="search" type="search" placeholder="جست‌وجو در آیات این سوره…"><button id="smaller">A−</button><button id="larger">A+</button><button id="resume">ادامه مطالعه</button><button id="playSurah" class="primary">▶ پخش کامل سوره</button>
+<div class="tools reader-basic-tools">
+  <button id="playSurah" class="primary reader-play-button">▶ پخش کامل سوره</button>
+  <button id="tvModeToggle" type="button" class="primary reader-tv-button">📺 نمایش تلویزیونی</button>
+  <details class="reader-advanced-settings reader-playback-settings">
+    <summary>⚙️ تنظیمات بیشتر تلاوت</summary>
+    <div class="reader-settings-content">
+      <div class="reciter-picker">
+        <label for="quranReciter">قاری تلاوت:</label>
+        <select id="quranReciter" aria-label="انتخاب قاری تلاوت قرآن">
+          <option value="ar.alafasy">استاد مشاری بن راشد العفاسی</option>
+          <option value="ar.abdulbasit">استاد عبدالباسط عبدالصمد</option>
+          <option value="ar.husary">استاد محمود خلیل الحصری</option>
+        </select>
+        <span id="readerReciterStatus" class="muted" aria-live="polite">قاری انتخاب‌شده: مشاری العفاسی</span>
+        <button id="tvConnectHelp" type="button">📡 راهنمای اتصال واقعی تلویزیون</button>
+      </div>
+      <input id="search" type="search" placeholder="جست‌وجو در آیات این سوره…">
+      <button id="smaller" type="button">A−</button><button id="larger" type="button">A+</button><button id="resume" type="button">ادامه مطالعه</button>
+    </div>
+  </details>
 </div>
 <div id="status" class="status" role="status">در حال بارگذاری قرآن…</div><div id="heading" class="heading"></div><div id="verses"></div>
 </section>
