@@ -1016,7 +1016,7 @@ setTimeout(() => {
     .juz-gallery-intro h2{color:var(--gold);margin:0 0 8px}
     .juz-gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
     .juz-gallery-card{overflow:hidden;border:1px solid rgba(216,182,107,.45);border-radius:16px;background:#17231b;min-width:0}
-    .juz-gallery-art{height:150px;display:grid;place-items:center;background:linear-gradient(145deg,#183d2c,#091b14);color:#e5c77f;font:42px Georgia,serif;position:relative}
+    .juz-gallery-art{height:150px;display:grid;place-items:center;background:linear-gradient(145deg,#dce8e7,#9eb7b2);color:#243b37;font:600 24px system-ui,sans-serif;position:relative}
     .juz-gallery-art img{width:100%;height:100%;object-fit:cover;display:block}
     .juz-gallery-art span{position:absolute;bottom:8px;right:10px;font:12px "Noto Sans Arabic",sans-serif;background:#08150ddd;padding:3px 8px;border-radius:20px}
     .juz-gallery-meta{padding:12px 14px}
@@ -1026,7 +1026,7 @@ setTimeout(() => {
   </style>
   <div class="juz-gallery-intro">
     <h2>تصاویر ۳۰ سپارهٔ قرآن کریم</h2>
-    <p>برای هر سپاره جایگاه جداگانه در نظر گرفته شده است. تصویرهای اختصاصی فقط وقتی نمایش داده می‌شوند که فایل معتبر همان سپاره موجود باشد؛ جایگاه‌های دیگر تا آماده‌شدن تصویر اصلی، با طرح موقت مشخص‌اند.</p>
+    <p>گالری با الهام از عکس‌های واقعی طبیعت بویسی و میراث فرهنگی افغانستان طراحی می‌شود. تصاویر فقط منظره و معماری محترمانه‌اند؛ هیچ آیه، خط عربی، نماد مذهبی ساختگی یا تصویرسازی از قرآن در آثار تولیدی قرار نمی‌گیرد. متن قرآن در بخش مستقل و فقط از منبع معتبر نمایش داده می‌شود.</p>
   </div>
   <div class="juz-gallery-grid" id="juzGalleryGrid" aria-label="فهرست سی سپاره"></div>
 </section>
@@ -4615,7 +4615,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         mark.setAttribute("aria-hidden", "true");
         art.appendChild(mark);
         const tag = document.createElement("span");
-        tag.textContent = "تصویر اختصاصی در راه است";
+        tag.textContent = "در انتظار عکس واقعی";
         art.appendChild(tag);
       }
       const meta = document.createElement("div");
@@ -4624,7 +4624,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       title.textContent = "سپارهٔ " + juz;
       const note = document.createElement("p");
       note.textContent = imagePath
-        ? "فایل تصویری این سپاره در پروژه موجود است."
+        ? "تصویر منظره؛ مستقل از متن قرآن."
         : "جایگاه این سپاره آماده است؛ تصویر اختصاصی هنوز افزوده نشده است.";
       meta.append(title, note);
       card.append(art, meta);
