@@ -1009,6 +1009,28 @@ setTimeout(() => {
   </div>
 </section>
 
+<section id="juz-gallery" class="hidden">
+  <style>
+    #juz-gallery{padding:clamp(14px,3vw,28px)}
+    .juz-gallery-intro{padding:20px;border:1px solid var(--gold);border-radius:18px;background:linear-gradient(135deg,#123b2b,#17211b);margin-bottom:18px;line-height:2}
+    .juz-gallery-intro h2{color:var(--gold);margin:0 0 8px}
+    .juz-gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
+    .juz-gallery-card{overflow:hidden;border:1px solid rgba(216,182,107,.45);border-radius:16px;background:#17231b;min-width:0}
+    .juz-gallery-art{height:150px;display:grid;place-items:center;background:linear-gradient(145deg,#dce8e7,#9eb7b2);color:#243b37;font:600 24px system-ui,sans-serif;position:relative}
+    .juz-gallery-art img{width:100%;height:100%;object-fit:cover;display:block}
+    .juz-gallery-art span{position:absolute;bottom:8px;right:10px;font:12px "Noto Sans Arabic",sans-serif;background:#08150ddd;padding:3px 8px;border-radius:20px}
+    .juz-gallery-meta{padding:12px 14px}
+    .juz-gallery-meta h3{margin:0;color:var(--gold);font-size:18px}
+    .juz-gallery-meta p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.8}
+    @media(max-width:560px){.juz-gallery-art{height:130px}}
+  </style>
+  <div class="juz-gallery-intro">
+    <h2>تصاویر ۳۰ سپارهٔ قرآن کریم</h2>
+    <p>گالری با الهام از عکس‌های واقعی طبیعت بویسی و میراث فرهنگی افغانستان طراحی می‌شود. تصاویر فقط منظره و معماری محترمانه‌اند؛ هیچ آیه، خط عربی، نماد مذهبی ساختگی یا تصویرسازی از قرآن در آثار تولیدی قرار نمی‌گیرد. متن قرآن در بخش مستقل و فقط از منبع معتبر نمایش داده می‌شود.</p>
+  </div>
+  <div class="juz-gallery-grid" id="juzGalleryGrid" aria-label="فهرست سی سپاره"></div>
+</section>
+
 <section id="videos" class="hidden">
   <div class="qv-wrap">
     <div class="qv-stage">
@@ -3474,6 +3496,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     <button type="button" data-page="home" class="active">🏠 خانه</button>
     <button type="button" data-page="reader">📖 قرآن کریم</button>
     <button type="button" data-page="videos">🎬 ویدیوهای قرآن</button>
+    <button type="button" data-page="juz-gallery">🖼️ تصاویر ۳۰ سپاره</button>
     <button type="button" data-page="reflection">✨ پنجرهٔ تدبّر</button>
     <button type="button" data-page="duas">🤲 دعاها</button>
     <button type="button" data-page="prayer">🕌 اذان و قبله</button>
@@ -3514,7 +3537,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     else seenPageLinks.add(page);
   });
 
-  const pageIds = ["home", "reader", "videos", "reflection", "duas", "prayer", "reciters", "tafsir-library", "memorize", "saved", "about", "feedback"];
+  const pageIds = ["home", "reader", "videos", "juz-gallery", "reflection", "duas", "prayer", "reciters", "tafsir-library", "memorize", "saved", "about", "feedback"];
   // Multilingual, step-by-step lesson controller. Arabic adhkar remain in Arabic in every language.
   (() => {
     const cards = Array.from(document.querySelectorAll("#psLessonSteps [data-ps-step]"));
@@ -4561,6 +4584,58 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
     const readerButton = nav.querySelector('[data-page="reader"]');
     if (readerButton) readerButton.click();
   });
+
+  // Build the 30-Juz gallery from verified assets only; never reuse one image as 30 distinct artworks.
+  (() => {
+    const grid = byId("juzGalleryGrid");
+    if (!grid || grid.dataset.ready === "true") return;
+    const verifiedArt = {
+      1: "./assets/juz-gallery/img_5905.jpg",
+      2: "./assets/juz-gallery/img_5922.jpg",
+      3: "./assets/juz-gallery/img_5904.jpg",
+      4: "./assets/juz-gallery/img_2526.jpg",
+      5: "./assets/juz-gallery/img_2527.jpg"
+    };
+    const fragment = document.createDocumentFragment();
+    for (let juz = 1; juz <= 30; juz++) {
+      const card = document.createElement("article");
+      card.className = "juz-gallery-card";
+      const art = document.createElement("div");
+      art.className = "juz-gallery-art";
+      const imagePath = verifiedArt[juz];
+      if (imagePath) {
+        const image = document.createElement("img");
+        image.src = imagePath;
+        image.alt = "تصویر سپارهٔ " + juz;
+        image.loading = "lazy";
+        art.appendChild(image);
+        const tag = document.createElement("span");
+        tag.textContent = "تصویر موجود";
+        art.appendChild(tag);
+      } else {
+        const mark = document.createElement("strong");
+        mark.textContent = String(juz).padStart(2, "0");
+        mark.setAttribute("aria-hidden", "true");
+        art.appendChild(mark);
+        const tag = document.createElement("span");
+        tag.textContent = "در انتظار عکس واقعی";
+        art.appendChild(tag);
+      }
+      const meta = document.createElement("div");
+      meta.className = "juz-gallery-meta";
+      const title = document.createElement("h3");
+      title.textContent = "سپارهٔ " + juz;
+      const note = document.createElement("p");
+      note.textContent = imagePath
+        ? "تصویر منظره؛ مستقل از متن قرآن."
+        : "جایگاه این سپاره آماده است؛ تصویر اختصاصی هنوز افزوده نشده است.";
+      meta.append(title, note);
+      card.append(art, meta);
+      fragment.appendChild(card);
+    }
+    grid.appendChild(fragment);
+    grid.dataset.ready = "true";
+  })();
 
   function showPage(pageId) {
     // In-app navigation must never stop an active recitation; only hide the visual section.
