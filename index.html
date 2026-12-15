@@ -1550,6 +1550,27 @@ body.qv-local-fullscreen-active{overflow:hidden!important}
   }
   #videos .qv-player-bar{padding:7px 9px 6px!important}
 }
+
+/* Extend the selected Quran video artwork across the complete page,
+   from the top of the recitation stage through the full surah library. */
+#videos{
+  position:relative;
+  isolation:isolate;
+  background:
+    linear-gradient(180deg,rgba(3,12,18,.28),rgba(3,12,18,.46)),
+    url("./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261210-1")
+      center top / cover no-repeat;
+  background-attachment:scroll;
+}
+#videos .qv-wrap{
+  position:relative;
+  z-index:1;
+  min-height:100svh;
+}
+#videos .qv-stage{
+  background-image:none!important;
+  background-color:rgba(5,13,20,.12)!important;
+}
 </style>
 
 
