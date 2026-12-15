@@ -71,6 +71,7 @@
         prayer_times: Object.fromEntries(
           PRAYERS.map((name) => [name, String(saved.timings[name] || "").slice(0, 5)])
         ),
+        prayer_schedule: saved.prayerSchedule || {},
         prayer_settings: safeRead(SETTINGS_KEY)
       })
     });
@@ -335,6 +336,63 @@
     options.insertAdjacentElement("beforebegin", toggle);
   }
 
+  async function getYearPrayerSchedule(latitude, longitude, timeZone) {
+    const now = new Date();
+    const startYear = now.getFullYear();
+    const startMonth = now.getMonth() + 1;
+    const schedule = {};
+    const requests = [];
+
+    // A rolling 13-month schedule avoids daily setup and stores no coordinates.
+    for (let offset = 0; offset < 13; offset++) {
+      const monthDate = new Date(startYear, startMonth - 1 + offset, 1);
+      const year = monthDate.getFullYear();
+      const month = monthDate.getMonth() + 1;
+      const url = new URL("https://api.aladhan.com/v1/calendar/" + year + "/" + month);
+      url.searchParams.set("latitude", String(latitude));
+      url.searchParams.set("longitude", String(longitude));
+      url.searchParams.set("method", "2");
+      url.searchParams.set("school", "1");
+      requests.push(fetch(url.toString(), { cache: "no-store" }).then(async (response) => {
+        if (!response.ok) throw new Error("تقویم اوقات نماز دریافت نشد.");
+        const payload = await response.json();
+        if (payload.code !== 200 || !Array.isArray(payload.data)) {
+          throw new Error("اطلاعات تقویم نماز معتبر نیست.");
+        }
+        return payload.data;
+      }));
+    }
+
+    for (let i = 0; i < requests.length; i += 3) {
+      const months = await Promise.all(requests.slice(i, i + 3));
+      for (const days of months) {
+        for (const day of days) {
+          const rawDate = String(day?.date?.gregorian?.date || "");
+          const match = rawDate.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+          if (!match || !day.timings) continue;
+          const isoDate = match[3] + "-" + match[2] + "-" + match[1];
+          if (isoDate < dateInZone(timeZone)) continue;
+          const safeDay = {};
+          for (const prayer of PRAYERS) {
+            const raw = String(day.timings[prayer] || "");
+            const time = raw.match(/\d{1,2}:\d{2}/)?.[0] || "";
+            const normalized = time.padStart(5, "0");
+            if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(normalized)) {
+              throw new Error("وقت نماز " + prayer + " در تاریخ " + isoDate + " معتبر نیست.");
+            }
+            safeDay[prayer] = normalized;
+          }
+          schedule[isoDate] = safeDay;
+        }
+      }
+    }
+
+    if (Object.keys(schedule).length < 300) {
+      throw new Error("تقویم کامل سال دریافت نشد؛ برای جلوگیری از اعلان‌های ناقص، ثبت انجام نشد.");
+    }
+    return schedule;
+  }
+
   function getFreshPrayerTimes() {
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) {
@@ -417,7 +475,11 @@
       result.textContent = "در حال دریافت موقعیت مکانی و محاسبهٔ اوقات نماز امروز…";
       try {
         const fresh = await getFreshPrayerTimes();
-        displayFreshTimings(fresh.timings);
+        result.textContent = "اوقات امروز دریافت شد؛ در حال آماده‌سازی تقویم خودکار سال آینده…";
+        const prayerSchedule = await getYearPrayerSchedule(fresh.latitude, fresh.longitude, getTimeZone());
+        const todayKey = dateInZone(getTimeZone());
+        const todayTimes = prayerSchedule[todayKey] || {};
+        displayFreshTimings({ ...fresh.timings, ...todayTimes });
         saveTodayTimes();
 
         // Save only the calculated times and timezone; coordinates stay in memory.
@@ -429,6 +491,8 @@
           const field = byId("pt-" + name);
           saved.timings[name] = field ? field.textContent.trim() : "";
         });
+        saved.prayerSchedule = prayerSchedule;
+        saved.scheduleGeneratedAt = new Date().toISOString();
         saved.savedAt = new Date().toISOString();
         saved.calculationMethod = "AlAdhan method 2; Asr school 1";
         localStorage.setItem(CACHE_KEY, JSON.stringify(saved));
