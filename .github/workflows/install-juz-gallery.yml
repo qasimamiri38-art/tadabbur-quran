@@ -1,0 +1,67 @@
+name: Install Juz Gallery Images
+
+on:
+  push:
+    paths:
+      - ".github/workflows/install-juz-gallery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  install-gallery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract Juz 6-30 and connect video backgrounds
+        run: |
+          python - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          import re
+
+          archive = Path("juz-gallery-25-generated.zip")
+          if not archive.exists():
+              raise SystemExit("Expected juz-gallery-25-generated.zip in repository root")
+          with ZipFile(archive) as z:
+              expected = {f"juz-{n:02d}.jpg" for n in range(6, 31)}
+              actual = set(z.namelist())
+              if actual != expected:
+                  raise SystemExit(f"Unexpected gallery contents. Missing={sorted(expected-actual)} extra={sorted(actual-expected)}")
+              for name in sorted(expected):
+                  data = z.read(name)
+                  if not data.startswith(bytes.fromhex("ffd8ff")):
+                      raise SystemExit(f"{name} is not a JPEG")
+                  Path(name).write_bytes(data)
+
+          p = Path("index.html")
+          html = p.read_text(encoding="utf-8")
+          old = '''      const image = juzNumber === 2
+        ? "./juz-02-background.png"
+        : "./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261210-1";'''
+          new = '''      const image = juzNumber === 2
+        ? "./juz-02-background.png"
+        : (juzNumber >= 6 && juzNumber <= 30)
+          ? "./juz-" + String(juzNumber).padStart(2, "0") + ".jpg"
+          : "./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261210-1";'''
+          if old not in html:
+              if new not in html:
+                  raise SystemExit("Could not locate the expected Juz background selector; no HTML changes made")
+          else:
+              html = html.replace(old, new, 1)
+              p.write_text(html, encoding="utf-8")
+          PY
+      - name: Commit installed gallery
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add juz-*.jpg index.html
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Install Juz 6-30 gallery backgrounds"
+            git push
+          fi
