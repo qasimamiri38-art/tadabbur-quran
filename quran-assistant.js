@@ -1,0 +1,80 @@
+(() => {
+  "use strict";
+  if (document.getElementById("tadabburAiLauncher")) return;
+  const API = "https://qwneuagotrskouuwikak.supabase.co/functions/v1/quran-guide";
+  const LANGS = {
+    en:{name:"English",voice:"en-US",hello:"Assalamu alaikum. I am your Quran guide. How can I help?",placeholder:"Write your question…",send:"Send",listen:"Speak",title:"Quran Guide",working:"Thinking…",error:"The AI service is not connected yet. Please try again later.",unsupported:"Voice input is not available in this browser. You can type your question."},
+    fa:{name:"فارسی",voice:"fa-IR",hello:"سلام! من راهنمای قرآن شما هستم. چطور می‌توانم کمک کنم؟",placeholder:"پرسش خود را بنویسید…",send:"ارسال",listen:"گفتار",title:"راهنمای هوشمند قرآن",working:"در حال فکر کردن…",error:"سرویس هوش مصنوعی هنوز آماده نشده است. لطفاً بعداً دوباره تلاش کنید.",unsupported:"ورودی صوتی در این مرورگر فعال نیست. می‌توانید پرسش خود را بنویسید."},
+    prs:{name:"دری",voice:"fa-AF",hello:"سلام! من راهنمای قرآن شما هستم. چطور کمک کرده می‌توانم؟",placeholder:"پرسش خود را بنویسید…",send:"فرستادن",listen:"صحبت کنید",title:"راهنمای هوشمند قرآن",working:"در حال بررسی…",error:"خدمات هوش مصنوعی هنوز وصل نشده است. لطفاً بعداً دوباره کوشش کنید.",unsupported:"ورودی صوتی در این مرورگر پشتیبانی نمی‌شود. می‌توانید پرسش خود را بنویسید."},
+    ar:{name:"العربية",voice:"ar-SA",hello:"السلام عليكم. أنا مساعدك القرآني. كيف يمكنني مساعدتك؟",placeholder:"اكتب سؤالك…",send:"إرسال",listen:"تحدث",title:"المرشد القرآني الذكي",working:"جارٍ التفكير…",error:"خدمة الذكاء الاصطناعي غير متصلة بعد. حاول لاحقاً.",unsupported:"الإدخال الصوتي غير متاح في هذا المتصفح. يمكنك كتابة سؤالك."},
+    ru:{name:"Русский",voice:"ru-RU",hello:"Мир вам! Я ваш помощник по Корану. Чем могу помочь?",placeholder:"Напишите свой вопрос…",send:"Отправить",listen:"Говорить",title:"Умный помощник по Корану",working:"Думаю…",error:"Сервис ИИ ещё не подключён. Попробуйте позже.",unsupported:"Голосовой ввод недоступен в этом браузере. Вы можете написать вопрос."}
+  };
+  const getLang = () => {
+    const current = window.TadabburAppLanguage?.get?.();
+    return LANGS[current] ? current : (document.documentElement.dataset.appLanguage || "prs");
+  };
+  let language = getLang(), history = [], recognition = null;
+  const style = document.createElement("style");
+  style.textContent = `
+  #tadabburAiLauncher{position:fixed;z-index:9998;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));border:1px solid #e0c47b;border-radius:999px;background:linear-gradient(135deg,#173d2a,#071a12);color:#f8e7b2;padding:13px 17px;box-shadow:0 5px 24px #0008;font:600 15px system-ui;cursor:pointer}
+  #tadabburAiPanel{position:fixed;z-index:9999;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));width:min(420px,calc(100vw - 24px));height:min(620px,calc(100dvh - 112px));display:none;flex-direction:column;overflow:hidden;border:1px solid #c9aa65;border-radius:20px;background:#10251b;color:#f8f0df;box-shadow:0 12px 45px #0009;font-family:system-ui,sans-serif}
+  #tadabburAiPanel.open{display:flex}
+  #tadabburAiHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;background:#183b29;border-bottom:1px solid #9d8048}
+  #tadabburAiHeader strong{font-size:17px;color:#f1d48f}
+  #tadabburAiHeader button{border:1px solid #b99b60;border-radius:10px;background:#10251b;color:#fff;padding:7px 11px;font-size:18px}
+  #tadabburAiLang{margin:10px 14px 0;padding:9px;border-radius:10px;background:#f5f0e5;color:#15251b;font-size:15px}
+  #tadabburAiMessages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .tadabburAiMsg{max-width:92%;padding:11px 13px;border-radius:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+  .tadabburAiMsg.bot{align-self:flex-start;background:#254333;border:1px solid #6e805d}
+  .tadabburAiMsg.user{align-self:flex-end;background:#5b4b2a;border:1px solid #c2a45d}
+  #tadabburAiForm{padding:12px;border-top:1px solid #7f6b43;display:grid;grid-template-columns:1fr auto;gap:8px}
+  #tadabburAiInput{min-width:0;resize:none;min-height:48px;max-height:110px;border-radius:12px;border:1px solid #a88d55;padding:11px;background:#f8f4ea;color:#17231b;font:16px system-ui}
+  #tadabburAiActions{display:flex;gap:7px;grid-column:1/-1}
+  #tadabburAiActions button{flex:1;border:1px solid #c6a967;border-radius:12px;padding:11px;background:#1c5035;color:#fff;font-size:15px;font-weight:600}
+  #tadabburAiActions button:disabled{opacity:.55}
+  #tadabburAiNote{padding:0 14px 10px;color:#c9c2af;font-size:11px;line-height:1.5}
+  @media(max-width:600px){#tadabburAiPanel{right:8px;width:calc(100vw - 16px);height:min(70dvh,620px);bottom:calc(76px + env(safe-area-inset-bottom))}#tadabburAiLauncher{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}}
+  `;
+  document.head.appendChild(style);
+  const launcher = document.createElement("button");
+  launcher.id = "tadabburAiLauncher"; launcher.type = "button"; launcher.textContent = "✨ AI";
+  launcher.setAttribute("aria-label","Open Quran assistant");
+  const panel = document.createElement("section"); panel.id = "tadabburAiPanel"; panel.setAttribute("aria-label","Quran assistant");
+  panel.innerHTML = '<div id="tadabburAiHeader"><strong id="tadabburAiTitle"></strong><button type="button" id="tadabburAiClose" aria-label="Close">×</button></div><select id="tadabburAiLang" aria-label="Assistant language"><option value="en">English</option><option value="fa">فارسی</option><option value="prs">دری</option><option value="ar">العربية</option><option value="ru">Русский</option></select><div id="tadabburAiMessages" role="log" aria-live="polite"></div><form id="tadabburAiForm"><textarea id="tadabburAiInput" rows="2"></textarea><div id="tadabburAiActions"><button type="button" id="tadabburAiVoice"></button><button type="submit" id="tadabburAiSend"></button></div></form><div id="tadabburAiNote">Answers are educational guidance, not a replacement for a qualified scholar. Exact Quran text should be checked in the Quran reader.</div>';
+  document.body.append(launcher,panel);
+  const $ = id => document.getElementById(id);
+  const messages = $("tadabburAiMessages");
+  function addMessage(text, who) { const el=document.createElement("div"); el.className="tadabburAiMsg "+who; el.textContent=text; messages.appendChild(el); messages.scrollTop=messages.scrollHeight; return el; }
+  function speak(text) { if (!("speechSynthesis" in window)) return; window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=LANGS[language].voice; window.speechSynthesis.speak(u); }
+  function renderLanguage(reset=false) {
+    const cfg=LANGS[language]; $("tadabburAiTitle").textContent=cfg.title; $("tadabburAiInput").placeholder=cfg.placeholder; $("tadabburAiSend").textContent=cfg.send; $("tadabburAiVoice").textContent="🎙 "+cfg.listen; $("tadabburAiLang").value=language;
+    panel.dir=(language==="ar"||language==="fa"||language==="prs")?"rtl":"ltr";
+    if(reset){messages.innerHTML="";addMessage(cfg.hello,"bot");}
+  }
+  launcher.addEventListener("click",()=>{panel.classList.add("open");renderLanguage(!messages.children.length);$("tadabburAiInput").focus();});
+  $("tadabburAiClose").addEventListener("click",()=>panel.classList.remove("open"));
+  $("tadabburAiLang").addEventListener("change",e=>{language=e.target.value;history=[];renderLanguage(true);});
+  document.addEventListener("tadabbur:languagechange",e=>{if(LANGS[e.detail?.language]){language=e.detail.language;history=[];renderLanguage(true);}});
+  $("tadabburAiVoice").addEventListener("click",()=>{
+    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SpeechRecognition){addMessage(LANGS[language].unsupported,"bot");return;}
+    if(recognition){recognition.stop();recognition=null;return;}
+    recognition=new SpeechRecognition(); recognition.lang=LANGS[language].voice; recognition.interimResults=false; recognition.maxAlternatives=1;
+    recognition.onresult=e=>{$("tadabburAiInput").value=e.results[0][0].transcript; $("tadabburAiInput").focus();};
+    recognition.onerror=()=>addMessage(LANGS[language].unsupported,"bot");
+    recognition.onend=()=>{recognition=null;}; recognition.start();
+  });
+  $("tadabburAiForm").addEventListener("submit",async e=>{
+    e.preventDefault(); const input=$("tadabburAiInput"); const message=input.value.trim(); if(!message)return;
+    input.value=""; addMessage(message,"user"); const pending=addMessage(LANGS[language].working,"bot"); $("tadabburAiSend").disabled=true;
+    try{
+      const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,language,history})});
+      const data=await response.json(); pending.remove();
+      if(!response.ok){addMessage(data.message||LANGS[language].error,"bot");return;}
+      addMessage(data.answer,"bot"); history.push({role:"user",content:message},{role:"assistant",content:data.answer}); history=history.slice(-8);
+      speak(data.answer);
+    }catch{pending.remove();addMessage(LANGS[language].error,"bot");}
+    finally{$("tadabburAiSend").disabled=false;input.focus();}
+  });
+  renderLanguage(false);
+})();
