@@ -13,7 +13,7 @@
     const current = window.TadabburAppLanguage?.get?.();
     return LANGS[current] ? current : (document.documentElement.dataset.appLanguage || "prs");
   };
-  let language = getLang(), history = [], recognition = null;
+  let language = getLang(), history = [], recognition = null, voiceEnabled = false;
   const style = document.createElement("style");
   style.textContent = `
   #tadabburAiLauncher{position:fixed;z-index:9998;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));border:1px solid #e0c47b;border-radius:999px;background:linear-gradient(135deg,#173d2a,#071a12);color:#f8e7b2;padding:13px 17px;box-shadow:0 5px 24px #0008;font:600 15px system-ui;cursor:pointer}
@@ -40,20 +40,22 @@
   launcher.id = "tadabburAiLauncher"; launcher.type = "button"; launcher.textContent = "✨ AI";
   launcher.setAttribute("aria-label","Open Quran assistant");
   const panel = document.createElement("section"); panel.id = "tadabburAiPanel"; panel.setAttribute("aria-label","Quran assistant");
-  panel.innerHTML = '<div id="tadabburAiHeader"><strong id="tadabburAiTitle"></strong><button type="button" id="tadabburAiClose" aria-label="Close">×</button></div><select id="tadabburAiLang" aria-label="Assistant language"><option value="en">English</option><option value="fa">فارسی</option><option value="prs">دری</option><option value="ar">العربية</option><option value="ru">Русский</option></select><div id="tadabburAiMessages" role="log" aria-live="polite"></div><form id="tadabburAiForm"><textarea id="tadabburAiInput" rows="2"></textarea><div id="tadabburAiActions"><button type="button" id="tadabburAiVoice"></button><button type="submit" id="tadabburAiSend"></button></div></form><div id="tadabburAiNote">Answers are educational guidance, not a replacement for a qualified scholar. Exact Quran text should be checked in the Quran reader.</div>';
+  panel.innerHTML = '<div id="tadabburAiHeader"><strong id="tadabburAiTitle"></strong><div style="display:flex;gap:6px"><button type="button" id="tadabburAiAudio" aria-label="Enable spoken answers">🔊 صدا</button><button type="button" id="tadabburAiClose" aria-label="Close">×</button></div></div><select id="tadabburAiLang" aria-label="Assistant language"><option value="en">English</option><option value="fa">فارسی</option><option value="prs">دری</option><option value="ar">العربية</option><option value="ru">Русский</option></select><div id="tadabburAiMessages" role="log" aria-live="polite"></div><form id="tadabburAiForm"><textarea id="tadabburAiInput" rows="2"></textarea><div id="tadabburAiActions"><button type="button" id="tadabburAiVoice"></button><button type="submit" id="tadabburAiSend"></button></div></form><div id="tadabburAiNote">Answers are educational guidance, not a replacement for a qualified scholar. Exact Quran text should be checked in the Quran reader.</div>';
   document.body.append(launcher,panel);
   const $ = id => document.getElementById(id);
   const messages = $("tadabburAiMessages");
   function addMessage(text, who) { const el=document.createElement("div"); el.className="tadabburAiMsg "+who; el.textContent=text; messages.appendChild(el); messages.scrollTop=messages.scrollHeight; return el; }
-  function speak(text) { if (!("speechSynthesis" in window)) return; window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=LANGS[language].voice; window.speechSynthesis.speak(u); }
+  function speak(text) { if (!("speechSynthesis" in window) || !voiceEnabled) return; const synth=window.speechSynthesis; synth.cancel(); const u=new SpeechSynthesisUtterance(text); const voices=synth.getVoices(); const wanted=LANGS[language].voice; const base=wanted.split("-")[0].toLowerCase(); const voice=voices.find(v=>v.lang.toLowerCase()===wanted.toLowerCase()) || voices.find(v=>v.lang.toLowerCase().startsWith(base+"-")); u.lang=voice?.lang || (language==="prs" ? "fa-IR" : wanted); if(voice) u.voice=voice; u.rate=0.92; synth.resume(); synth.speak(u); }
+  function enableVoice() { if (!("speechSynthesis" in window)) { addMessage(LANGS[language].unsupported,"bot"); return; } voiceEnabled=true; $("tadabburAiAudio").textContent="🔊 صدا فعال است"; speak(LANGS[language].hello); }
   function renderLanguage(reset=false) {
     const cfg=LANGS[language]; $("tadabburAiTitle").textContent=cfg.title; $("tadabburAiInput").placeholder=cfg.placeholder; $("tadabburAiSend").textContent=cfg.send; $("tadabburAiVoice").textContent="🎙 "+cfg.listen; $("tadabburAiLang").value=language;
     panel.dir=(language==="ar"||language==="fa"||language==="prs")?"rtl":"ltr";
     if(reset){messages.innerHTML="";addMessage(cfg.hello,"bot");}
   }
-  launcher.addEventListener("click",()=>{panel.classList.add("open");renderLanguage(!messages.children.length);$("tadabburAiInput").focus();});
+  launcher.addEventListener("click",()=>{panel.classList.add("open");renderLanguage(!messages.children.length);enableVoice();$("tadabburAiInput").focus();});
+  $("tadabburAiAudio").addEventListener("click",enableVoice);
   $("tadabburAiClose").addEventListener("click",()=>panel.classList.remove("open"));
-  $("tadabburAiLang").addEventListener("change",e=>{language=e.target.value;history=[];renderLanguage(true);});
+  $("tadabburAiLang").addEventListener("change",e=>{language=e.target.value;history=[];renderLanguage(true);if(voiceEnabled)speak(LANGS[language].hello);});
   document.addEventListener("tadabbur:languagechange",e=>{if(LANGS[e.detail?.language]){language=e.detail.language;history=[];renderLanguage(true);}});
   $("tadabburAiVoice").addEventListener("click",()=>{
     const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
