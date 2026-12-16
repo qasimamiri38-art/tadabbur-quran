@@ -4001,6 +4001,40 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       [25,21,19],[27,56,20],[29,46,21],[33,31,22],[36,28,23],[39,32,24],
       [41,47,25],[46,1,26],[51,31,27],[58,1,28],[67,1,29],[78,1,30]
     ];
+    // Load the 25 approved Juz artwork files from the existing ZIP.
+    // Keep the current backgrounds as a safe fallback if the archive/CDN is unavailable.
+    let qvJuzGalleryPromise = null;
+    const qvJuzGalleryUrls = Object.create(null);
+    function loadQvJuzGallery() {
+      if (qvJuzGalleryPromise) return qvJuzGalleryPromise;
+      qvJuzGalleryPromise = new Promise((resolve, reject) => {
+        const start = () => {
+          if (!window.JSZip) { reject(new Error("ZIP library unavailable")); return; }
+          fetch("./juz-gallery-25-generated.zip?v=20261216-1", { cache: "force-cache" })
+            .then(response => { if (!response.ok) throw new Error("Gallery ZIP unavailable"); return response.arrayBuffer(); })
+            .then(buffer => window.JSZip.loadAsync(buffer))
+            .then(async archive => {
+              const names = Object.keys(archive.files);
+              for (let juz = 6; juz <= 30; juz++) {
+                const name = "juz-" + String(juz).padStart(2, "0") + ".jpg";
+                const entry = archive.file(name);
+                if (!entry) continue;
+                const blob = await entry.async("blob");
+                qvJuzGalleryUrls[juz] = URL.createObjectURL(blob);
+              }
+              resolve(qvJuzGalleryUrls);
+            })
+            .catch(reject);
+        };
+        if (window.JSZip) { start(); return; }
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+        script.onload = start;
+        script.onerror = () => reject(new Error("Could not load ZIP support"));
+        document.head.appendChild(script);
+      });
+      return qvJuzGalleryPromise;
+    }
     function syncQvJuzBackground(ayahNumber) {
       const surahNumber = Number(select.value) || 1;
       let juzNumber = 1;
@@ -4012,15 +4046,24 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       }
       const stage = document.querySelector("#videos .qv-stage");
       if (!stage) return;
-      const image = juzNumber === 2
+      const fallbackImage = juzNumber === 2
         ? "./juz-02-background.png"
         : "./a_serene_richly_detailed_golden_sunset_outdoor_s.png?v=20261210-1";
-      stage.style.setProperty(
-        "background-image",
-        'linear-gradient(180deg,rgba(2,8,20,.08),rgba(4,10,15,.16)),url("' + image + '")',
-        "important"
-      );
-      stage.dataset.activeJuz = String(juzNumber);
+      const applyImage = image => {
+        if (!image || !stage.isConnected) return;
+        stage.style.setProperty(
+          "background-image",
+          'linear-gradient(180deg,rgba(2,8,20,.08),rgba(4,10,15,.16)),url("' + image + '")',
+          "important"
+        );
+        stage.dataset.activeJuz = String(juzNumber);
+      };
+      applyImage(qvJuzGalleryUrls[juzNumber] || fallbackImage);
+      if (juzNumber >= 6 && juzNumber <= 30 && !qvJuzGalleryUrls[juzNumber]) {
+        loadQvJuzGallery().then(urls => {
+          if (stage.dataset.activeJuz === String(juzNumber)) applyImage(urls[juzNumber]);
+        }).catch(error => console.warn("Juz gallery kept its safe fallback:", error));
+      }
     }
     function highlightAyah(ayahNumber) {
       syncQvJuzBackground(ayahNumber);
