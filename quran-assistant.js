@@ -62,7 +62,7 @@
     if(!SpeechRecognition){addMessage(LANGS[language].unsupported,"bot");return;}
     if(recognition){recognition.stop();recognition=null;return;}
     recognition=new SpeechRecognition(); recognition.lang=LANGS[language].voice; recognition.interimResults=false; recognition.maxAlternatives=1;
-    recognition.onresult=e=>{$("tadabburAiInput").value=e.results[0][0].transcript; $("tadabburAiInput").focus();};
+    recognition.onresult=e=>{$("tadabburAiInput").value=e.results[0][0].transcript; $("tadabburAiInput").focus(); window.setTimeout(()=>{if($("tadabburAiInput").value.trim()) $("tadabburAiForm").requestSubmit();},350);};
     recognition.onerror=()=>addMessage(LANGS[language].unsupported,"bot");
     recognition.onend=()=>{recognition=null;}; recognition.start();
   });
