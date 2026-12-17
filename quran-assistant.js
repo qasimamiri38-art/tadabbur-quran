@@ -45,21 +45,22 @@
   const $ = id => document.getElementById(id);
   const messages = $("tadabburAiMessages");
   function addMessage(text, who) { const el=document.createElement("div"); el.className="tadabburAiMsg "+who; el.textContent=text; messages.appendChild(el); messages.scrollTop=messages.scrollHeight; return el; }
-  function chooseAssistantVoice(voices, wanted) {
-    const base = wanted.split("-")[0].toLowerCase();
-    const matching = voices.filter(v => v.lang.toLowerCase() === wanted.toLowerCase() || v.lang.toLowerCase().startsWith(base + "-"));
-    const preferred = matching.find(v => /premium|enhanced|natural|neural|siri/i.test(v.name));
-    return preferred || matching.find(v => v.lang.toLowerCase() === wanted.toLowerCase()) || matching[0] || null;
-  }
   function speak(text) {
-    if (!("speechSynthesis" in window) || !voiceEnabled) return;
+    if (!voiceEnabled) return;
+    if (language === "prs" && window.TadabburTranslationVoice?.speakText) {
+      window.TadabburTranslationVoice.speakText(text);
+      return;
+    }
+    if (!("speechSynthesis" in window)) return;
     const synth = window.speechSynthesis;
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const voices = synth.getVoices();
     const wanted = LANGS[language].voice;
-    const voice = chooseAssistantVoice(voices, wanted) || (language === "prs" ? chooseAssistantVoice(voices, "fa-IR") : null);
-    u.lang = voice?.lang || (language === "prs" ? "fa-IR" : wanted);
+    const base = wanted.split("-")[0].toLowerCase();
+    const matching = voices.filter(v => v.lang.toLowerCase() === wanted.toLowerCase() || v.lang.toLowerCase().startsWith(base + "-"));
+    const voice = matching.find(v => /premium|enhanced|natural|neural|siri/i.test(v.name)) || matching[0] || null;
+    u.lang = voice?.lang || wanted;
     if (voice) u.voice = voice;
     u.rate = 0.88;
     u.pitch = 1.02;
@@ -67,7 +68,18 @@
     synth.resume();
     synth.speak(u);
   }
-  function enableVoice() { if (!("speechSynthesis" in window)) { addMessage(LANGS[language].unsupported,"bot"); return; } voiceEnabled=true; $("tadabburAiAudio").textContent="🔊 صدا فعال است"; speak(LANGS[language].hello); }
+  function enableVoice() {
+    if (!("speechSynthesis" in window)) {
+      addMessage(LANGS[language].unsupported, "bot");
+      return;
+    }
+    voiceEnabled = true;
+    $("tadabburAiAudio").textContent = "🔊 صدا فعال است";
+    speak(LANGS[language].hello);
+    if (language === "prs" && !window.TadabburTranslationVoice) {
+      addMessage("سامانهٔ صدای مشترک هنوز بارگذاری نشده است.", "bot");
+    }
+  }
   function renderLanguage(reset=false) {
     const cfg=LANGS[language]; $("tadabburAiTitle").textContent=cfg.title; $("tadabburAiInput").placeholder=cfg.placeholder; $("tadabburAiSend").textContent=cfg.send; $("tadabburAiVoice").textContent="🎙 "+cfg.listen; $("tadabburAiLang").value=language;
     panel.dir=(language==="ar"||language==="fa"||language==="prs")?"rtl":"ltr";
