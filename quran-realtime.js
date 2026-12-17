@@ -10,8 +10,13 @@
     en:{label:"English",dir:"ltr",voice:"Speak clear natural English."},
     ru:{label:"Русский",dir:"ltr",voice:"Speak clear natural Russian."}
   };
-  let lang = document.documentElement.dataset.appLanguage || "prs";
-  if (!LANGS[lang]) lang = "prs";
+  const LIVE_LANGUAGE_KEY = "tadabburLiveLanguage";
+  let lang = "prs";
+  try {
+    const savedVoiceLanguage = localStorage.getItem(LIVE_LANGUAGE_KEY);
+    if (savedVoiceLanguage && LANGS[savedVoiceLanguage]) lang = savedVoiceLanguage;
+  } catch (_) {}
+
   let pc = null, dc = null, localStream = null, connected = false, busy = false;
   const style = document.createElement("style");
   style.textContent = `
@@ -94,7 +99,7 @@
   $("tqLiveClose").addEventListener("click",()=>{disconnect();panel.classList.remove("open");});
   $("tqLiveConnect").addEventListener("click",connect);
   $("tqLiveStop").addEventListener("click",()=>{disconnect();status("گفتگو پایان یافت.");});
-  $("tqLiveLang").addEventListener("change",e=>{lang=e.target.value;if(connected)sendEvent({type:"session.update",session:{instructions:instructions()}});});
+  $("tqLiveLang").addEventListener("change",e=>{lang=LANGS[e.target.value]?e.target.value:"prs";try{localStorage.setItem(LIVE_LANGUAGE_KEY,lang);}catch(_){}if(connected)sendEvent({type:"session.update",session:{instructions:instructions()}});});
   $("tqLiveTextForm").addEventListener("submit",e=>{e.preventDefault();const v=$("tqLiveText").value.trim();if(v){$("tqLiveText").value="";sendText(v);}});
   $("tqLiveImage").addEventListener("click",()=>{if(!connected){status("برای فرستادن عکس، اول گفتگو را آغاز کن.");return;}$("tqLiveFile").click();});
   $("tqLiveFile").addEventListener("change",async e=>{
