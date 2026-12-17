@@ -94,14 +94,41 @@
     const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SpeechRecognition){addMessage(LANGS[language].unsupported,"bot");return;}
     if(recognition){recognition.stop();recognition=null;return;}
-    recognition=new SpeechRecognition(); recognition.lang=LANGS[language].voice; recognition.interimResults=false; recognition.maxAlternatives=1;
+    recognition=new SpeechRecognition(); recognition.lang=language==="prs"?"fa-IR":LANGS[language].voice; recognition.interimResults=false; recognition.maxAlternatives=1; recognition.continuous=false;
     recognition.onresult=e=>{$("tadabburAiInput").value=e.results[0][0].transcript; $("tadabburAiInput").focus(); window.setTimeout(()=>{if($("tadabburAiInput").value.trim()) $("tadabburAiForm").requestSubmit();},350);};
     recognition.onerror=()=>addMessage(LANGS[language].unsupported,"bot");
     recognition.onend=()=>{recognition=null;}; recognition.start();
   });
   $("tadabburAiForm").addEventListener("submit",async e=>{
     e.preventDefault(); const input=$("tadabburAiInput"); const message=input.value.trim(); if(!message)return;
-    input.value=""; addMessage(message,"user"); const pending=addMessage(LANGS[language].working,"bot"); $("tadabburAiSend").disabled=true;
+    input.value=""; addMessage(message,"user");
+    const normalized = value => String(value||"").normalize("NFKD").replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+    const commandText = normalized(message);
+    const asksToPlay = /(?:پخش|بخوان|تلاوت|play|recite|تشغيل)/i.test(commandText);
+    const surahSelect = document.getElementById("surah");
+    let requestedSurah = null;
+    if (asksToPlay && surahSelect) {
+      for (const option of Array.from(surahSelect.options)) {
+        const label = normalized(option.textContent);
+        const arabicName = normalized(label.split("(")[0].replace(/^\\d+\\s*/,"").replace(/^ـ\\s*/,""));
+        const englishName = normalized(label.split("(")[1]?.replace(")","") || "");
+        if ((arabicName && commandText.includes(arabicName)) ||
+            (englishName && commandText.includes(englishName))) {
+          requestedSurah = Number(option.value);
+          break;
+        }
+      }
+    }
+    if (requestedSurah) {
+      const reply = language==="prs" ? "چشم، سورهٔ "+surahSelect.options[surahSelect.selectedIndex]?.textContent.replace(/^\\d+\\s*ـ\\s*/,"").split("(")[0].trim()+" را پخش می‌کنم." :
+        language==="fa" ? "حتماً، تلاوت سوره را آغاز می‌کنم." :
+        language==="ar" ? "حسنًا، سأبدأ بتلاوة السورة." :
+        language==="ru" ? "Хорошо, начинаю чтение суры." : "Certainly. Starting the surah.";
+      addMessage(reply,"bot"); speak(reply);
+      window.dispatchEvent(new CustomEvent("tadabbur:play-surah",{detail:{surah:requestedSurah}}));
+      return;
+    }
+    const pending=addMessage(LANGS[language].working,"bot"); $("tadabburAiSend").disabled=true;
     try{
       const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,language,history})});
       const data=await response.json(); pending.remove();
