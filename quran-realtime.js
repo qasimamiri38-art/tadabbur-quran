@@ -1,0 +1,110 @@
+(() => {
+  "use strict";
+  if (window.__tadabburRealtimeInstalled) return;
+  window.__tadabburRealtimeInstalled = true;
+  const TOKEN_URL = "https://qwneuagotrskouuwikak.supabase.co/functions/v1/quran-realtime-token";
+  const LANGS = {
+    prs:{label:"دری",dir:"rtl",voice:"Speak natural Afghan Dari."},
+    fa:{label:"فارسی",dir:"rtl",voice:"Speak natural Iranian Persian."},
+    ar:{label:"العربية",dir:"rtl",voice:"Speak clear Modern Standard Arabic."},
+    en:{label:"English",dir:"ltr",voice:"Speak clear natural English."},
+    ru:{label:"Русский",dir:"ltr",voice:"Speak clear natural Russian."}
+  };
+  let lang = document.documentElement.dataset.appLanguage || "prs";
+  if (!LANGS[lang]) lang = "prs";
+  let pc = null, dc = null, localStream = null, connected = false, busy = false;
+  const style = document.createElement("style");
+  style.textContent = `
+  #tqLiveLaunch{position:fixed;z-index:10000;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));border:1px solid #d8b66b;border-radius:999px;padding:13px 17px;background:linear-gradient(135deg,#b28b42,#f0d58e);color:#10251b;font:700 15px system-ui;box-shadow:0 6px 24px #0008}
+  #tqLivePanel{position:fixed;z-index:10001;inset:0;background:#0b1711;color:#f7f0df;display:none;flex-direction:column;font-family:system-ui,sans-serif}
+  #tqLivePanel.open{display:flex}
+  #tqLiveTop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:#173b29;border-bottom:1px solid #b99a58}
+  #tqLiveTop strong{color:#f1d48f;font-size:17px}
+  #tqLiveTop button,#tqLiveTools button{border:1px solid #b99a58;border-radius:12px;padding:9px 12px;background:#10251b;color:#fff;font-size:14px}
+  #tqLiveLang{margin:10px 14px;padding:10px;border-radius:12px;background:#f5f0e5;color:#17251c;font-size:15px}
+  #tqLiveState{text-align:center;color:#e4c77f;font-size:13px;padding:6px}
+  #tqLiveOrb{width:104px;height:104px;border-radius:50%;margin:16px auto 8px;background:radial-gradient(circle at 35% 30%,#f4dfaa,#b28b42 55%,#274c36 75%);box-shadow:0 0 0 10px #d8b66b18,0 0 38px #d8b66b55;display:grid;place-items:center;font-size:38px}
+  #tqLiveOrb.active{animation:tqPulse 1.7s ease-in-out infinite}
+  @keyframes tqPulse{50%{transform:scale(1.07);box-shadow:0 0 0 18px #d8b66b10,0 0 55px #d8b66b88}}
+  #tqLiveMessages{flex:1;min-height:80px;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+  .tqLiveMsg{max-width:90%;padding:11px 14px;border-radius:16px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+  .tqLiveMsg.user{align-self:flex-end;background:#59492b;border:1px solid #ad8f51}
+  .tqLiveMsg.bot{align-self:flex-start;background:#203e2d;border:1px solid #55785b}
+  #tqLiveTools{display:flex;gap:8px;align-items:center;padding:10px 14px;flex-wrap:wrap;border-top:1px solid #594b31}
+  #tqLiveTools button.primary{background:#c6a45e;color:#14251a;font-weight:700}
+  #tqLiveTextForm{display:flex;gap:8px;padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+  #tqLiveText{flex:1;min-width:0;resize:none;border-radius:14px;padding:12px;background:#f8f4ea;color:#17251c;font:16px system-ui;border:1px solid #b99a58}
+  #tqLiveSend{border:1px solid #d8b66b;border-radius:14px;padding:10px 16px;background:#1c5035;color:white;font-weight:700}
+  #tqLivePreview{max-width:110px;max-height:90px;border-radius:10px;display:none}
+  #tqLiveRemoteAudio{display:none}
+  @media(min-width:720px){#tqLivePanel{inset:3vh max(calc((100vw - 760px)/2),18px);border:1px solid #b99a58;border-radius:24px;box-shadow:0 20px 80px #000b}#tqLiveTop{border-radius:24px 24px 0 0}}
+  `;
+  document.head.appendChild(style);
+  const launch = document.createElement("button");
+  launch.id="tqLiveLaunch"; launch.type="button"; launch.textContent="🎙 گفت‌وگوی زنده";
+  launch.setAttribute("aria-label","گفت‌وگوی زنده با راهنمای قرآن");
+  const panel=document.createElement("section"); panel.id="tqLivePanel"; panel.setAttribute("aria-label","گفت‌وگوی زنده تدبر القرآن");
+  panel.innerHTML = '<div id="tqLiveTop"><strong>✨ راهنمای هوشمند تدبر القرآن</strong><button id="tqLiveClose" type="button">بستن ×</button></div><select id="tqLiveLang" aria-label="زبان گفتگو"><option value="prs">دری</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select><div id="tqLiveState">برای آغاز، دکمهٔ اتصال را بزنید.</div><div id="tqLiveOrb">۞</div><div id="tqLiveMessages" aria-live="polite"></div><div id="tqLiveTools"><button id="tqLiveConnect" class="primary" type="button">🎧 آغاز گفتگو</button><button id="tqLiveStop" type="button" disabled>پایان گفتگو</button><button id="tqLiveImage" type="button">📷 فرستادن عکس</button><input id="tqLiveFile" type="file" accept="image/*" capture="environment" hidden><img id="tqLivePreview" alt="پیش‌نمایش تصویر"></div><form id="tqLiveTextForm"><textarea id="tqLiveText" rows="1" placeholder="پیام خود را بنویسید…"></textarea><button id="tqLiveSend" type="submit">ارسال</button></form><audio id="tqLiveRemoteAudio" autoplay playsinline></audio>';
+  document.body.append(launch,panel);
+  const $=id=>document.getElementById(id);
+  const messages=$("tqLiveMessages");
+  function status(t){$("tqLiveState").textContent=t;}
+  function add(text,who){if(!text)return;const el=document.createElement("div");el.className="tqLiveMsg "+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;}
+  function sendEvent(obj){if(dc&&dc.readyState==="open")dc.send(JSON.stringify(obj));}
+  function instructions(){return "You are the warm, patient Quran guide inside Tadabbur Al-Quran. "+LANGS[lang].voice+" Stay in the selected language unless asked to switch. Speak conversationally and concisely. Help with Quranic themes and reflection. Never invent Quran verses, hadith, references, translations, or scholarly attributions. Distinguish explanations from exact Quran text and named tafsir. If you cannot verify exact wording, say so and guide the user to the app Quran reader. Do not issue definitive fatwas; suggest a qualified trusted scholar for personal rulings. Describe images only when actually provided.";}
+  async function connect(){
+    if(connected||busy)return; busy=true; $("tqLiveConnect").disabled=true; status("در حال اتصال امن و آماده‌سازی میکروفون…");
+    try{
+      const tokenResponse=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({language:lang})});
+      const tokenData=await tokenResponse.json();
+      if(!tokenResponse.ok||!tokenData.value)throw new Error(tokenData.message||"کلید اتصال آماده نیست. تنظیمات سرور را بررسی کنید.");
+      localStream=await navigator.mediaDevices.getUserMedia({audio:true});
+      pc=new RTCPeerConnection();
+      $("tqLiveRemoteAudio").srcObject=null;
+      pc.ontrack=e=>{$("tqLiveRemoteAudio").srcObject=e.streams[0];$("tqLiveRemoteAudio").play().catch(()=>{});};
+      localStream.getTracks().forEach(track=>pc.addTrack(track,localStream));
+      dc=pc.createDataChannel("oai-events");
+      dc.onopen=()=>{connected=true;busy=false;$("tqLiveConnect").disabled=true;$("tqLiveStop").disabled=false;$("tqLiveOrb").classList.add("active");status("وصل شدی؛ صحبت کن، من گوش می‌دهم.");sendEvent({type:"session.update",session:{type:"realtime",instructions:instructions(),output_modalities:["audio"],audio:{output:{voice:"marin"}}}});};
+      dc.onmessage=e=>{let d;try{d=JSON.parse(e.data);}catch{return;}
+        if(d.type==="input_audio_buffer.speech_started")status("صدایت را می‌شنوم…");
+        if(d.type==="input_audio_buffer.speech_stopped")status("در حال پاسخ‌گویی…");
+        if(d.type==="response.output_audio_transcript.done"&&d.transcript)add(d.transcript,"bot");
+        if(d.type==="response.output_text.done"&&d.text)add(d.text,"bot");
+        if(d.type==="conversation.item.input_audio_transcription.completed"&&d.transcript)add(d.transcript,"user");
+        if(d.type==="error"){status(d.error?.message||"در گفتگو خطایی رخ داد.");}
+        if(d.type==="response.done")status("گوش می‌دهم؛ هر وقت خواستی صحبت کن.");
+      };
+      pc.onconnectionstatechange=()=>{if(pc&&["failed","disconnected"].includes(pc.connectionState)){status("اتصال قطع شد. دوباره وصل شو.");disconnect();}};
+      const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
+      const sdpResponse=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{"Authorization":"Bearer "+tokenData.value,"Content-Type":"application/sdp"},body:offer.sdp});
+      if(!sdpResponse.ok)throw new Error("اتصال صوتی برقرار نشد ("+sdpResponse.status+").");
+      await pc.setRemoteDescription({type:"answer",sdp:await sdpResponse.text()});
+    }catch(e){busy=false;disconnect();status(e.message||"اتصال برقرار نشد.");}
+  }
+  function disconnect(){
+    connected=false;busy=false;
+    if(dc){try{dc.close();}catch{}dc=null;}
+    if(pc){try{pc.close();}catch{}pc=null;}
+    if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
+    $("tqLiveConnect").disabled=false;$("tqLiveStop").disabled=true;$("tqLiveOrb").classList.remove("active");
+    if($("tqLiveRemoteAudio").srcObject){$("tqLiveRemoteAudio").srcObject.getTracks().forEach(t=>t.stop());$("tqLiveRemoteAudio").srcObject=null;}
+  }
+  function sendText(text){if(!connected){status("اول گفت‌وگوی زنده را آغاز کن.");return;}add(text,"user");sendEvent({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_text",text}]}});sendEvent({type:"response.create",response:{output_modalities:["audio"]}});}
+  launch.addEventListener("click",()=>{panel.classList.add("open");$("tqLiveLang").value=lang;});
+  $("tqLiveClose").addEventListener("click",()=>{disconnect();panel.classList.remove("open");});
+  $("tqLiveConnect").addEventListener("click",connect);
+  $("tqLiveStop").addEventListener("click",()=>{disconnect();status("گفتگو پایان یافت.");});
+  $("tqLiveLang").addEventListener("change",e=>{lang=e.target.value;if(connected)sendEvent({type:"session.update",session:{instructions:instructions()}});});
+  $("tqLiveTextForm").addEventListener("submit",e=>{e.preventDefault();const v=$("tqLiveText").value.trim();if(v){$("tqLiveText").value="";sendText(v);}});
+  $("tqLiveImage").addEventListener("click",()=>{if(!connected){status("برای فرستادن عکس، اول گفتگو را آغاز کن.");return;}$("tqLiveFile").click();});
+  $("tqLiveFile").addEventListener("change",async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    if(!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)||file.size>8*1024*1024){status("لطفاً عکس PNG، JPG یا WebP کمتر از ۸ مگابایت انتخاب کن.");e.target.value="";return;}
+    const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});
+    $("tqLivePreview").src=dataUrl;$("tqLivePreview").style.display="block";
+    sendEvent({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_image",image_url:dataUrl},{type:"input_text",text:"لطفاً این تصویر را ببین و دربارهٔ آن به زبان انتخاب‌شده پاسخ بده."}]}});
+    sendEvent({type:"response.create",response:{output_modalities:["audio"]}});
+    add("📷 تصویر فرستاده شد","user");e.target.value="";
+  });
+  window.addEventListener("pagehide",disconnect);
+})();
