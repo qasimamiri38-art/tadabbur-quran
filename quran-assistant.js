@@ -102,7 +102,7 @@
   $("tadabburAiForm").addEventListener("submit",async e=>{
     e.preventDefault(); const input=$("tadabburAiInput"); const message=input.value.trim(); if(!message)return;
     input.value=""; addMessage(message,"user");
-    const normalized = value => String(value||"").normalize("NFKD").replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+    const normalized = value => String(value||"").normalize("NFKD").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
     const commandText = normalized(message);
     const asksToPlay = /(?:پخش|بخوان|تلاوت|play|recite|تشغيل)/i.test(commandText);
     const surahSelect = document.getElementById("surah");
@@ -110,7 +110,7 @@
     if (asksToPlay && surahSelect) {
       for (const option of Array.from(surahSelect.options)) {
         const label = normalized(option.textContent);
-        const arabicName = normalized(label.split("(")[0].replace(/^\\d+\\s*/,"").replace(/^ـ\\s*/,""));
+        const arabicName = normalized(label.split("(")[0].replace(/^\d+\s*/,"").replace(/^ـ\s*/,""));
         const englishName = normalized(label.split("(")[1]?.replace(")","") || "");
         if ((arabicName && commandText.includes(arabicName)) ||
             (englishName && commandText.includes(englishName))) {
@@ -120,7 +120,9 @@
       }
     }
     if (requestedSurah) {
-      const reply = language==="prs" ? "چشم، سورهٔ "+surahSelect.options[surahSelect.selectedIndex]?.textContent.replace(/^\\d+\\s*ـ\\s*/,"").split("(")[0].trim()+" را پخش می‌کنم." :
+      const chosenOption = Array.from(surahSelect.options).find(option => Number(option.value) === requestedSurah);
+      const chosenName = chosenOption?.textContent.replace(/^\d+\s*ـ\s*/,"").split("(")[0].trim() || "سوره";
+      const reply = language==="prs" ? "چشم، سورهٔ "+chosenName+" را پخش می‌کنم." :
         language==="fa" ? "حتماً، تلاوت سوره را آغاز می‌کنم." :
         language==="ar" ? "حسنًا، سأبدأ بتلاوة السورة." :
         language==="ru" ? "Хорошо, начинаю чтение суры." : "Certainly. Starting the surah.";
