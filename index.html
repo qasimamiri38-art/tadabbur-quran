@@ -3195,6 +3195,27 @@ $("playSurah").onclick=async()=>{
   status("متن سوره بارگذاری نشد؛ اینترنت را بررسی کنید.");
  }
 };
+window.addEventListener("tadabbur:play-surah", async event => {
+ const number = Number(event.detail?.surah);
+ if (!Number.isInteger(number) || number < 1 || number > 114) return;
+ const readerButton = document.querySelector('#tadabburNavigation button[data-page="reader"]');
+ if (readerButton) readerButton.click();
+ const selector = $("surah");
+ if (!selector) return;
+ selector.value = String(number);
+ status("فرمان صوتی دریافت شد؛ سوره برای تلاوت آماده می‌شود…");
+ try {
+  await loadSurah();
+  if (verses.length && Number(verses[0].surah) === number) {
+   await playAudio(verses[0].global);
+  } else {
+   status("متن سوره بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
+  }
+ } catch (error) {
+  status("آغاز تلاوت ممکن نشد: " + (error?.message || "خطای نامشخص"));
+  console.error("Voice surah command failed", error);
+ }
+});
 $("resume").onclick=()=>{const x=read("tadabbur-last",null);if(x){$("surah").value=x.surah;loadSurah().then(()=>document.getElementById("ayah-"+x.surah+"-"+x.ayah)?.scrollIntoView({behavior:"smooth"}))}};
 let installEvent=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e;$("install").hidden=false});
 $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await installEvent.userChoice;installEvent=null;$("install").hidden=true}};
@@ -5294,7 +5315,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./presence-counter.js?v=4"></script>
 <script src="./surah-library-navigation.js?v=1"></script>
 <script src="./quran-display-repair.js?v=1"></script>
-<script src="./quran-assistant.js?v=4"></script>
+<script src="./quran-assistant.js?v=5"></script>
 <script src="./quran-realtime.js?v=1"></script>
 </body>
 
