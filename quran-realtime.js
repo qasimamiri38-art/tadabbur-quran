@@ -4,7 +4,7 @@
   window.__tadabburRealtimeInstalled = true;
   const TOKEN_URL = "https://qwneuagotrskouuwikak.supabase.co/functions/v1/quran-realtime-token";
   const LANGS = {
-    prs:{label:"دری",dir:"rtl",voice:"Speak natural Afghan Dari."},
+    prs:{label:"دری",dir:"rtl",voice:"Speak natural Afghan Dari in a warm, gentle, feminine-sounding style."},
     fa:{label:"فارسی",dir:"rtl",voice:"Speak natural Iranian Persian."},
     ar:{label:"العربية",dir:"rtl",voice:"Speak clear Modern Standard Arabic."},
     en:{label:"English",dir:"ltr",voice:"Speak clear natural English."},
@@ -64,7 +64,7 @@
       pc.ontrack=e=>{$("tqLiveRemoteAudio").srcObject=e.streams[0];$("tqLiveRemoteAudio").play().catch(()=>{});};
       localStream.getTracks().forEach(track=>pc.addTrack(track,localStream));
       dc=pc.createDataChannel("oai-events");
-      dc.onopen=()=>{connected=true;busy=false;$("tqLiveConnect").disabled=true;$("tqLiveStop").disabled=false;$("tqLiveOrb").classList.add("active");status("وصل شدی؛ صحبت کن، من گوش می‌دهم.");sendEvent({type:"session.update",session:{type:"realtime",instructions:instructions(),output_modalities:["audio"],audio:{output:{voice:"marin"}}}});};
+      dc.onopen=()=>{connected=true;busy=false;$("tqLiveConnect").disabled=true;$("tqLiveStop").disabled=false;$("tqLiveOrb").classList.add("active");status("وصل شدی؛ صحبت کن، من گوش می‌دهم.");sendEvent({type:"session.update",session:{type:"realtime",instructions:instructions(),output_modalities:["audio"],audio:{output:{voice:"shimmer"}}}});};
       dc.onmessage=e=>{let d;try{d=JSON.parse(e.data);}catch{return;}
         if(d.type==="input_audio_buffer.speech_started")status("صدایت را می‌شنوم…");
         if(d.type==="input_audio_buffer.speech_stopped")status("در حال پاسخ‌گویی…");
