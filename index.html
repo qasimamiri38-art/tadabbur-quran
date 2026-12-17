@@ -921,7 +921,7 @@ setTimeout(() => {
       </div>
     </div>
   </div>
-  <div class="live-users-card" aria-live="polite">
+  <div class="live-users-card" id="ownerLiveUsersCard" aria-live="polite" style="display:none">
     <span class="live-users-indicator" aria-hidden="true"></span>
     <div class="live-users-copy">
       <strong>هم‌اکنون در تدبر القرآن</strong>
@@ -930,6 +930,24 @@ setTimeout(() => {
     <div class="live-users-number" id="liveUsersCount">—</div>
     <span class="live-users-caption">اتصال فعال</span>
   </div>
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get("owner-stats") === "1") {
+          localStorage.setItem("tadabbur-owner-stats", "1");
+          params.delete("owner-stats");
+          var cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+          window.history.replaceState({}, "", cleanUrl);
+        }
+        var ownerStatsEnabled = localStorage.getItem("tadabbur-owner-stats") === "1";
+        var statsCard = document.getElementById("ownerLiveUsersCard");
+        if (statsCard && ownerStatsEnabled) statsCard.style.display = "";
+      } catch (_) {
+        /* Keep owner statistics hidden if browser storage is unavailable. */
+      }
+    })();
+  </script>
 </section>
 
 
