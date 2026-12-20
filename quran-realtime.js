@@ -83,13 +83,30 @@
       throw new Error(result.message||"تنظیم صدای میکروفون در اپ iOS ناموفق بود.");
     }
   }
+  async function requestMicrophone() {
+    const request=constraints=>navigator.mediaDevices.getUserMedia(constraints);
+    try {
+      return await request({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
+      });
+    } catch (error) {
+      if(!/AudioSession category is not compatible with audio capture/i.test(error.message||""))throw error;
+      status("در حال آزادکردن صدای قبلی؛ دوباره میکروفون را آماده می‌کنم…");
+      await new Promise(resolve=>window.setTimeout(resolve,800));
+      return await request({audio:true});
+    }
+  }
   function instructions(){return "You are the warm, patient Quran guide inside Tadabbur Al-Quran. "+LANGS[lang].voice+" Stay in the selected language unless asked to switch. Speak conversationally and concisely. Help with Quranic themes and reflection. Never invent Quran verses, hadith, references, translations, or scholarly attributions. Distinguish explanations from exact Quran text and named tafsir. If you cannot verify exact wording, say so and guide the user to the app Quran reader. Do not issue definitive fatwas; suggest a qualified trusted scholar for personal rulings. Describe images only when actually provided.";}
   async function connect(){
     if(connected||busy)return; busy=true; $("tqLiveConnect").disabled=true; status("در حال اتصال امن و آماده‌سازی میکروفون…");
     window.TadabburTranslationVoice?.cancel?.();
     window.speechSynthesis?.cancel?.();
-    document.querySelectorAll("audio").forEach(audio=>{
-      if(audio.id!=="tqLiveRemoteAudio")audio.pause();
+    document.querySelectorAll("audio, video").forEach(media=>{
+      if(media.id!=="tqLiveRemoteAudio")media.pause();
     });
     const generation=++connectionGeneration;
     let attemptStream=null;
@@ -98,13 +115,7 @@
       if (!("RTCPeerConnection" in window)) throw new Error("این مرورگر گفت‌وگوی صوتی را پشتیبانی نمی‌کند. اپ را در Safari به‌روز باز کن.");
       await prepareNativeVoiceSession();
       if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
-        localStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
-          }
-        });
+        localStream = await requestMicrophone();
       } else if (typeof navigator.webkitGetUserMedia === "function") {
         localStream = await new Promise((resolve, reject) => navigator.webkitGetUserMedia({ audio: true }, resolve, reject));
       } else {
