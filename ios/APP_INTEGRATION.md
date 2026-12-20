@@ -5,7 +5,7 @@ The repository is currently a static web app. The Swift files in this folder are
 ## Add to Xcode
 
 1. On a Mac with Xcode, create an iOS App project named `TadabburQuran` using SwiftUI.
-2. Add `TadabburAirPlayPlayer.swift` and `TadabburAirPlayView.swift` to the app target.
+2. Add `TadabburAirPlayPlayer.swift`, `TadabburAirPlayView.swift`, and `TadabburAudioSessionBridge.swift` to the app target.
 3. Add an image asset named `TadabburLogo` using the existing app logo.
 4. Set the app's root view to `TadabburAirPlayView()`.
 5. In Signing & Capabilities, enable Background Modes and select Audio, AirPlay, and Picture in Picture.
@@ -19,4 +19,15 @@ The current repository has no Xcode project, signing profile, video-rendering se
 
 ## Live voice and microphone
 
-The AirPlay player must not activate a playback-only audio session during app startup. Before a native WebView starts live microphone capture, call `prepareForVoiceCapture()` on `TadabburAirPlayPlayer`; call `prepareForAirPlayPlayback()` only when resuming AirPlay playback. Live voice and AirPlay playback use different `AVAudioSession` categories and should not be active at the same time.
+The AirPlay player must not activate a playback-only audio session during app startup. For a native `WKWebView` host, retain a `TadabburAudioSessionBridge`, register it with the page content world before loading the site, and use the exact message name `tadabburAudioSession`:
+
+```swift
+let audioBridge = TadabburAudioSessionBridge(player: playback)
+webView.configuration.userContentController.addScriptMessageHandler(
+    audioBridge,
+    contentWorld: .page,
+    name: "tadabburAudioSession"
+)
+```
+
+The web app requests microphone-compatible audio mode through this bridge before calling `getUserMedia`. Call `prepareForAirPlayPlayback()` only when starting AirPlay playback; live voice and AirPlay playback must not be active at the same time. A normal Safari visit does not need this native bridge.

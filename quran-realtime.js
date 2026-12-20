@@ -70,6 +70,19 @@
       });
     },delay));
   }
+  async function prepareNativeVoiceSession() {
+    const handler=window.webkit?.messageHandlers?.tadabburAudioSession;
+    if(!handler)return;
+    let result;
+    try {
+      result=await handler.postMessage("prepareForVoiceCapture");
+    } catch (error) {
+      throw new Error("اپ iOS حالت ضبط میکروفون را فعال نکرد. اپ را ببندید و دوباره باز کنید؛ اگر از نسخهٔ بومی استفاده می‌کنید، باید با نسخهٔ تازه ساخته شود.");
+    }
+    if(result?.ok===false){
+      throw new Error(result.message||"تنظیم صدای میکروفون در اپ iOS ناموفق بود.");
+    }
+  }
   function instructions(){return "You are the warm, patient Quran guide inside Tadabbur Al-Quran. "+LANGS[lang].voice+" Stay in the selected language unless asked to switch. Speak conversationally and concisely. Help with Quranic themes and reflection. Never invent Quran verses, hadith, references, translations, or scholarly attributions. Distinguish explanations from exact Quran text and named tafsir. If you cannot verify exact wording, say so and guide the user to the app Quran reader. Do not issue definitive fatwas; suggest a qualified trusted scholar for personal rulings. Describe images only when actually provided.";}
   async function connect(){
     if(connected||busy)return; busy=true; $("tqLiveConnect").disabled=true; status("در حال اتصال امن و آماده‌سازی میکروفون…");
@@ -83,6 +96,7 @@
     try{
       if (!window.isSecureContext) throw new Error("برای استفاده از میکروفون، اپ را با آدرس امن HTTPS باز کن.");
       if (!("RTCPeerConnection" in window)) throw new Error("این مرورگر گفت‌وگوی صوتی را پشتیبانی نمی‌کند. اپ را در Safari به‌روز باز کن.");
+      await prepareNativeVoiceSession();
       if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
         localStream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -182,6 +196,8 @@
       let message=e.message||"اتصال برقرار نشد.";
       if(e.name==="NotAllowedError"||e.name==="PermissionDeniedError"){
         message="اجازهٔ میکروفون گرفته نشده است. Safari را باز کنید و Settings > Safari > Microphone را برای این سایت Allow کنید.";
+      }else if(/AudioSession category is not compatible with audio capture/i.test(message)){
+        message="حالت صدای iOS هنوز روی پخش تنظیم است و میکروفون را نمی‌پذیرد. پخش تلاوت/AirPlay را متوقف کنید و سایت را در Safari باز کنید. اگر در اپ نصب‌شده هستید، اپ باید با اتصال تازهٔ audio session دوباره ساخته شود.";
       }else if(e.name==="NotFoundError"){
         message="میکروفون در این دستگاه پیدا نشد.";
       }else if(e.name==="NotReadableError"){

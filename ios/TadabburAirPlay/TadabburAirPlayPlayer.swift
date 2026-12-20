@@ -45,7 +45,9 @@ final class TadabburAirPlayPlayer: ObservableObject {
     func pause() { player.pause() }
 
     func prepareForVoiceCapture() throws {
+        player.pause()
         let session = AVAudioSession.sharedInstance()
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
         try session.setCategory(
             .playAndRecord,
             mode: .voiceChat,
