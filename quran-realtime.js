@@ -17,7 +17,8 @@
     if (savedVoiceLanguage && LANGS[savedVoiceLanguage]) lang = savedVoiceLanguage;
   } catch (_) {}
 
-  let pc = null, dc = null, localStream = null, connected = false, busy = false;
+  let pc = null, dc = null, localStream = null, connected = false, busy = false, reconnectTimer = null;
+  let connectionGeneration = 0;
   let audioContext = null;
   const style = document.createElement("style");
   style.textContent = `
@@ -93,11 +94,11 @@
   async function connect(){
     if(connected||busy)return; busy=true; $("tqLiveConnect").disabled=true; status("در حال اتصال امن و آماده‌سازی میکروفون…");
     unlockRemoteAudio();
+    const generation=++connectionGeneration;
+    let attemptStream=null;
     try{
-      const tokenResponse=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({language:lang})});
-      const tokenData=await tokenResponse.json();
-      if(!tokenResponse.ok||!tokenData.value)throw new Error(tokenData.message||"کلید اتصال آماده نیست. تنظیمات سرور را بررسی کنید.");
       if (!window.isSecureContext) throw new Error("برای استفاده از میکروفون، اپ را با آدرس امن HTTPS باز کن.");
+      if (!("RTCPeerConnection" in window)) throw new Error("این مرورگر گفت‌وگوی صوتی را پشتیبانی نمی‌کند. اپ را در Safari به‌روز باز کن.");
       if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
         localStream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -111,16 +112,41 @@
       } else {
         throw new Error("این مرورگر دسترسی میکروفون را پشتیبانی نمی‌کند. اپ را مستقیماً در Safari باز کن و اجازهٔ Microphone را فعال کن.");
       }
-      pc=new RTCPeerConnection();
+      attemptStream=localStream;
+      if(generation!==connectionGeneration){
+        attemptStream.getTracks().forEach(track=>track.stop());
+        if(localStream===attemptStream)localStream=null;
+        return;
+      }
+      const tokenResponse=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({language:lang})});
+      if(generation!==connectionGeneration){
+        attemptStream.getTracks().forEach(track=>track.stop());
+        if(localStream===attemptStream)localStream=null;
+        return;
+      }
+      let tokenData;
+      try { tokenData=await tokenResponse.json(); } catch (_) { throw new Error("خدمات گفت‌وگوی زنده پاسخ معتبر برنگرداند."); }
+      if(generation!==connectionGeneration){
+        attemptStream.getTracks().forEach(track=>track.stop());
+        if(localStream===attemptStream)localStream=null;
+        return;
+      }
+      if(!tokenResponse.ok||!tokenData.value)throw new Error(tokenData.message||"کلید اتصال آماده نیست. تنظیمات سرور را بررسی کنید.");
+      const currentPc=new RTCPeerConnection({
+        iceServers:[{urls:"stun:stun.l.google.com:19302"}]
+      });
+      pc=currentPc;
       $("tqLiveRemoteAudio").srcObject=null;
-      pc.ontrack=e=>{
+      currentPc.ontrack=e=>{
+        if(pc!==currentPc)return;
         const stream=e.streams?.[0]||(e.track?new MediaStream([e.track]):null);
         ensureRemoteAudioPlaying(stream);
       };
-      localStream.getTracks().forEach(track=>pc.addTrack(track,localStream));
-      dc=pc.createDataChannel("oai-events");
-      dc.onopen=()=>{connected=true;busy=false;$("tqLiveConnect").disabled=true;$("tqLiveStop").disabled=false;$("tqLiveOrb").classList.add("active");status("وصل شدی؛ صحبت کن، من گوش می‌دهم.");sendEvent({type:"session.update",session:{type:"realtime",instructions:instructions(),output_modalities:["audio"],audio:{output:{voice:"shimmer"}}}});};
-      dc.onmessage=e=>{let d;try{d=JSON.parse(e.data);}catch{return;}
+      attemptStream.getTracks().forEach(track=>currentPc.addTrack(track,attemptStream));
+      dc=currentPc.createDataChannel("oai-events");
+      const currentDc=dc;
+      currentDc.onopen=()=>{if(dc!==currentDc||pc!==currentPc)return;connected=true;busy=false;$("tqLiveConnect").disabled=true;$("tqLiveStop").disabled=false;$("tqLiveOrb").classList.add("active");status("وصل شدی؛ صحبت کن، من گوش می‌دهم.");sendEvent({type:"session.update",session:{type:"realtime",instructions:instructions(),output_modalities:["audio"],audio:{output:{voice:"shimmer"}}}});};
+      currentDc.onmessage=e=>{if(dc!==currentDc||pc!==currentPc)return;let d;try{d=JSON.parse(e.data);}catch{return;}
         if(d.type==="input_audio_buffer.speech_started")status("صدایت را می‌شنوم…");
         if(d.type==="input_audio_buffer.speech_stopped")status("در حال پاسخ‌گویی…");
         if(d.type==="response.output_audio_transcript.done"&&d.transcript)add(d.transcript,"bot");
@@ -129,12 +155,45 @@
         if(d.type==="error"){status(d.error?.message||"در گفتگو خطایی رخ داد.");}
         if(d.type==="response.done")status("گوش می‌دهم؛ هر وقت خواستی صحبت کن.");
       };
-      pc.onconnectionstatechange=()=>{if(pc&&["failed","disconnected"].includes(pc.connectionState)){status("اتصال قطع شد. دوباره وصل شو.");disconnect();}};
-      const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
+      currentPc.onconnectionstatechange=()=>{
+        if(pc!==currentPc)return;
+        if(currentPc.connectionState==="failed"){
+          if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}
+          status("اتصال صوتی قطع شد. دوباره وصل شو.");
+          disconnect();
+        }else if(currentPc.connectionState==="disconnected"){
+          if(reconnectTimer)clearTimeout(reconnectTimer);
+          reconnectTimer=setTimeout(()=>{
+            if(pc===currentPc&&currentPc.connectionState==="disconnected"){status("اتصال موقت قطع شد. دوباره وصل شو.");disconnect();}
+          },3000);
+        }else if(currentPc.connectionState==="connected"&&reconnectTimer){
+          clearTimeout(reconnectTimer);reconnectTimer=null;
+        }
+      };
+      if(generation!==connectionGeneration)return;
+      const offer=await currentPc.createOffer(); await currentPc.setLocalDescription(offer);
+      if(generation!==connectionGeneration){
+        currentPc.close();
+        attemptStream.getTracks().forEach(track=>track.stop());
+        if(localStream===attemptStream)localStream=null;
+        return;
+      }
       const sdpResponse=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{"Authorization":"Bearer "+tokenData.value,"Content-Type":"application/sdp"},body:offer.sdp});
+      if(generation!==connectionGeneration){
+        currentPc.close();
+        attemptStream.getTracks().forEach(track=>track.stop());
+        if(localStream===attemptStream)localStream=null;
+        return;
+      }
       if(!sdpResponse.ok)throw new Error("اتصال صوتی برقرار نشد ("+sdpResponse.status+").");
-      await pc.setRemoteDescription({type:"answer",sdp:await sdpResponse.text()});
+      await currentPc.setRemoteDescription({type:"answer",sdp:await sdpResponse.text()});
+      if(generation!==connectionGeneration){
+        currentPc.close();
+        attemptStream.getTracks().forEach(track=>track.stop());
+        if(localStream===attemptStream)localStream=null;
+      }
     }catch(e){
+      if(generation!==connectionGeneration)return;
       busy=false;disconnect();
       let message=e.message||"اتصال برقرار نشد.";
       if(e.name==="NotAllowedError"||e.name==="PermissionDeniedError"){
@@ -148,10 +207,13 @@
     }
   }
   function disconnect(){
+    connectionGeneration++;
     connected=false;busy=false;
+    if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}
     if(dc){try{dc.close();}catch{}dc=null;}
     if(pc){try{pc.close();}catch{}pc=null;}
     if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
+    if(audioContext){try{audioContext.close();}catch{}audioContext=null;}
     $("tqLiveConnect").disabled=false;$("tqLiveStop").disabled=true;$("tqLiveOrb").classList.remove("active");
     if($("tqLiveRemoteAudio").srcObject){$("tqLiveRemoteAudio").srcObject.getTracks().forEach(t=>t.stop());$("tqLiveRemoteAudio").srcObject=null;}
   }

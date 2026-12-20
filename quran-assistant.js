@@ -13,7 +13,7 @@
     const current = window.TadabburAppLanguage?.get?.();
     return LANGS[current] ? current : (document.documentElement.dataset.appLanguage || "prs");
   };
-  let language = getLang(), history = [], recognition = null, voiceEnabled = false;
+  let language = getLang(), history = [], recognition = null, voiceEnabled = false, assistantSpeechGeneration = 0;
   const style = document.createElement("style");
   style.textContent = `
   #tadabburAiLauncher{position:fixed;z-index:9998;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));border:1px solid #e0c47b;border-radius:999px;background:linear-gradient(135deg,#173d2a,#071a12);color:#f8e7b2;padding:13px 17px;box-shadow:0 5px 24px #0008;font:600 15px system-ui;cursor:pointer}
@@ -45,15 +45,35 @@
   const $ = id => document.getElementById(id);
   const messages = $("tadabburAiMessages");
   function addMessage(text, who) { const el=document.createElement("div"); el.className="tadabburAiMsg "+who; el.textContent=text; messages.appendChild(el); messages.scrollTop=messages.scrollHeight; return el; }
-  function speak(text) {
+  async function waitForVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    const synth = window.speechSynthesis;
+    let voices = synth.getVoices?.() || [];
+    if (voices.length) return voices;
+    voices = await new Promise(resolve => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        resolve(synth.getVoices?.() || []);
+      };
+      synth.addEventListener?.("voiceschanged", finish, { once: true });
+      window.setTimeout(finish, 1200);
+    });
+    return voices;
+  }
+  async function speak(text) {
     if (!voiceEnabled) return;
+    const generation=++assistantSpeechGeneration;
     if (language === "prs" && window.TadabburTranslationVoice?.speakText) {
-      window.TadabburTranslationVoice.speakText(text);
-      return;
+      const spoken = await window.TadabburTranslationVoice.speakText(text);
+      if(generation!==assistantSpeechGeneration)return;
+      if (spoken) return;
     }
     if (!("speechSynthesis" in window)) return;
     const synth = window.speechSynthesis;
-    const voices = synth.getVoices?.() || [];
+    const voices = await waitForVoices();
+    if(generation!==assistantSpeechGeneration)return;
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const wanted = LANGS[language].voice;
@@ -75,6 +95,9 @@
     }
     voiceEnabled = true;
     $("tadabburAiAudio").textContent = "🔊 صدا فعال است";
+    const synth = window.speechSynthesis;
+    synth?.cancel?.();
+    synth?.resume?.();
     speak(LANGS[language].hello);
     if (language === "prs" && !window.TadabburTranslationVoice) {
       addMessage("سامانهٔ صدای مشترک هنوز بارگذاری نشده است.", "bot");
@@ -87,15 +110,38 @@
   }
   launcher.addEventListener("click",()=>{panel.classList.add("open");renderLanguage(!messages.children.length);enableVoice();$("tadabburAiInput").focus();});
   $("tadabburAiAudio").addEventListener("click",enableVoice);
-  $("tadabburAiClose").addEventListener("click",()=>panel.classList.remove("open"));
+  $("tadabburAiClose").addEventListener("click",()=>{
+    assistantSpeechGeneration++;
+    if(recognition){try{recognition.stop();}catch(_){}recognition=null;}
+    window.TadabburTranslationVoice?.cancel?.();
+    window.speechSynthesis?.cancel?.();
+    panel.classList.remove("open");
+  });
   $("tadabburAiLang").addEventListener("change",e=>{language=e.target.value;history=[];renderLanguage(true);if(voiceEnabled)speak(LANGS[language].hello);});
-  document.addEventListener("tadabbur:languagechange",e=>{if(LANGS[e.detail?.language]){language=e.detail.language;history=[];renderLanguage(true);}});
+  document.addEventListener("tadabbur:languagechange",e=>{
+    if(LANGS[e.detail?.language]){
+      language=e.detail.language;
+      history=[];
+      assistantSpeechGeneration++;
+      window.TadabburTranslationVoice?.cancel?.();
+      window.speechSynthesis?.cancel?.();
+      renderLanguage(true);
+      if(voiceEnabled)speak(LANGS[language].hello);
+    }
+  });
   $("tadabburAiVoice").addEventListener("click",()=>{
     const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SpeechRecognition){addMessage(LANGS[language].unsupported,"bot");return;}
     if(recognition){recognition.stop();recognition=null;return;}
     recognition=new SpeechRecognition(); recognition.lang=language==="prs"?"fa-IR":LANGS[language].voice; recognition.interimResults=false; recognition.maxAlternatives=1; recognition.continuous=false;
-    recognition.onresult=e=>{$("tadabburAiInput").value=e.results[0][0].transcript; $("tadabburAiInput").focus(); window.setTimeout(()=>{if($("tadabburAiInput").value.trim()) $("tadabburAiForm").requestSubmit();},350);};
+    recognition.onresult=e=>{
+      if(!panel.classList.contains("open"))return;
+      $("tadabburAiInput").value=e.results[0][0].transcript;
+      $("tadabburAiInput").focus();
+      window.setTimeout(()=>{
+        if(panel.classList.contains("open")&&$("tadabburAiInput").value.trim()) $("tadabburAiForm").requestSubmit();
+      },350);
+    };
     recognition.onerror=()=>addMessage(LANGS[language].unsupported,"bot");
     recognition.onend=()=>{recognition=null;}; recognition.start();
   });
