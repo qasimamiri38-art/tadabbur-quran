@@ -60,7 +60,7 @@
   async function connect(){
     if(connected||busy)return; busy=true; $("tqLiveConnect").disabled=true; status("در حال اتصال امن و آماده‌سازی میکروفون…");
     try{
-      const tokenResponse=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({language:lang})});
+      const tokenResponse=await fetch(TOKEN_URL,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({language:lang})});
       const tokenData=await tokenResponse.json();
       if(!tokenResponse.ok||!tokenData.value)throw new Error(tokenData.message||"کلید اتصال آماده نیست. تنظیمات سرور را بررسی کنید.");
       if (!window.isSecureContext) throw new Error("برای استفاده از میکروفون، اپ را با آدرس امن HTTPS باز کن.");
@@ -73,11 +73,11 @@
       }
       pc=new RTCPeerConnection();
       $("tqLiveRemoteAudio").srcObject=null;
-      pc.ontrack=e=>{$("tqLiveRemoteAudio").srcObject=e.streams[0];$("tqLiveRemoteAudio").play().catch(()=>{});};
+      pc.ontrack=e=>{$("tqLiveRemoteAudio").srcObject=e.streams[0];$("tqLiveRemoteAudio").play().catch(()=>{status("اتصال برقرار شد؛ برای شنیدن صدای پاسخ، یک بار دکمهٔ پخش صدا یا صفحه را لمس کن.");});};
       localStream.getTracks().forEach(track=>pc.addTrack(track,localStream));
       dc=pc.createDataChannel("oai-events");
       dc.onopen=()=>{connected=true;busy=false;$("tqLiveConnect").disabled=true;$("tqLiveStop").disabled=false;$("tqLiveOrb").classList.add("active");status("وصل شدی؛ صحبت کن، من گوش می‌دهم.");sendEvent({type:"session.update",session:{type:"realtime",instructions:instructions(),output_modalities:["audio"],audio:{output:{voice:"shimmer"}}}});};
-      dc.onmessage=e=>{let d;try{d=JSON.parse(e.data);}catch{return;}
+      dc.onerror=()=>status("کانال گفتگو خطا داد؛ لطفاً اتصال را دوباره آغاز کن.");\n      dc.onclose=()=>{if(connected){status("کانال گفتگو بسته شد.");disconnect();}};\n      dc.onmessage=e=>{let d;try{d=JSON.parse(e.data);}catch{return;}
         if(d.type==="input_audio_buffer.speech_started")status("صدایت را می‌شنوم…");
         if(d.type==="input_audio_buffer.speech_stopped")status("در حال پاسخ‌گویی…");
         if(d.type==="response.output_audio_transcript.done"&&d.transcript)add(d.transcript,"bot");
@@ -86,10 +86,10 @@
         if(d.type==="error"){status(d.error?.message||"در گفتگو خطایی رخ داد.");}
         if(d.type==="response.done")status("گوش می‌دهم؛ هر وقت خواستی صحبت کن.");
       };
-      pc.onconnectionstatechange=()=>{if(pc&&["failed","disconnected"].includes(pc.connectionState)){status("اتصال قطع شد. دوباره وصل شو.");disconnect();}};
+      pc.onconnectionstatechange=()=>{if(!pc)return;const state=pc.connectionState;if(state==="connecting")status("در حال برقراری ارتباط صوتی…");if(state==="connected")status("ارتباط برقرار شد؛ منتظر فعال‌شدن کانال گفتگو هستم…");if(state==="failed"){status("ارتباط صوتی ناموفق بود. اتصال اینترنت یا پشتیبانی WebRTC مرورگر را بررسی کن.");disconnect();}};\n      pc.oniceconnectionstatechange=()=>{if(!pc)return;if(pc.iceConnectionState==="checking")status("در حال بررسی مسیر ارتباط صوتی…");if(pc.iceConnectionState==="failed"){status("مسیر ارتباط صوتی برقرار نشد؛ لطفاً دوباره تلاش کن.");disconnect();}};
       const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
       const sdpResponse=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{"Authorization":"Bearer "+tokenData.value,"Content-Type":"application/sdp"},body:offer.sdp});
-      if(!sdpResponse.ok)throw new Error("اتصال صوتی برقرار نشد ("+sdpResponse.status+").");
+      if(!sdpResponse.ok){const detail=(await sdpResponse.text()).slice(0,500);let message="";try{const parsed=JSON.parse(detail);message=parsed?.error?.message||parsed?.message||"";}catch{}throw new Error("اتصال صوتی برقرار نشد ("+sdpResponse.status+"). "+(message||detail||"لطفاً دوباره تلاش کن."));}
       await pc.setRemoteDescription({type:"answer",sdp:await sdpResponse.text()});
     }catch(e){busy=false;disconnect();status(e.message||"اتصال برقرار نشد.");}
   }
