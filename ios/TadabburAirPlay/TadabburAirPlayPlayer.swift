@@ -16,7 +16,6 @@ final class TadabburAirPlayPlayer: ObservableObject {
     private var timeObserver: Any?
 
     init() {
-        configureAudioSession()
         player.allowsExternalPlayback = true
         player.usesExternalPlaybackWhileExternalScreenIsActive = true
         player.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
@@ -37,6 +36,7 @@ final class TadabburAirPlayPlayer: ObservableObject {
 
     func play(streamURL: URL) {
         errorMessage = nil
+        configurePlaybackAudioSession()
         let item = AVPlayerItem(url: streamURL)
         player.replaceCurrentItem(with: item)
         player.play()
@@ -44,13 +44,27 @@ final class TadabburAirPlayPlayer: ObservableObject {
 
     func pause() { player.pause() }
 
+    func prepareForVoiceCapture() throws {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(
+            .playAndRecord,
+            mode: .voiceChat,
+            options: [.defaultToSpeaker, .allowBluetooth]
+        )
+        try session.setActive(true)
+    }
+
+    func prepareForAirPlayPlayback() throws {
+        configurePlaybackAudioSession()
+    }
+
     func stop() {
         player.pause()
         player.replaceCurrentItem(with: nil)
         isPlaying = false
     }
 
-    private func configureAudioSession() {
+    private func configurePlaybackAudioSession() {
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .moviePlayback, options: [.allowAirPlay])

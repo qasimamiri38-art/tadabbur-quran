@@ -19,7 +19,6 @@
 
   let pc = null, dc = null, localStream = null, connected = false, busy = false, reconnectTimer = null;
   let connectionGeneration = 0;
-  let audioContext = null;
   const style = document.createElement("style");
   style.textContent = `
   #tqLiveLaunch{position:fixed;z-index:10000;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));border:1px solid #d8b66b;border-radius:999px;padding:13px 17px;background:linear-gradient(135deg,#b28b42,#f0d58e);color:#10251b;font:700 15px system-ui;box-shadow:0 6px 24px #0008}
@@ -58,27 +57,6 @@
   function status(t){$("tqLiveState").textContent=t;}
   function add(text,who){if(!text)return;const el=document.createElement("div");el.className="tqLiveMsg "+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;}
   function sendEvent(obj){if(dc&&dc.readyState==="open")dc.send(JSON.stringify(obj));}
-  function unlockRemoteAudio() {
-    const audio=$("tqLiveRemoteAudio");
-    if(!audio)return;
-    audio.muted=false;
-    audio.volume=1;
-    audio.play().catch(()=>{});
-    try {
-      const AudioContext=window.AudioContext||window.webkitAudioContext;
-      if(AudioContext){
-        audioContext ||= new AudioContext();
-        if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});
-        const oscillator=audioContext.createOscillator();
-        const gain=audioContext.createGain();
-        gain.gain.value=0;
-        oscillator.connect(gain);
-        gain.connect(audioContext.destination);
-        oscillator.start();
-        oscillator.stop(audioContext.currentTime+0.01);
-      }
-    } catch (_) {}
-  }
   function ensureRemoteAudioPlaying(stream) {
     const audio=$("tqLiveRemoteAudio");
     if(!audio)return;
@@ -93,7 +71,11 @@
   function instructions(){return "You are the warm, patient Quran guide inside Tadabbur Al-Quran. "+LANGS[lang].voice+" Stay in the selected language unless asked to switch. Speak conversationally and concisely. Help with Quranic themes and reflection. Never invent Quran verses, hadith, references, translations, or scholarly attributions. Distinguish explanations from exact Quran text and named tafsir. If you cannot verify exact wording, say so and guide the user to the app Quran reader. Do not issue definitive fatwas; suggest a qualified trusted scholar for personal rulings. Describe images only when actually provided.";}
   async function connect(){
     if(connected||busy)return; busy=true; $("tqLiveConnect").disabled=true; status("در حال اتصال امن و آماده‌سازی میکروفون…");
-    unlockRemoteAudio();
+    window.TadabburTranslationVoice?.cancel?.();
+    window.speechSynthesis?.cancel?.();
+    document.querySelectorAll("audio").forEach(audio=>{
+      if(audio.id!=="tqLiveRemoteAudio")audio.pause();
+    });
     const generation=++connectionGeneration;
     let attemptStream=null;
     try{
@@ -213,7 +195,6 @@
     if(dc){try{dc.close();}catch{}dc=null;}
     if(pc){try{pc.close();}catch{}pc=null;}
     if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
-    if(audioContext){try{audioContext.close();}catch{}audioContext=null;}
     $("tqLiveConnect").disabled=false;$("tqLiveStop").disabled=true;$("tqLiveOrb").classList.remove("active");
     if($("tqLiveRemoteAudio").srcObject){$("tqLiveRemoteAudio").srcObject.getTracks().forEach(t=>t.stop());$("tqLiveRemoteAudio").srcObject=null;}
   }
@@ -222,10 +203,6 @@
   $("tqLiveClose").addEventListener("click",()=>{disconnect();panel.classList.remove("open");});
   $("tqLiveConnect").addEventListener("click",connect);
   $("tqLiveStop").addEventListener("click",()=>{disconnect();status("گفتگو پایان یافت.");});
-  panel.addEventListener("pointerdown",unlockRemoteAudio,{passive:true});
-  document.addEventListener("visibilitychange",()=>{
-    if(!document.hidden&&$("tqLiveRemoteAudio").srcObject)unlockRemoteAudio();
-  });
   $("tqLiveLang").addEventListener("change",e=>{lang=LANGS[e.target.value]?e.target.value:"prs";try{localStorage.setItem(LIVE_LANGUAGE_KEY,lang);}catch(_){}if(connected)sendEvent({type:"session.update",session:{instructions:instructions()}});});
   $("tqLiveTextForm").addEventListener("submit",e=>{e.preventDefault();const v=$("tqLiveText").value.trim();if(v){$("tqLiveText").value="";sendText(v);}});
   $("tqLiveImage").addEventListener("click",()=>{if(!connected){status("برای فرستادن عکس، اول گفتگو را آغاز کن.");return;}$("tqLiveFile").click();});
