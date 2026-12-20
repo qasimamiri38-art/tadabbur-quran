@@ -1,0 +1,204 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+
+/* Begin PBXBuildFile section */
+        B10000000000000000000001 /* TadabburQuranApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* TadabburQuranApp.swift */; };
+        B10000000000000000000002 /* TadabburWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* TadabburWebView.swift */; };
+        B10000000000000000000003 /* TadabburNativeAudioBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* TadabburNativeAudioBridge.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+        A10000000000000000000001 /* TadabburQuranApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TadabburQuranApp.swift; sourceTree = "<group>"; };
+        A10000000000000000000002 /* TadabburWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TadabburWebView.swift; sourceTree = "<group>"; };
+        A10000000000000000000003 /* TadabburNativeAudioBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TadabburNativeAudioBridge.swift; sourceTree = "<group>"; };
+        A10000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+        A10000000000000000000005 /* TadabburQuranApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TadabburQuranApp.entitlements; sourceTree = "<group>"; };
+        A10000000000000000000006 /* TadabburQuran.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TadabburQuran.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+        C10000000000000000000001 = {
+            isa = PBXGroup;
+            children = (
+                C10000000000000000000002 /* TadabburQuranApp */,
+                C10000000000000000000003 /* Products */,
+            );
+            sourceTree = "<group>";
+        };
+        C10000000000000000000002 /* TadabburQuranApp */ = {
+            isa = PBXGroup;
+            children = (
+                A10000000000000000000001 /* TadabburQuranApp.swift */,
+                A10000000000000000000002 /* TadabburWebView.swift */,
+                A10000000000000000000003 /* TadabburNativeAudioBridge.swift */,
+                A10000000000000000000004 /* Info.plist */,
+                A10000000000000000000005 /* TadabburQuranApp.entitlements */,
+            );
+            path = TadabburQuranApp;
+            sourceTree = "<group>";
+        };
+        C10000000000000000000003 /* Products */ = {
+            isa = PBXGroup;
+            children = (A10000000000000000000006 /* TadabburQuran.app */);
+            name = Products;
+            sourceTree = "<group>";
+        };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+        D10000000000000000000001 /* TadabburQuran */ = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = E10000000000000000000002 /* Build configuration list for PBXNativeTarget "TadabburQuran" */;
+            buildPhases = (
+                D10000000000000000000002 /* Sources */,
+                D10000000000000000000003 /* Frameworks */,
+                D10000000000000000000004 /* Resources */,
+            );
+            buildRules = ();
+            dependencies = ();
+            name = TadabburQuran;
+            productName = TadabburQuran;
+            productReference = A10000000000000000000006 /* TadabburQuran.app */;
+            productType = "com.apple.product-type.application";
+        };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+        F10000000000000000000001 /* Project object */ = {
+            isa = PBXProject;
+            attributes = {
+                BuildIndependentTargetsInParallel = 1;
+                LastSwiftUpdateCheck = 1600;
+                LastUpgradeCheck = 1600;
+                TargetAttributes = {
+                    D10000000000000000000001 = {
+                        CreatedOnToolsVersion = 16.0;
+                    };
+                };
+            };
+            buildConfigurationList = E10000000000000000000001 /* Build configuration list for PBXProject "TadabburQuran" */;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            hasScannedForEncodings = 0;
+            knownRegions = (en, Base);
+            mainGroup = C10000000000000000000001;
+            productRefGroup = C10000000000000000000003 /* Products */;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (D10000000000000000000001 /* TadabburQuran */);
+        };
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+        D10000000000000000000002 /* Sources */ = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (
+                B10000000000000000000001 /* TadabburQuranApp.swift in Sources */,
+                B10000000000000000000002 /* TadabburWebView.swift in Sources */,
+                B10000000000000000000003 /* TadabburNativeAudioBridge.swift in Sources */,
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+        D10000000000000000000003 /* Frameworks */ = {
+            isa = PBXFrameworksBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+        D10000000000000000000004 /* Resources */ = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+        E10000000000000000000003 /* Debug */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                CODE_SIGN_STYLE = Automatic;
+                CODE_SIGN_ENTITLEMENTS = TadabburQuranApp/TadabburQuranApp.entitlements;
+                CURRENT_PROJECT_VERSION = 1;
+                DEVELOPMENT_TEAM = "";
+                INFOPLIST_FILE = TadabburQuranApp/Info.plist;
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+                MARKETING_VERSION = 1.0;
+                PRODUCT_BUNDLE_IDENTIFIER = com.tadabburquran.app;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SWIFT_EMIT_LOC_STRINGS = YES;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+        E10000000000000000000004 /* Release */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                CODE_SIGN_STYLE = Automatic;
+                CODE_SIGN_ENTITLEMENTS = TadabburQuranApp/TadabburQuranApp.entitlements;
+                CURRENT_PROJECT_VERSION = 1;
+                DEVELOPMENT_TEAM = "";
+                INFOPLIST_FILE = TadabburQuranApp/Info.plist;
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+                MARKETING_VERSION = 1.0;
+                PRODUCT_BUNDLE_IDENTIFIER = com.tadabburquran.app;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SWIFT_EMIT_LOC_STRINGS = YES;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Release;
+        };
+        E10000000000000000000005 /* Debug */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                SDKROOT = iphoneos;
+                SWIFT_VERSION = 5.0;
+            };
+            name = Debug;
+        };
+        E10000000000000000000006 /* Release */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                SDKROOT = iphoneos;
+                SWIFT_VERSION = 5.0;
+            };
+            name = Release;
+        };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+        E10000000000000000000001 /* Build configuration list for PBXProject "TadabburQuran" */ = {
+            isa = XCConfigurationList;
+            buildConfigurations = (E10000000000000000000005 /* Debug */, E10000000000000000000006 /* Release */);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        E10000000000000000000002 /* Build configuration list for PBXNativeTarget "TadabburQuran" */ = {
+            isa = XCConfigurationList;
+            buildConfigurations = (E10000000000000000000003 /* Debug */, E10000000000000000000004 /* Release */);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+/* End XCConfigurationList section */
+    };
+    rootObject = F10000000000000000000001 /* Project object */;
+}
