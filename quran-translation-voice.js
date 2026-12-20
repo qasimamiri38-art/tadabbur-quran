@@ -5,28 +5,10 @@
   const STORAGE_KEY = "tadabbur-spoken-translation-enabled";
   let enabled = localStorage.getItem(STORAGE_KEY) !== "false";
   const cache = new Map();
-  let speakingChain = Promise.resolve();
   let speechGeneration = 0;
   let activeUtterance = null;
   let activeSpeechFinish = null;
   let activeSynth = null;
-
-  function waitForVoices() {
-    const synth = window.speechSynthesis;
-    if (!synth) return Promise.resolve([]);
-    const voices = synth.getVoices?.() || [];
-    if (voices.length) return Promise.resolve(voices);
-    return new Promise(resolve => {
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        resolve(synth.getVoices?.() || []);
-      };
-      synth.addEventListener?.("voiceschanged", finish, { once: true });
-      window.setTimeout(finish, 1200);
-    });
-  }
 
   function choosePersianVoice(voices) {
     const persian = voices.filter(v => /^(fa|prs)(-|$)/i.test(v.lang || ""));
@@ -54,7 +36,7 @@
     return String(text).trim();
   }
 
-  async function speak(text, force = false) {
+  function speak(text, force = false) {
     if ((!enabled && !force) || !("speechSynthesis" in window)) return false;
     const generation=++speechGeneration;
     const synth = window.speechSynthesis;
@@ -65,11 +47,9 @@
       activeUtterance=null;
       activeSynth=null;
     }
-    synth.resume?.();
-    const voices = await waitForVoices();
-    if(generation!==speechGeneration)return false;
+    const voices = synth.getVoices?.() || [];
     const voice = choosePersianVoice(voices);
-    const speakTask = () => new Promise(resolve => {
+    return new Promise(resolve => {
       if(generation!==speechGeneration){resolve(false);return;}
       let resolved = false;
       let watchdog = null;
@@ -106,10 +86,10 @@
           fallback.onerror = () => {finish(false);};
           synth.speak(fallback);
         };
-        synth.resume();
         activeUtterance=utterance;
         activeSynth=synth;
         activeSpeechFinish=finish;
+        synth.resume();
         synth.speak(utterance);
         const watchdogMs = Math.max(60000, Math.min(180000, text.length * 250));
         watchdog = window.setTimeout(() => {
@@ -118,8 +98,6 @@
         }, watchdogMs);
       } catch (_) { finish(false); }
     });
-    speakingChain = speakingChain.then(speakTask, speakTask);
-    return await speakingChain;
   }
 
   window.TadabburTranslationVoice = {

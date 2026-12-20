@@ -45,35 +45,16 @@
   const $ = id => document.getElementById(id);
   const messages = $("tadabburAiMessages");
   function addMessage(text, who) { const el=document.createElement("div"); el.className="tadabburAiMsg "+who; el.textContent=text; messages.appendChild(el); messages.scrollTop=messages.scrollHeight; return el; }
-  async function waitForVoices() {
-    if (!("speechSynthesis" in window)) return [];
-    const synth = window.speechSynthesis;
-    let voices = synth.getVoices?.() || [];
-    if (voices.length) return voices;
-    voices = await new Promise(resolve => {
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        resolve(synth.getVoices?.() || []);
-      };
-      synth.addEventListener?.("voiceschanged", finish, { once: true });
-      window.setTimeout(finish, 1200);
-    });
-    return voices;
-  }
-  async function speak(text) {
+  function speak(text) {
     if (!voiceEnabled) return;
     const generation=++assistantSpeechGeneration;
     if (language === "prs" && window.TadabburTranslationVoice?.speakText) {
-      const spoken = await window.TadabburTranslationVoice.speakText(text);
-      if(generation!==assistantSpeechGeneration)return;
-      if (spoken) return;
+      window.TadabburTranslationVoice.speakText(text);
+      return;
     }
     if (!("speechSynthesis" in window)) return;
     const synth = window.speechSynthesis;
-    const voices = await waitForVoices();
-    if(generation!==assistantSpeechGeneration)return;
+    const voices = synth.getVoices?.() || [];
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const wanted = LANGS[language].voice;

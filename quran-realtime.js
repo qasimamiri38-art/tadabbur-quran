@@ -50,7 +50,7 @@
   launch.id="tqLiveLaunch"; launch.type="button"; launch.textContent="🎙 گفت‌وگوی زنده";
   launch.setAttribute("aria-label","گفت‌وگوی زنده با راهنمای قرآن");
   const panel=document.createElement("section"); panel.id="tqLivePanel"; panel.setAttribute("aria-label","گفت‌وگوی زنده تدبر القرآن");
-  panel.innerHTML = '<div id="tqLiveTop"><strong>✨ راهنمای هوشمند تدبر القرآن</strong><button id="tqLiveClose" type="button">بستن ×</button></div><select id="tqLiveLang" aria-label="زبان گفتگو"><option value="prs">دری</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select><div id="tqLiveState">برای آغاز، دکمهٔ اتصال را بزنید.</div><div id="tqLiveOrb">۞</div><div id="tqLiveMessages" aria-live="polite"></div><div id="tqLiveTools"><button id="tqLiveConnect" class="primary" type="button">🎧 آغاز گفتگو</button><button id="tqLiveStop" type="button" disabled>پایان گفتگو</button><button id="tqLiveImage" type="button">📷 فرستادن عکس</button><input id="tqLiveFile" type="file" accept="image/*" capture="environment" hidden><img id="tqLivePreview" alt="پیش‌نمایش تصویر"></div><form id="tqLiveTextForm"><textarea id="tqLiveText" rows="1" placeholder="پیام خود را بنویسید…"></textarea><button id="tqLiveSend" type="submit">ارسال</button></form><audio id="tqLiveRemoteAudio" autoplay playsinline></audio>';
+  panel.innerHTML = '<div id="tqLiveTop"><strong>✨ راهنمای هوشمند تدبر القرآن</strong><button id="tqLiveClose" type="button">بستن ×</button></div><select id="tqLiveLang" aria-label="زبان گفتگو"><option value="prs">دری</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="en">English</option><option value="ru">Русский</option></select><div id="tqLiveState">برای آغاز، دکمهٔ اتصال را بزنید.</div><div id="tqLiveOrb">۞</div><div id="tqLiveMessages" aria-live="polite"></div><div id="tqLiveTools"><button id="tqLiveConnect" class="primary" type="button">🎧 آغاز گفتگو</button><button id="tqLiveAudioEnable" type="button">🔊 فعال‌کردن صدا</button><button id="tqLiveStop" type="button" disabled>پایان گفتگو</button><button id="tqLiveImage" type="button">📷 فرستادن عکس</button><input id="tqLiveFile" type="file" accept="image/*" capture="environment" hidden><img id="tqLivePreview" alt="پیش‌نمایش تصویر"></div><form id="tqLiveTextForm"><textarea id="tqLiveText" rows="1" placeholder="پیام خود را بنویسید…"></textarea><button id="tqLiveSend" type="submit">ارسال</button></form><audio id="tqLiveRemoteAudio" autoplay playsinline></audio>';
   document.body.append(launch,panel);
   const $=id=>document.getElementById(id);
   const messages=$("tqLiveMessages");
@@ -65,7 +65,9 @@
     if(stream && audio.srcObject!==stream)audio.srcObject=stream;
     const attempts=[0,150,500,1200];
     attempts.forEach(delay=>window.setTimeout(()=>{
-      if(audio.srcObject)audio.play().catch(()=>{});
+      if(audio.srcObject)audio.play().catch(()=>{
+        status("برای شنیدن پاسخ، دکمهٔ «فعال‌کردن صدا» را لمس کنید.");
+      });
     },delay));
   }
   function instructions(){return "You are the warm, patient Quran guide inside Tadabbur Al-Quran. "+LANGS[lang].voice+" Stay in the selected language unless asked to switch. Speak conversationally and concisely. Help with Quranic themes and reflection. Never invent Quran verses, hadith, references, translations, or scholarly attributions. Distinguish explanations from exact Quran text and named tafsir. If you cannot verify exact wording, say so and guide the user to the app Quran reader. Do not issue definitive fatwas; suggest a qualified trusted scholar for personal rulings. Describe images only when actually provided.";}
@@ -202,6 +204,14 @@
   launch.addEventListener("click",()=>{panel.classList.add("open");$("tqLiveLang").value=lang;});
   $("tqLiveClose").addEventListener("click",()=>{disconnect();panel.classList.remove("open");});
   $("tqLiveConnect").addEventListener("click",connect);
+  $("tqLiveAudioEnable").addEventListener("click",()=>{
+    const audio=$("tqLiveRemoteAudio");
+    if(!audio.srcObject){status("اول گفتگو را آغاز کنید تا صدای راهنما آماده شود.");return;}
+    audio.muted=false;
+    audio.play().then(()=>status("صدای راهنما فعال شد.")).catch(error=>{
+      status(error.message||"پخش صدا در این مرورگر اجازه داده نشد.");
+    });
+  });
   $("tqLiveStop").addEventListener("click",()=>{disconnect();status("گفتگو پایان یافت.");});
   $("tqLiveLang").addEventListener("change",e=>{lang=LANGS[e.target.value]?e.target.value:"prs";try{localStorage.setItem(LIVE_LANGUAGE_KEY,lang);}catch(_){}if(connected)sendEvent({type:"session.update",session:{instructions:instructions()}});});
   $("tqLiveTextForm").addEventListener("submit",e=>{e.preventDefault();const v=$("tqLiveText").value.trim();if(v){$("tqLiveText").value="";sendText(v);}});
