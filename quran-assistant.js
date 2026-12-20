@@ -85,7 +85,7 @@
     panel.dir=(language==="ar"||language==="fa"||language==="prs")?"rtl":"ltr";
     if(reset){messages.innerHTML="";addMessage(cfg.hello,"bot");}
   }
-  launcher.addEventListener("click",()=>{panel.classList.add("open");renderLanguage(!messages.children.length);enableVoice();$("tadabburAiInput").focus();});
+  launcher.addEventListener("click",()=>{const liveLauncher=document.getElementById("tqLiveLaunch");if(liveLauncher){liveLauncher.click();return;}panel.classList.add("open");renderLanguage(!messages.children.length);enableVoice();$("tadabburAiInput").focus();});
   $("tadabburAiAudio").addEventListener("click",enableVoice);
   $("tadabburAiClose").addEventListener("click",()=>panel.classList.remove("open"));
   $("tadabburAiLang").addEventListener("change",e=>{language=e.target.value;history=[];renderLanguage(true);if(voiceEnabled)speak(LANGS[language].hello);});
