@@ -18,6 +18,7 @@
   } catch (_) {}
 
   let pc = null, dc = null, localStream = null, connected = false, busy = false;
+  let audioContext = null;
   const style = document.createElement("style");
   style.textContent = `
   #tqLiveLaunch{position:fixed;z-index:10000;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));border:1px solid #d8b66b;border-radius:999px;padding:13px 17px;background:linear-gradient(135deg,#b28b42,#f0d58e);color:#10251b;font:700 15px system-ui;box-shadow:0 6px 24px #0008}
@@ -62,6 +63,20 @@
     audio.muted=false;
     audio.volume=1;
     audio.play().catch(()=>{});
+    try {
+      const AudioContext=window.AudioContext||window.webkitAudioContext;
+      if(AudioContext){
+        audioContext ||= new AudioContext();
+        if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});
+        const oscillator=audioContext.createOscillator();
+        const gain=audioContext.createGain();
+        gain.gain.value=0;
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime+0.01);
+      }
+    } catch (_) {}
   }
   function ensureRemoteAudioPlaying(stream) {
     const audio=$("tqLiveRemoteAudio");

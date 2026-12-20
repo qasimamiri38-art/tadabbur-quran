@@ -7,22 +7,10 @@
   const cache = new Map();
   let currentUtterance = null;
 
-  async function choosePersianVoice() {
+  function choosePersianVoice() {
     const synth = window.speechSynthesis;
     if (!synth) return null;
-    let voices = synth.getVoices?.() || [];
-    if (!voices.length) {
-      voices = await new Promise(resolve => {
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          resolve(synth.getVoices?.() || []);
-        };
-        synth.addEventListener?.("voiceschanged", finish, { once: true });
-        window.setTimeout(finish, 700);
-      });
-    }
+    const voices = synth.getVoices?.() || [];
     const persian = voices.filter(v => /^(fa|prs)(-|$)/i.test(v.lang || ""));
     const femaleHint = /female|woman|zira|sara|sahar|shabnam|farah|ava|niloofar|parisa|samantha|karen|moira|tessa|victoria/i;
     return persian.find(v => v.gender === "female") ||
@@ -48,10 +36,10 @@
     return String(text).trim();
   }
 
-  async function speak(text, force = false) {
+  function speak(text, force = false) {
     if ((!enabled && !force) || !("speechSynthesis" in window)) return false;
     const synth = window.speechSynthesis;
-    const voice = await choosePersianVoice();
+    const voice = choosePersianVoice();
     return new Promise(resolve => {
       try {
         synth.cancel();
