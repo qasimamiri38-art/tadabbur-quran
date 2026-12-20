@@ -63,7 +63,14 @@
       const tokenResponse=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({language:lang})});
       const tokenData=await tokenResponse.json();
       if(!tokenResponse.ok||!tokenData.value)throw new Error(tokenData.message||"کلید اتصال آماده نیست. تنظیمات سرور را بررسی کنید.");
-      localStream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if (!window.isSecureContext) throw new Error("برای استفاده از میکروفون، اپ را با آدرس امن HTTPS باز کن.");
+      if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } else if (typeof navigator.webkitGetUserMedia === "function") {
+        localStream = await new Promise((resolve, reject) => navigator.webkitGetUserMedia({ audio: true }, resolve, reject));
+      } else {
+        throw new Error("این مرورگر دسترسی میکروفون را پشتیبانی نمی‌کند. اپ را مستقیماً در Safari باز کن و اجازهٔ Microphone را فعال کن.");
+      }
       pc=new RTCPeerConnection();
       $("tqLiveRemoteAudio").srcObject=null;
       pc.ontrack=e=>{$("tqLiveRemoteAudio").srcObject=e.streams[0];$("tqLiveRemoteAudio").play().catch(()=>{});};
