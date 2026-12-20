@@ -45,17 +45,29 @@
   const $ = id => document.getElementById(id);
   const messages = $("tadabburAiMessages");
   function addMessage(text, who) { const el=document.createElement("div"); el.className="tadabburAiMsg "+who; el.textContent=text; messages.appendChild(el); messages.scrollTop=messages.scrollHeight; return el; }
-  function speak(text) {
+  async function speak(text) {
     if (!voiceEnabled) return;
     if (language === "prs" && window.TadabburTranslationVoice?.speakText) {
-      window.TadabburTranslationVoice.speakText(text);
-      return;
+      const spoken = await window.TadabburTranslationVoice.speakText(text);
+      if (spoken !== false) return;
     }
     if (!("speechSynthesis" in window)) return;
     const synth = window.speechSynthesis;
+    let voices = synth.getVoices?.() || [];
+    if (!voices.length) {
+      voices = await new Promise(resolve => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          resolve(synth.getVoices?.() || []);
+        };
+        synth.addEventListener?.("voiceschanged", finish, { once: true });
+        window.setTimeout(finish, 700);
+      });
+    }
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    const voices = synth.getVoices();
     const wanted = LANGS[language].voice;
     const base = wanted.split("-")[0].toLowerCase();
     const matching = voices.filter(v => v.lang.toLowerCase() === wanted.toLowerCase() || v.lang.toLowerCase().startsWith(base + "-"));

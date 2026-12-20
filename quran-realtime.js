@@ -56,16 +56,41 @@
   function status(t){$("tqLiveState").textContent=t;}
   function add(text,who){if(!text)return;const el=document.createElement("div");el.className="tqLiveMsg "+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;}
   function sendEvent(obj){if(dc&&dc.readyState==="open")dc.send(JSON.stringify(obj));}
+  function unlockRemoteAudio() {
+    const audio=$("tqLiveRemoteAudio");
+    if(!audio)return;
+    audio.muted=false;
+    audio.volume=1;
+    audio.play().catch(()=>{});
+  }
+  function ensureRemoteAudioPlaying(stream) {
+    const audio=$("tqLiveRemoteAudio");
+    if(!audio)return;
+    audio.muted=false;
+    audio.volume=1;
+    if(stream && audio.srcObject!==stream)audio.srcObject=stream;
+    const attempts=[0,150,500,1200];
+    attempts.forEach(delay=>window.setTimeout(()=>{
+      if(audio.srcObject)audio.play().catch(()=>{});
+    },delay));
+  }
   function instructions(){return "You are the warm, patient Quran guide inside Tadabbur Al-Quran. "+LANGS[lang].voice+" Stay in the selected language unless asked to switch. Speak conversationally and concisely. Help with Quranic themes and reflection. Never invent Quran verses, hadith, references, translations, or scholarly attributions. Distinguish explanations from exact Quran text and named tafsir. If you cannot verify exact wording, say so and guide the user to the app Quran reader. Do not issue definitive fatwas; suggest a qualified trusted scholar for personal rulings. Describe images only when actually provided.";}
   async function connect(){
     if(connected||busy)return; busy=true; $("tqLiveConnect").disabled=true; status("در حال اتصال امن و آماده‌سازی میکروفون…");
+    unlockRemoteAudio();
     try{
       const tokenResponse=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({language:lang})});
       const tokenData=await tokenResponse.json();
       if(!tokenResponse.ok||!tokenData.value)throw new Error(tokenData.message||"کلید اتصال آماده نیست. تنظیمات سرور را بررسی کنید.");
       if (!window.isSecureContext) throw new Error("برای استفاده از میکروفون، اپ را با آدرس امن HTTPS باز کن.");
       if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
       } else if (typeof navigator.webkitGetUserMedia === "function") {
         localStream = await new Promise((resolve, reject) => navigator.webkitGetUserMedia({ audio: true }, resolve, reject));
       } else {
@@ -73,7 +98,10 @@
       }
       pc=new RTCPeerConnection();
       $("tqLiveRemoteAudio").srcObject=null;
-      pc.ontrack=e=>{$("tqLiveRemoteAudio").srcObject=e.streams[0];$("tqLiveRemoteAudio").play().catch(()=>{});};
+      pc.ontrack=e=>{
+        const stream=e.streams?.[0]||(e.track?new MediaStream([e.track]):null);
+        ensureRemoteAudioPlaying(stream);
+      };
       localStream.getTracks().forEach(track=>pc.addTrack(track,localStream));
       dc=pc.createDataChannel("oai-events");
       dc.onopen=()=>{connected=true;busy=false;$("tqLiveConnect").disabled=true;$("tqLiveStop").disabled=false;$("tqLiveOrb").classList.add("active");status("وصل شدی؛ صحبت کن، من گوش می‌دهم.");sendEvent({type:"session.update",session:{type:"realtime",instructions:instructions(),output_modalities:["audio"],audio:{output:{voice:"shimmer"}}}});};
@@ -91,7 +119,18 @@
       const sdpResponse=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{"Authorization":"Bearer "+tokenData.value,"Content-Type":"application/sdp"},body:offer.sdp});
       if(!sdpResponse.ok)throw new Error("اتصال صوتی برقرار نشد ("+sdpResponse.status+").");
       await pc.setRemoteDescription({type:"answer",sdp:await sdpResponse.text()});
-    }catch(e){busy=false;disconnect();status(e.message||"اتصال برقرار نشد.");}
+    }catch(e){
+      busy=false;disconnect();
+      let message=e.message||"اتصال برقرار نشد.";
+      if(e.name==="NotAllowedError"||e.name==="PermissionDeniedError"){
+        message="اجازهٔ میکروفون گرفته نشده است. Safari را باز کنید و Settings > Safari > Microphone را برای این سایت Allow کنید.";
+      }else if(e.name==="NotFoundError"){
+        message="میکروفون در این دستگاه پیدا نشد.";
+      }else if(e.name==="NotReadableError"){
+        message="میکروفون توسط برنامهٔ دیگری استفاده می‌شود. اپ را ببندید و دوباره تلاش کنید.";
+      }
+      status(message);
+    }
   }
   function disconnect(){
     connected=false;busy=false;
@@ -106,6 +145,10 @@
   $("tqLiveClose").addEventListener("click",()=>{disconnect();panel.classList.remove("open");});
   $("tqLiveConnect").addEventListener("click",connect);
   $("tqLiveStop").addEventListener("click",()=>{disconnect();status("گفتگو پایان یافت.");});
+  panel.addEventListener("pointerdown",unlockRemoteAudio,{passive:true});
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden&&$("tqLiveRemoteAudio").srcObject)unlockRemoteAudio();
+  });
   $("tqLiveLang").addEventListener("change",e=>{lang=LANGS[e.target.value]?e.target.value:"prs";try{localStorage.setItem(LIVE_LANGUAGE_KEY,lang);}catch(_){}if(connected)sendEvent({type:"session.update",session:{instructions:instructions()}});});
   $("tqLiveTextForm").addEventListener("submit",e=>{e.preventDefault();const v=$("tqLiveText").value.trim();if(v){$("tqLiveText").value="";sendText(v);}});
   $("tqLiveImage").addEventListener("click",()=>{if(!connected){status("برای فرستادن عکس، اول گفتگو را آغاز کن.");return;}$("tqLiveFile").click();});

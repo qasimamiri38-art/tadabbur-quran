@@ -7,12 +7,29 @@
   const cache = new Map();
   let currentUtterance = null;
 
-  function chooseFemalePersianVoice() {
-    const voices = window.speechSynthesis?.getVoices?.() || [];
+  async function choosePersianVoice() {
+    const synth = window.speechSynthesis;
+    if (!synth) return null;
+    let voices = synth.getVoices?.() || [];
+    if (!voices.length) {
+      voices = await new Promise(resolve => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          resolve(synth.getVoices?.() || []);
+        };
+        synth.addEventListener?.("voiceschanged", finish, { once: true });
+        window.setTimeout(finish, 700);
+      });
+    }
     const persian = voices.filter(v => /^(fa|prs)(-|$)/i.test(v.lang || ""));
     const femaleHint = /female|woman|zira|sara|sahar|shabnam|farah|ava|niloofar|parisa|samantha|karen|moira|tessa|victoria/i;
     return persian.find(v => v.gender === "female") ||
-      persian.find(v => femaleHint.test(v.name || "")) || null;
+      persian.find(v => femaleHint.test(v.name || "")) ||
+      persian.find(v => v.localService) ||
+      persian[0] ||
+      null;
   }
 
   async function translationFor(surah, ayah) {
@@ -31,29 +48,24 @@
     return String(text).trim();
   }
 
-  function speak(text, force = false) {
-    if ((!enabled && !force) || !("speechSynthesis" in window)) return Promise.resolve();
-    const voice = chooseFemalePersianVoice();
-    if (!voice) {
-      const status = document.getElementById("status");
-      if (status) status.textContent = "صدای زنانهٔ دری/فارسی در این دستگاه موجود نیست؛ صدای دیگری را جایگزین نمی‌کنیم.";
-      return Promise.resolve();
-    }
+  async function speak(text, force = false) {
+    if ((!enabled && !force) || !("speechSynthesis" in window)) return false;
+    const synth = window.speechSynthesis;
+    const voice = await choosePersianVoice();
     return new Promise(resolve => {
       try {
-        const synth = window.speechSynthesis;
         synth.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.voice = voice;
-        utterance.lang = voice.lang;
+        if (voice) utterance.voice = voice;
+        utterance.lang = voice?.lang || "fa-IR";
         utterance.rate = 0.88;
         utterance.pitch = 1.04;
         utterance.volume = 1;
-        utterance.onend = resolve;
-        utterance.onerror = resolve;
+        utterance.onend = () => resolve(true);
+        utterance.onerror = () => resolve(false);
         synth.resume();
         synth.speak(utterance);
-      } catch (_) { resolve(); }
+      } catch (_) { resolve(false); }
     });
   }
 
@@ -66,7 +78,7 @@
       const text = await translationFor(Number(surah), Number(ayah));
       await speak(text);
     },
-    async speakText(text) { if (text) await speak(String(text), true); }
+    async speakText(text) { return text ? await speak(String(text), true) : false; }
   };
   document.addEventListener("tadabbur:translation-voice", event => {
     const action = event.detail?.action;
