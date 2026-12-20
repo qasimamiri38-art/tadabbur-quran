@@ -77,7 +77,9 @@
       localStream.getTracks().forEach(track=>pc.addTrack(track,localStream));
       dc=pc.createDataChannel("oai-events");
       dc.onopen=()=>{connected=true;busy=false;$("tqLiveConnect").disabled=true;$("tqLiveStop").disabled=false;$("tqLiveOrb").classList.add("active");status("وصل شدی؛ صحبت کن، من گوش می‌دهم.");sendEvent({type:"session.update",session:{type:"realtime",instructions:instructions(),output_modalities:["audio"],audio:{output:{voice:"shimmer"}}}});};
-      dc.onerror=()=>status("کانال گفتگو خطا داد؛ لطفاً اتصال را دوباره آغاز کن.");\n      dc.onclose=()=>{if(connected){status("کانال گفتگو بسته شد.");disconnect();}};\n      dc.onmessage=e=>{let d;try{d=JSON.parse(e.data);}catch{return;}
+      dc.onerror=()=>status("کانال گفتگو خطا داد؛ لطفاً اتصال را دوباره آغاز کن.");
+      dc.onclose=()=>{if(connected){status("کانال گفتگو بسته شد.");disconnect();}};
+      dc.onmessage=e=>{let d;try{d=JSON.parse(e.data);}catch{return;}
         if(d.type==="input_audio_buffer.speech_started")status("صدایت را می‌شنوم…");
         if(d.type==="input_audio_buffer.speech_stopped")status("در حال پاسخ‌گویی…");
         if(d.type==="response.output_audio_transcript.done"&&d.transcript)add(d.transcript,"bot");
@@ -86,7 +88,8 @@
         if(d.type==="error"){status(d.error?.message||"در گفتگو خطایی رخ داد.");}
         if(d.type==="response.done")status("گوش می‌دهم؛ هر وقت خواستی صحبت کن.");
       };
-      pc.onconnectionstatechange=()=>{if(!pc)return;const state=pc.connectionState;if(state==="connecting")status("در حال برقراری ارتباط صوتی…");if(state==="connected")status("ارتباط برقرار شد؛ منتظر فعال‌شدن کانال گفتگو هستم…");if(state==="failed"){status("ارتباط صوتی ناموفق بود. اتصال اینترنت یا پشتیبانی WebRTC مرورگر را بررسی کن.");disconnect();}};\n      pc.oniceconnectionstatechange=()=>{if(!pc)return;if(pc.iceConnectionState==="checking")status("در حال بررسی مسیر ارتباط صوتی…");if(pc.iceConnectionState==="failed"){status("مسیر ارتباط صوتی برقرار نشد؛ لطفاً دوباره تلاش کن.");disconnect();}};
+      pc.onconnectionstatechange=()=>{if(!pc)return;const state=pc.connectionState;if(state==="connecting")status("در حال برقراری ارتباط صوتی…");if(state==="connected")status("ارتباط برقرار شد؛ منتظر فعال‌شدن کانال گفتگو هستم…");if(state==="failed"){status("ارتباط صوتی ناموفق بود. اتصال اینترنت یا پشتیبانی WebRTC مرورگر را بررسی کن.");disconnect();}};
+      pc.oniceconnectionstatechange=()=>{if(!pc)return;if(pc.iceConnectionState==="checking")status("در حال بررسی مسیر ارتباط صوتی…");if(pc.iceConnectionState==="failed"){status("مسیر ارتباط صوتی برقرار نشد؛ لطفاً دوباره تلاش کن.");disconnect();}};
       const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
       const sdpResponse=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{"Authorization":"Bearer "+tokenData.value,"Content-Type":"application/sdp"},body:offer.sdp});
       if(!sdpResponse.ok){const detail=(await sdpResponse.text()).slice(0,500);let message="";try{const parsed=JSON.parse(detail);message=parsed?.error?.message||parsed?.message||"";}catch{}throw new Error("اتصال صوتی برقرار نشد ("+sdpResponse.status+"). "+(message||detail||"لطفاً دوباره تلاش کن."));}
