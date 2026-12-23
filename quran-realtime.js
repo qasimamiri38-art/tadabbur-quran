@@ -155,15 +155,57 @@
       dc=currentPc.createDataChannel("oai-events");
       const currentDc=dc;
       currentDc.onopen=()=>{if(dc!==currentDc||pc!==currentPc)return;connected=true;busy=false;$("tqLiveConnect").disabled=true;$("tqLiveStop").disabled=false;$("tqLiveOrb").classList.add("active");status("وصل شدی؛ صحبت کن، من گوش می‌دهم.");sendEvent({type:"session.update",session:{type:"realtime",instructions:instructions(),output_modalities:["audio"],audio:{output:{voice:"shimmer"}}}});};
-      currentDc.onmessage=e=>{if(dc!==currentDc||pc!==currentPc)return;let d;try{d=JSON.parse(e.data);}catch{return;}
-        if(d.type==="input_audio_buffer.speech_started")status("صدایت را می‌شنوم…");
-        if(d.type==="input_audio_buffer.speech_stopped")status("در حال پاسخ‌گویی…");
-        if(d.type==="response.output_audio_transcript.done"&&d.transcript)add(d.transcript,"bot");
-        if(d.type==="response.output_text.done"&&d.text)add(d.text,"bot");
-        if(d.type==="conversation.item.input_audio_transcription.completed"&&d.transcript)add(d.transcript,"user");
-        if(d.type==="error"){status(d.error?.message||"در گفتگو خطایی رخ داد.");}
-        if(d.type==="response.done")status("گوش می‌دهم؛ هر وقت خواستی صحبت کن.");
-      };
+      currentDc.onmessage = e => {
+  if (dc !== currentDc || pc !== currentPc) return;
+
+  let d;
+  try {
+    d = JSON.parse(e.data);
+  } catch (error) {
+    console.error("Invalid Realtime event:", e.data);
+    return;
+  }
+
+  console.log("Tadabbur voice event:", d.type, d);
+
+  if (d.type === "input_audio_buffer.speech_started") {
+    status("صدایت را می‌شنوم…");
+  }
+
+  if (d.type === "input_audio_buffer.speech_stopped") {
+    status("در حال پاسخ‌گویی…");
+  }
+
+  if (
+    d.type === "response.output_audio_transcript.done" &&
+    d.transcript
+  ) {
+    add(d.transcript, "bot");
+  }
+
+  if (
+    d.type === "response.output_text.done" &&
+    d.text
+  ) {
+    add(d.text, "bot");
+  }
+
+  if (
+    d.type === "conversation.item.input_audio_transcription.completed" &&
+    d.transcript
+  ) {
+    add(d.transcript, "user");
+  }
+
+  if (d.type === "error") {
+    console.error("Realtime error:", d.error);
+    status(d.error?.message || "در گفتگو خطایی رخ داد.");
+  }
+
+  if (d.type === "response.done") {
+    status("گوش می‌دهم؛ هر وقت خواستی صحبت کن.");
+  }
+};
       currentPc.onconnectionstatechange=()=>{
         if(pc!==currentPc)return;
         if(currentPc.connectionState==="failed"){
