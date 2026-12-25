@@ -38,9 +38,10 @@
   document.head.appendChild(style);
   const launcher = document.createElement("button");
   launcher.id = "tadabburAiLauncher"; launcher.type = "button"; launcher.textContent = "✨ AI";
-  launcher.setAttribute("aria-label","Open Quran assistant");
-  const panel = document.createElement("section"); panel.id = "tadabburAiPanel"; panel.setAttribute("aria-label","Quran assistant");
-  panel.innerHTML = '<div id="tadabburAiHeader"><strong id="tadabburAiTitle"></strong><div style="display:flex;gap:6px"><button type="button" id="tadabburAiAudio" aria-label="Enable spoken answers">🔊 صدا</button><button type="button" id="tadabburAiClose" aria-label="Close">×</button></div></div><select id="tadabburAiLang" aria-label="Assistant language"><option value="en">English</option><option value="fa">فارسی</option><option value="prs">دری</option><option value="ar">العربية</option><option value="ru">Русский</option></select><div id="tadabburAiMessages" role="log" aria-live="polite"></div><form id="tadabburAiForm"><textarea id="tadabburAiInput" rows="2"></textarea><div id="tadabburAiActions"><button type="button" id="tadabburAiVoice"></button><button type="submit" id="tadabburAiSend"></button></div></form><div id="tadabburAiNote">Answers are educational guidance, not a replacement for a qualified scholar. Exact Quran text should be checked in the Quran reader.</div>';
+  launcher.lang = "fa-AF";
+  launcher.setAttribute("aria-label","راهنمای هوشمند قرآن را باز کنید");
+  const panel = document.createElement("section"); panel.id = "tadabburAiPanel"; panel.setAttribute("aria-label","راهنمای هوشمند قرآن");
+  panel.innerHTML = '<div id="tadabburAiHeader"><strong id="tadabburAiTitle"></strong><div style="display:flex;gap:6px"><button type="button" id="tadabburAiAudio" aria-label="صدای دری راهنمای هوشمند را فعال کنید">🔊 صدا</button><button type="button" id="tadabburAiClose" aria-label="راهنمای هوشمند را ببندید">×</button></div></div><select id="tadabburAiLang" aria-label="زبان راهنمای هوشمند"><option value="en">English</option><option value="fa">فارسی</option><option value="prs">دری</option><option value="ar">العربية</option><option value="ru">Русский</option></select><div id="tadabburAiMessages" role="log" aria-live="polite"></div><form id="tadabburAiForm"><textarea id="tadabburAiInput" rows="2" aria-label="پرسش خود را بنویسید"></textarea><div id="tadabburAiActions"><button type="button" id="tadabburAiVoice"></button><button type="submit" id="tadabburAiSend"></button></div></form><div id="tadabburAiNote">Answers are educational guidance, not a replacement for a qualified scholar. Exact Quran text should be checked in the Quran reader.</div>';
   document.body.append(launcher,panel);
   const $ = id => document.getElementById(id);
   const messages = $("tadabburAiMessages");
@@ -48,6 +49,8 @@
   function speak(text) {
     if (!voiceEnabled) return;
     const generation=++assistantSpeechGeneration;
+    // Dari answers always go through the shared female Dari voice layer
+    // (cloud Dari voice when deployed, best device voice otherwise).
     if (language === "prs" && window.TadabburTranslationVoice?.speakText) {
       window.TadabburTranslationVoice.speakText(text);
       return;
@@ -70,7 +73,7 @@
     synth.speak(u);
   }
   function enableVoice() {
-    if (!("speechSynthesis" in window)) {
+    if (!("speechSynthesis" in window) && !window.TadabburTranslationVoice) {
       addMessage(LANGS[language].unsupported, "bot");
       return;
     }
@@ -129,7 +132,7 @@
   $("tadabburAiForm").addEventListener("submit",async e=>{
     e.preventDefault(); const input=$("tadabburAiInput"); const message=input.value.trim(); if(!message)return;
     input.value=""; addMessage(message,"user");
-    const normalized = value => String(value||"").normalize("NFKD").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+    const normalized = value => String(value||"").normalize("NFKD").replace(/[ً-ٰٟـ]/g,"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
     const commandText = normalized(message);
     const asksToPlay = /(?:پخش|بخوان|تلاوت|play|recite|تشغيل)/i.test(commandText);
     const surahSelect = document.getElementById("surah");
@@ -167,5 +170,17 @@
     }catch{pending.remove();addMessage(LANGS[language].error,"bot");}
     finally{$("tadabburAiSend").disabled=false;input.focus();}
   });
+  // Blind-guide mode: loaded from here so index.html needs no change.
+  // It only adds its own button/panel and Dari labels; it does not touch
+  // the player, TV/device connection, or any signalling code.
+  if (!window.TadabburDariGuide) {
+    const guideScript = document.createElement("script");
+    const currentSrc = document.currentScript?.src || "";
+    guideScript.src = currentSrc
+      ? currentSrc.replace(/quran-assistant\.js(\?.*)?$/, "dari-voice-guide.js?v=1")
+      : "dari-voice-guide.js?v=1";
+    guideScript.defer = true;
+    document.body.appendChild(guideScript);
+  }
   renderLanguage(false);
 })();
