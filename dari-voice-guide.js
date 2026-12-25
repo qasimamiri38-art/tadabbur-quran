@@ -505,6 +505,7 @@
     current.maxAlternatives = 1;
     current.continuous = false;
     announce(TEXT.listening);
+    setGuideStatus(TEXT.listening);
     current.onresult = (event) => {
       if (recognition === current) recognition = null;
       noSpeechRestarts = 0;
@@ -584,14 +585,31 @@
    * hidden; their panels stay in the page and the AI guide opens by
    * saying «راهنمای هوشمند» to this switch. */
   #tadabburAiLauncher,#tqLiveLaunch{display:none!important}
-  #tadabburDariGuideButton{position:fixed;z-index:9998;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));width:min(580px,calc(100vw - 16px));border:2px solid #e8cd8a;border-radius:999px;background:radial-gradient(120% 160% at 50% 0%,#2a6b47 0%,#173d2a 55%,#071a12 100%);color:#fbeec4;padding:26px 24px;box-shadow:0 10px 34px #000a,0 0 0 4px #d8b66b26,0 0 28px #d8b66b40,inset 0 1px 0 #ffe9b866;font:800 24px system-ui;letter-spacing:.01em;cursor:pointer;min-height:104px;text-align:center}
-  #tadabburDariGuideButton:active{transform:translateX(-50%) scale(.985)}
-  #tadabburDariGuideButton:focus-visible,#tadabburDariGuidePanel button:focus-visible{outline:3px solid #f1d48f;outline-offset:2px}
-  #tadabburDariGuidePanel{position:fixed;z-index:9999;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));width:min(580px,calc(100vw - 16px));display:none;flex-direction:column;gap:10px;padding:16px;border:1px solid #c9aa65;border-radius:20px;background:#10251b;color:#f8f0df;box-shadow:0 12px 45px #0009;font-family:system-ui,sans-serif}
-  #tadabburDariGuidePanel.open{display:flex}
-  #tadabburDariGuidePanel h2{margin:0;font-size:18px;color:#f1d48f}
-  #tadabburDariGuidePanel button{border:1px solid #c6a967;border-radius:14px;padding:16px;background:#1c5035;color:#fff;font-size:17px;font-weight:700;cursor:pointer;min-height:56px;text-align:right}
-  @media(max-width:600px){#tadabburDariGuideButton{bottom:calc(76px + env(safe-area-inset-bottom));font-size:22px;min-height:96px}#tadabburDariGuidePanel{bottom:calc(188px + env(safe-area-inset-bottom))}}
+  /* Design ported from Karem's approved sample (2026-12-25): dark green
+   * home section, one huge circular green switch with a gold ring,
+   * status line, current surah/reciter line, and the five commands as
+   * wide rows with bright green number circles. Everything is in normal
+   * page flow on the home page — no fixed overlay covering content. */
+  #tadabburDariGuideHome{direction:rtl;box-sizing:border-box;margin:0 auto 22px;padding:28px 18px 8px;max-width:760px;text-align:center;color:#f4f7f2;font-family:system-ui,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#0d3524 0%,#06231a 55%,#04170f 100%);border:1px solid #1d4a34;border-radius:26px}
+  #tadabburDariGuideHome *{box-sizing:border-box}
+  #tadabburDariGuideHome h2{margin:0;font-size:clamp(38px,9vw,56px);line-height:1.25;color:#fff;font-weight:800}
+  #tadabburDariGuideHome .tq-guide-subtitle{margin:8px 0 22px;font-size:clamp(15px,4vw,19px);color:#cfe3d4}
+  #tadabburDariGuideButton{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:0 auto;width:min(78vw,340px);aspect-ratio:1/1;border:5px solid #e3b959;border-radius:50%;background:radial-gradient(circle at 50% 32%,#159a63 0%,#0b6b43 52%,#06452c 100%);color:#fff;padding:26px;box-shadow:0 14px 44px #000a,0 0 0 6px #e3b95922,0 0 42px #159a6355,inset 0 2px 0 #ffffff33;cursor:pointer;text-align:center;font-family:inherit}
+  #tadabburDariGuideButton:active{transform:scale(.985)}
+  #tadabburDariGuideButton .tq-guide-mic{width:52px;height:52px;flex:none}
+  #tadabburDariGuideButton .tq-guide-switch-main{font-size:clamp(24px,6.4vw,32px);font-weight:800;line-height:1.45}
+  #tadabburDariGuideButton .tq-guide-switch-sub{font-size:clamp(14px,3.8vw,17px);line-height:1.7;color:#e7f3ea}
+  #tadabburDariGuideButton:focus-visible,#tadabburDariGuidePanel button:focus-visible{outline:3px solid #f1d48f;outline-offset:3px}
+  #tadabburDariGuideStatus{margin:24px 0 6px;font-size:clamp(19px,5vw,25px);font-weight:800;line-height:1.7;color:#fff}
+  #tadabburDariGuideNow{margin:16px 0 8px;font-size:clamp(16px,4.4vw,20px);color:#e7f3ea}
+  #tadabburDariGuideProgress{height:7px;border-radius:99px;background:#1d4a34;overflow:hidden;margin:0 2px 20px}
+  #tadabburDariGuideProgress i{display:block;height:100%;width:0;background:#2fbf71;border-radius:99px;transition:width .4s linear}
+  #tadabburDariGuidePanel{display:flex;flex-direction:column;gap:12px;padding:6px 0 14px;text-align:right}
+  #tadabburDariGuidePanel h3{margin:6px 0 0;font-size:clamp(22px,5.6vw,28px);color:#fff}
+  #tadabburDariGuidePanel .tq-guide-explain{margin:0 0 6px;font-size:clamp(15px,4vw,18px);line-height:1.9;color:#d7e8db}
+  #tadabburDariGuidePanel button{display:flex;align-items:center;gap:16px;width:100%;border:1px solid #2a5c40;border-radius:20px;padding:14px 18px;background:linear-gradient(180deg,#0e3a28,#082a1d);color:#fff;font-size:clamp(18px,4.8vw,22px);font-weight:700;cursor:pointer;min-height:72px;text-align:right;font-family:inherit}
+  #tadabburDariGuidePanel button .tq-guide-num{flex:none;width:52px;height:52px;border-radius:50%;background:#2fbf71;color:#04240f;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
+  @media(max-width:600px){#tadabburDariGuideHome{padding:22px 12px 4px;border-radius:20px}#tadabburDariGuideButton{width:min(82vw,320px)}}
   `;
   document.head.appendChild(style);
 
@@ -599,7 +617,12 @@
   button.id = "tadabburDariGuideButton";
   button.type = "button";
   button.lang = "fa-AF";
-  button.textContent = TEXT.button;
+  button.innerHTML =
+    '<svg class="tq-guide-mic" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+    '<rect x="9" y="2.5" width="6" height="11" rx="3" fill="#fff"/>' +
+    '<path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>' +
+    '<span class="tq-guide-switch-main">برای شروع، اینجا را لمس کنید</span>' +
+    '<span class="tq-guide-switch-sub">بعد از یک لمس، همه‌چیز با صدا انجام می‌شود</span>';
   button.setAttribute("aria-label", TEXT.buttonLabel);
   button.setAttribute("aria-expanded", "false");
 
@@ -609,36 +632,125 @@
   panel.dir = "rtl";
   panel.setAttribute("aria-label", TEXT.panelLabel);
   panel.innerHTML =
-    "<h2>راهنمای صوتی دری</h2>" +
+    "<h3>رهنمای صوتی</h3>" +
+    '<p class="tq-guide-explain">این پنج فرمان را رهنما با شماره و یکی‌یکی می‌خواند. ' +
+    "کافی است شماره یا خود فرمان را با صدای بلند بگویید؛ لازم نیست صفحه را ببینید.</p>" +
     '<button type="button" id="tadabburDariGuideListen"></button>' +
     '<button type="button" id="tadabburDariGuideHelp"></button>' +
     '<button type="button" id="tadabburDariGuideSurahs"></button>' +
     '<button type="button" id="tadabburDariGuideStop"></button>' +
     '<button type="button" id="tadabburDariGuideClose"></button>';
 
-  document.body.append(button, panel);
+  /* Home-page section in normal flow (never a fixed overlay): title,
+   * subtitle, the circular switch, status, current surah/reciter, and
+   * the five numbered command rows — Karem's approved sample design. */
+  const homeSection = document.createElement("section");
+  homeSection.id = "tadabburDariGuideHome";
+  homeSection.lang = "fa-AF";
+  homeSection.dir = "rtl";
+  homeSection.setAttribute("aria-label", TEXT.panelLabel);
+  homeSection.innerHTML =
+    "<h2>تدبر القرآن</h2>" +
+    '<p class="tq-guide-subtitle">تلاوت قرآن با رهنمایی و فرمان صوتی، برای شنیدن بدون دیدن صفحه</p>';
+  const statusLine = document.createElement("p");
+  statusLine.id = "tadabburDariGuideStatus";
+  statusLine.textContent =
+    "برای شروع، سویچ بزرگ را لمس کنید تا رهنمای صوتی آغاز شود.";
+  const nowLine = document.createElement("p");
+  nowLine.id = "tadabburDariGuideNow";
+  nowLine.hidden = true;
+  const progress = document.createElement("div");
+  progress.id = "tadabburDariGuideProgress";
+  progress.setAttribute("aria-hidden", "true");
+  progress.innerHTML = "<i></i>";
+  progress.hidden = true;
+  homeSection.append(button, statusLine, nowLine, progress, panel);
+  const homePage = document.getElementById("home");
+  if (homePage) homePage.prepend(homeSection);
+  else document.body.append(homeSection);
+
+  function setGuideStatus(text) {
+    const el = document.getElementById("tadabburDariGuideStatus");
+    if (el && text) el.textContent = text;
+  }
+
+  /* Current surah + reciter line, read from the app's own state
+   * (#surah select, #quranReciter select / saved choice). Hidden when
+   * the surah list is not ready yet — never faked. */
+  const DARI_ONES = ["", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه",
+    "ده", "یازده", "دوازده", "سیزده", "چهارده", "پانزده", "شانزده", "هفده", "هجده", "نوزده"];
+  const DARI_TENS = ["", "", "بیست", "سی", "چهل", "پنجاه", "شصت", "هفتاد", "هشتاد", "نود"];
+  function dariNumber(n) {
+    if (n === 100) return "صد";
+    if (n > 100) return "صد و " + dariNumber(n - 100);
+    if (n < 20) return DARI_ONES[n];
+    const rest = n % 10;
+    return DARI_TENS[Math.floor(n / 10)] + (rest ? " و " + DARI_ONES[rest] : "");
+  }
+  function updateNowLine() {
+    const select = document.getElementById("surah");
+    const value = select ? Number(select.value) : NaN;
+    if (!Number.isFinite(value) || value < 1 || value > 114) {
+      nowLine.hidden = true;
+      progress.hidden = true;
+      return;
+    }
+    const row = surahOptions().find((item) => item.value === value);
+    const name = row ? row.arabicName.replace(/^سورة\s*/, "") : "";
+    let edition = document.getElementById("quranReciter")?.value || "";
+    if (!edition) {
+      try { edition = localStorage.getItem("selectedReciter") || ""; } catch (_) {}
+    }
+    const reciter = RECITERS.find((item) => item.edition === edition);
+    nowLine.textContent =
+      "سورهٔ " + name + " (" + dariNumber(value) + ")" +
+      (reciter ? " · قاری: " + reciter.name.replace(/^استاد /, "") : "");
+    nowLine.hidden = false;
+    const audio = document.getElementById("qvAudio");
+    const bar = progress.querySelector("i");
+    if (audio && bar && Number.isFinite(audio.duration) && audio.duration > 0) {
+      progress.hidden = false;
+      bar.style.width = Math.min(100, (audio.currentTime / audio.duration) * 100) + "%";
+    } else {
+      progress.hidden = true;
+    }
+  }
+  updateNowLine();
+  window.setInterval(updateNowLine, 3000);
+  document.addEventListener("change", (event) => {
+    if (event.target && (event.target.id === "surah" || event.target.id === "quranReciter")) {
+      updateNowLine();
+    }
+  });
   const $ = (id) => document.getElementById(id);
-  const setButton = (id, text, label) => {
+  const setButton = (id, text, label, number) => {
     const el = $(id);
-    el.textContent = text;
+    el.innerHTML =
+      '<span class="tq-guide-num" aria-hidden="true">' + number + "</span><span></span>";
+    el.lastChild.textContent = text;
     el.setAttribute("aria-label", label);
     el.lang = "fa-AF";
     return el;
   };
-  setButton("tadabburDariGuideListen", TEXT.listen, TEXT.listenLabel)
+  setButton("tadabburDariGuideListen", MENU[0].label, TEXT.listenLabel, 1)
     .addEventListener("click", listen);
-  setButton("tadabburDariGuideHelp", TEXT.help, TEXT.helpLabel)
+  setButton("tadabburDariGuideHelp", MENU[1].label, TEXT.helpLabel, 2)
     .addEventListener("click", () => runMenuCommand(2));
-  setButton("tadabburDariGuideSurahs", TEXT.surahs, TEXT.surahsLabel)
+  setButton("tadabburDariGuideSurahs", MENU[2].label, TEXT.surahsLabel, 3)
     .addEventListener("click", () => runMenuCommand(3));
-  setButton("tadabburDariGuideStop", TEXT.stop, TEXT.stopLabel)
+  setButton("tadabburDariGuideStop", MENU[3].label, TEXT.stopLabel, 4)
     .addEventListener("click", () => runMenuCommand(4));
-  setButton("tadabburDariGuideClose", "✕ " + TEXT.close, TEXT.close)
+  setButton("tadabburDariGuideClose", MENU[4].label, TEXT.close, 5)
     .addEventListener("click", () => toggleGuide(false));
 
   async function toggleGuide(open, options = {}) {
     guideOpen = open;
     panel.classList.toggle("open", open);
+    setGuideStatus(
+      open
+        ? "رهنمای صوتی آغاز شد. فرمان‌ها را یکی‌یکی می‌شنوید."
+        : "برای شروع، سویچ بزرگ را لمس کنید تا رهنمای صوتی آغاز شود."
+    );
     button.setAttribute("aria-expanded", String(open));
     if (open) {
       /* Inside the tap: unlock iOS audio/speech before any await, so
