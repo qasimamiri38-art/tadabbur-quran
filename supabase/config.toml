@@ -1,2 +1,4 @@
+# Dari female voice Edge Function: called by the public app without sign-in,
+# so JWT verification stays off. The Gemini API key lives in Supabase Secrets.
 [functions.dari-voice]
 verify_jwt = false
