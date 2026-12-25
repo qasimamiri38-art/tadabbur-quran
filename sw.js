@@ -1,5 +1,5 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v132";
+const CACHE = "tadabbur-quran-v133";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -55,8 +55,12 @@ self.addEventListener("fetch", event => {
     url.hostname === "cdn.islamic.network" ||
     url.hostname === "cdn.mp3quran.net" ||
     url.hostname.endsWith(".mp3quran.net") ||
-    url.hostname === "everyayah.com" ||
-    url.hostname === "bayyinat.org"
+    url.hostname === "everyayah.com"
+    // bayyinat.org is deliberately NOT intercepted: it sends no CORS
+    // headers, so service-worker range responses for its Juz MP3s are
+    // opaque and iOS Safari refuses to play them ("Error"). Letting the
+    // browser fetch those files directly plays them normally; they are
+    // simply not cached for offline use.
   ) && url.pathname.toLowerCase().endsWith(".mp3");
   if (!isAppRequest && !isQuranApi && !isQuranFont && !isAudioFile) return;
 
