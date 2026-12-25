@@ -67,12 +67,14 @@
     surahIntro: "نام سوره‌ها را می‌خوانم. هر وقت سورهٔ دلخواه خود را شنیدید، بگویید همان سوره را پخش کن.",
     menuIntro:
       "پنج فرمان دارید. شمارهٔ فرمان یا نام آن را بگویید. " +
+      "برای صدا زدن من بگویید: سلام تدبر. " +
       "برای انتخاب قاری هم نام قاری را بگویید: العفاسی، عبدالباسط، یا الحصری.",
     reciterSelected: (name) =>
       "قاری " + name + " انتخاب شد. حالا نام سوره را بگویید تا تلاوت شروع شود.",
     reciterMissing:
       "بخش قاریان هنوز آماده نیست. لطفاً چند لحظه بعد دوباره نام قاری را بگویید.",
     closed: "راهنما بسته شد.",
+    awake: "بله، بفرمایید. فرمان خود را بگویید.",
   };
 
   /* The five guide commands, in panel order. A blind listener hears them
@@ -347,9 +349,24 @@
   }
 
   async function handleCommand(rawText) {
-    const command = normalize(rawText);
+    let command = normalize(rawText);
     if (!command) {
       return relistenAfterMiss();
+    }
+
+    /* Siri-like wake phrase: «سلام تدبر» (or just «تدبر») makes the
+     * guide answer by voice and listen for the command. A command
+     * spoken right after the wake phrase runs at once, and direct
+     * commands without the wake phrase keep working too. */
+    const wake = command.match(/^(?:سلام |هی |ای )?(?:تدبر)(?: القرآن)?(?: |$)/);
+    if (wake) {
+      consecutiveMisses = 0;
+      command = command.slice(wake[0].length).trim();
+      if (!command) {
+        await say(TEXT.awake);
+        if (guideOpen) startListening();
+        return;
+      }
     }
 
     /* The five menu commands first, by number or by their own words, so
