@@ -5098,27 +5098,76 @@ document.getElementById("barakatJuzSelect")?.remove();
 
       // Stream one complete surah file for every reciter. A single stream avoids
       // gaps caused by swapping ayah files at every boundary on iOS Safari.
+      // Verified live 2026-12-25: cdn.islamic.network has NO full-surah file
+      // for "ar.abdulbasit" (any bitrate) or "ar.husary" (403); Abdul Basit's
+      // surah files live under "ar.abdulbasitmurattal" at 128, and Husary's
+      // complete-surah files come from mp3quran. Each reciter therefore gets
+      // a primary source plus an independent fallback source.
       const runToken = (window.__tadabburQariRunToken || 0) + 1;
       window.__tadabburQariRunToken = runToken;
       window.__tadabburQariPlaylistActive = false;
-      const bitrate = edition === "ar.abdulbasit" ? "192" : "128";
-      const audioUrl =
-        "https://cdn.islamic.network/quran/audio-surah/" +
-        bitrate + "/" + encodeURIComponent(edition) + "/" + surahNumber + ".mp3";
+      const surahCode = String(surahNumber).padStart(3, "0");
+      const islamicSurah = (surahEdition) =>
+        "https://cdn.islamic.network/quran/audio-surah/128/" +
+        surahEdition + "/" + surahNumber + ".mp3";
+      const mp3QuranSurah = (folder) =>
+        "https://cdn.mp3quran.net/audio/" + folder + "/" + surahCode + ".mp3";
+      const audioSources = {
+        "ar.abdulbasit": [
+          islamicSurah("ar.abdulbasitmurattal"),
+          mp3QuranSurah("abdulbasit-abdulsamad/r3")
+        ],
+        "ar.alafasy": [
+          islamicSurah("ar.alafasy"),
+          mp3QuranSurah("mishary-alafasy/r1")
+        ],
+        "ar.husary": [
+          mp3QuranSurah("mahmoud-husary/r1")
+        ]
+      }[edition] || [islamicSurah(edition)];
 
-      audio.pause();
-      audio.onended = null;
-      audio.onerror = () => {
-        if (window.__tadabburQariRunToken !== runToken) return;
-        message.textContent = "فایل صوتی این قاری از منبع دریافت نشد؛ لطفاً دوباره تلاش کن.";
-      };
       audio.preload = "auto";
       audio.setAttribute("playsinline", "");
-      audio.src = audioUrl;
-      audio.load();
-
       message.textContent =
-        "تلاوت " + surahName + " با صدای " + name + " آماده است؛ دکمهٔ ▶ را لمس کن.";
+        "تلاوت " + surahName + " با صدای " + name + " در حال پخش است…";
+
+      let sourceIndex = 0;
+      const trySource = () => {
+        if (window.__tadabburQariRunToken !== runToken) return;
+        if (sourceIndex >= audioSources.length) {
+          message.textContent =
+            "فایل صوتی این قاری از منبع دریافت نشد؛ لطفاً دوباره تلاش کن.";
+          return;
+        }
+        window.__tadabburQariSourcesLeft =
+          audioSources.length - sourceIndex - 1;
+        audio.onerror = () => {
+          if (window.__tadabburQariRunToken !== runToken) return;
+          sourceIndex += 1;
+          if (sourceIndex < audioSources.length) {
+            message.textContent =
+              "منبع نخست پاسخ نداد؛ منبع پشتیبان " + name + " در حال آزمایش است…";
+          }
+          trySource();
+        };
+        audio.src = audioSources[sourceIndex];
+        audio.load();
+        // play() runs inside the card tap (first source), which iOS Safari
+        // requires; a rejected play() because the file failed is handled by
+        // onerror above, so only a genuine autoplay block is reported here.
+        const playRequest = audio.play();
+        if (playRequest && typeof playRequest.catch === "function") {
+          playRequest.catch((error) => {
+            if (window.__tadabburQariRunToken !== runToken) return;
+            if (error && error.name === "NotAllowedError") {
+              message.textContent =
+                "تلاوت " + surahName + " با صدای " + name +
+                " آماده است؛ دکمهٔ ▶ را لمس کن.";
+            }
+          });
+        }
+      };
+      trySource();
 
       audio.scrollIntoView({
         behavior: "smooth",
@@ -5133,8 +5182,12 @@ document.getElementById("barakatJuzSelect")?.remove();
   });
 
   audio.addEventListener("error", () => {
+    // A fallback source may still be tried by the card handler; only report
+    // failure once every source for the tapped reciter has failed.
+    if (window.__tadabburQariSourcesLeft > 0) return;
+    if (!audio.getAttribute("src")) return;
     message.textContent =
-      "فایل صوتی در دسترس نیست؛ اتصال اینترنت یا قاری دیگری را بررسی کن.";
+      "فایل صوتی این قاری از منبع دریافت نشد؛ لطفاً دوباره تلاش کن.";
   });
   
 
