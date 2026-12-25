@@ -67,12 +67,14 @@
     surahIntro: "نام سوره‌ها را می‌خوانم. هر وقت سورهٔ دلخواه خود را شنیدید، بگویید همان سوره را پخش کن.",
     menuIntro:
       "پنج فرمان دارید. شمارهٔ فرمان یا نام آن را بگویید. " +
+      "برای صدا زدن من بگویید: سلام تدبر. " +
       "برای انتخاب قاری هم نام قاری را بگویید: العفاسی، عبدالباسط، یا الحصری.",
     reciterSelected: (name) =>
       "قاری " + name + " انتخاب شد. حالا نام سوره را بگویید تا تلاوت شروع شود.",
     reciterMissing:
       "بخش قاریان هنوز آماده نیست. لطفاً چند لحظه بعد دوباره نام قاری را بگویید.",
     closed: "راهنما بسته شد.",
+    awake: "بله، بفرمایید. فرمان خود را بگویید.",
   };
 
   /* The five guide commands, in panel order. A blind listener hears them
@@ -107,6 +109,10 @@
   let recognition = null;
   let guideOpen = false;
   let menuGeneration = 0;
+  let consecutiveMisses = 0;
+  let tapAnywhereArmed = true;
+  let noSpeechRestarts = 0;
+  let networkRestarts = 0;
 
   /* ---------- speech + announcements ---------- */
 
@@ -125,11 +131,32 @@
   }
 
   async function say(text) {
-    announce(text);
     if (window.TadabburTranslationVoice?.speakText) {
+      /* Do not also put the text in the aria-live region: a screen
+       * reader (TalkBack/VoiceOver) would speak it at the same time as
+       * the guide voice, and the two overlapping voices sound like
+       * choppy stuttering. The live region is only for short status
+       * notes and for when no spoken voice is available. */
       return window.TadabburTranslationVoice.speakText(text);
     }
-    return false;
+    announce(text);
+    await delay(Math.min(8000, Math.max(1200, text.length * 70)));
+    return true;
+  }
+
+  /* Speak several texts as one smooth sequence with clear pauses (the
+   * numbered menu, the surah names) instead of one speak() call per
+   * chunk, which cancelled the voice and waited on the network between
+   * every short fragment. */
+  async function saySequence(texts, pauseMs = 500) {
+    if (window.TadabburTranslationVoice?.speakSequence) {
+      return window.TadabburTranslationVoice.speakSequence(texts, pauseMs);
+    }
+    for (const text of texts) {
+      if (!(await say(text))) return false;
+      await delay(pauseMs);
+    }
+    return true;
   }
 
   function stopSpeaking() {
@@ -143,16 +170,22 @@
    * pause between each. Returns false if the guide was closed or the menu
    * was interrupted meanwhile, so the caller does not open the microphone
    * over a closed guide. */
-  async function speakMenu() {
+  async function speakMenu(prefixTexts = []) {
     const generation = ++menuGeneration;
     const alive = () => guideOpen && generation === menuGeneration;
-    await say(TEXT.menuIntro);
-    for (const item of MENU) {
-      if (!alive()) return false;
-      await say(item.word + ". " + item.label + ".");
-      await delay(500);
-    }
-    return alive();
+    /* Welcome/help, intro and the five numbered commands go out as ONE
+     * sequence: numbered in Dari words with a clear 500 ms pause, but
+     * without cancelling the voice or waiting on the network between
+     * each short fragment. */
+    const finished = await saySequence(
+      [
+        ...prefixTexts,
+        TEXT.menuIntro,
+        ...MENU.map((item) => item.word + ". " + item.label + "."),
+      ],
+      500
+    );
+    return finished && alive();
   }
 
   function cancelMenu() {
@@ -200,18 +233,20 @@
   async function readSurahNames() {
     const rows = surahOptions();
     if (!rows.length) return say(TEXT.noSurahList);
-    await say(TEXT.surahIntro);
-    // Read in small groups so the listener can interrupt at any time
-    // (a new command or the stop button cancels the current speech).
-    // No spoken numbers: the voice shouted "one, two, three" (Qasim, 2026-12-24).
+    // Read in small groups as one smooth sequence (next group fetched
+    // while the current one plays); the stop button or a new command
+    // still interrupts at any time. No spoken numbers: the voice
+    // shouted "one, two, three" (Qasim, 2026-12-24).
+    const chunks = [TEXT.surahIntro];
     for (let i = 0; i < rows.length; i += 5) {
-      const chunk = rows
-        .slice(i, i + 5)
-        .map((row) => "سورهٔ " + row.arabicName)
-        .join("، ");
-      const finished = await say(chunk + ".");
-      if (!finished) return; // interrupted
+      chunks.push(
+        rows
+          .slice(i, i + 5)
+          .map((row) => "سورهٔ " + row.arabicName)
+          .join("، ") + "."
+      );
     }
+    await saySequence(chunks, 350);
   }
 
   /* ---------- player controls ---------- */
@@ -256,14 +291,14 @@
   }
 
   async function runMenuCommand(number) {
+    consecutiveMisses = 0;
     if (number === 1) {
       await say(TEXT.listening);
       if (guideOpen) startListening();
       return;
     }
     if (number === 2) {
-      await say(TEXT.helpScript);
-      if (guideOpen && (await speakMenu())) startListening();
+      if (guideOpen && (await speakMenu([TEXT.helpScript]))) startListening();
       return;
     }
     if (number === 3) {
@@ -278,7 +313,7 @@
       return;
     }
     if (number === 5) {
-      return toggleGuide(false);
+      return toggleGuide(false, { byVoice: true });
     }
   }
 
@@ -297,12 +332,41 @@
     });
   }
 
-  async function handleCommand(rawText) {
-    const command = normalize(rawText);
-    if (!command) {
-      await say(TEXT.notUnderstood);
-      if (guideOpen) startListening();
+  /* After a misunderstood command, listen again — but only twice in a
+   * row. Without this cap, the microphone can hear the guide's own
+   * voice, misunderstand it, apologise, and listen again forever,
+   * with a recognition beep on every cycle. */
+  async function relistenAfterMiss() {
+    consecutiveMisses += 1;
+    await say(TEXT.notUnderstood);
+    if (!guideOpen) return;
+    if (consecutiveMisses > 2) {
+      consecutiveMisses = 0;
+      announce(TEXT.listening);
       return;
+    }
+    startListening();
+  }
+
+  async function handleCommand(rawText) {
+    let command = normalize(rawText);
+    if (!command) {
+      return relistenAfterMiss();
+    }
+
+    /* Siri-like wake phrase: «سلام تدبر» (or just «تدبر») makes the
+     * guide answer by voice and listen for the command. A command
+     * spoken right after the wake phrase runs at once, and direct
+     * commands without the wake phrase keep working too. */
+    const wake = command.match(/^(?:سلام |هی |ای )?(?:تدبر)(?: القرآن)?(?: |$)/);
+    if (wake) {
+      consecutiveMisses = 0;
+      command = command.slice(wake[0].length).trim();
+      if (!command) {
+        await say(TEXT.awake);
+        if (guideOpen) startListening();
+        return;
+      }
     }
 
     /* The five menu commands first, by number or by their own words, so
@@ -328,7 +392,7 @@
     }
 
     const reciterResult = selectReciter(command);
-    if (reciterResult) return reciterResult;
+    if (reciterResult) { consecutiveMisses = 0; return reciterResult; }
 
     if (/(راهنمای هوشمند|گفتگوی زنده|گفت‌وگوی زنده)/.test(command)) {
       const launcher = document.getElementById("tadabburAiLauncher");
@@ -336,9 +400,7 @@
         launcher.click();
         return say("راهنمای هوشمند قرآن باز شد. پرسش خود را بگویید یا بنویسید.");
       }
-      await say(TEXT.notUnderstood);
-      if (guideOpen) startListening();
-      return;
+      return relistenAfterMiss();
     }
     if (/(راهنمایی|کمک|چطور|چگونه)/.test(command)) {
       return runMenuCommand(2);
@@ -386,7 +448,9 @@
       }
       if (/(ادامه|دوباره)/.test(command)) {
         clickPlayerButton("qvPlayPause");
-        return say(TEXT.resumed);
+        await say(TEXT.resumed);
+        if (guideOpen) startListening();
+        return;
       }
     }
     const surah = findSurah(command);
@@ -397,8 +461,7 @@
       );
       return;
     }
-    await say(TEXT.notUnderstood);
-    if (guideOpen) startListening();
+    return relistenAfterMiss();
   }
 
   function stopListening() {
@@ -408,13 +471,18 @@
     try { current.stop(); } catch (_) {}
   }
 
-  /* Open the microphone once. Recognition is single-shot: after each
-   * command handleCommand decides whether to listen again, so the guide
-   * never traps the listener in a listening loop. */
-  function startListening() {
+  /* Open the microphone. Recognition itself is single-shot, but the
+   * guide re-opens it after every command and after silence, so a
+   * blind listener keeps controlling the app by voice alone. Restarts
+   * are delayed and capped: a tight restart loop would beep again and
+   * again on Android (a "dat dat dat" of its own). */
+  function startListening(options = {}) {
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) return say(TEXT.unsupported);
+    if (!SpeechRecognition) {
+      if (!options.silentFail) return say(TEXT.unsupported);
+      return;
+    }
     if (recognition) return; // already listening
     stopSpeaking();
     const current = new SpeechRecognition();
@@ -428,28 +496,62 @@
     announce(TEXT.listening);
     current.onresult = (event) => {
       if (recognition === current) recognition = null;
+      noSpeechRestarts = 0;
+      networkRestarts = 0;
       const transcript = event.results[0][0].transcript;
       handleCommand(transcript);
     };
     current.onerror = (event) => {
       if (recognition === current) recognition = null;
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        if (options.silentFail) {
+          /* Auto-start on page load was refused (no tap yet): close
+           * quietly and fall back to tap-anywhere activation. */
+          guideOpen = false;
+          tapAnywhereArmed = true;
+          document.getElementById("tadabburDariGuidePanel")
+            ?.classList.remove("open");
+          return;
+        }
         say(TEXT.unsupported);
-      } else {
-        // no-speech / aborted / network: stay quiet instead of looping;
-        // the listener can tap the large switch or the listen button.
-        announce(TEXT.notUnderstood);
+        return;
       }
+      if (!guideOpen) return;
+      if (event.error === "no-speech" && noSpeechRestarts < 5) {
+        /* Silence is not a command: keep listening for the blind
+         * listener, with a calm delay between sessions. */
+        noSpeechRestarts += 1;
+        window.setTimeout(() => {
+          if (guideOpen && !recognition) startListening();
+        }, 1500);
+        return;
+      }
+      if (event.error === "network" && networkRestarts < 2) {
+        networkRestarts += 1;
+        window.setTimeout(() => {
+          if (guideOpen && !recognition) startListening();
+        }, 2500);
+        return;
+      }
+      // aborted (we stopped it ourselves) or restart cap reached:
+      // stay quiet; tapping anywhere or the big switch listens again.
+      announce(TEXT.listening);
     };
     current.onend = () => {
       if (recognition === current) recognition = null;
     };
-    try {
-      current.start();
-    } catch (_) {
-      if (recognition === current) recognition = null;
-      say(TEXT.unsupported);
-    }
+    /* A short breath after the guide voice ends, so the recognition
+     * beep and the microphone do not overlap the tail of the speech
+     * (and the microphone does not hear the guide itself). */
+    window.setTimeout(() => {
+      if (recognition !== current) return;
+      try {
+        current.start();
+      } catch (_) {
+        if (recognition === current) recognition = null;
+        if (!options.silentFail) say(TEXT.unsupported);
+      }
+    }, 450);
   }
 
   /* The on-screen listen button keeps its tap-to-start / tap-to-stop
@@ -470,14 +572,14 @@
    * hidden; their panels stay in the page and the AI guide opens by
    * saying «راهنمای هوشمند» to this switch. */
   #tadabburAiLauncher,#tqLiveLaunch{display:none!important}
-  #tadabburDariGuideButton{position:fixed;z-index:9998;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));width:min(430px,calc(100vw - 32px));border:2px solid #e8cd8a;border-radius:999px;background:radial-gradient(120% 160% at 50% 0%,#2a6b47 0%,#173d2a 55%,#071a12 100%);color:#fbeec4;padding:18px 24px;box-shadow:0 10px 34px #000a,0 0 0 4px #d8b66b26,0 0 28px #d8b66b40,inset 0 1px 0 #ffe9b866;font:800 20px system-ui;letter-spacing:.01em;cursor:pointer;min-height:66px;text-align:center}
+  #tadabburDariGuideButton{position:fixed;z-index:9998;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));width:min(580px,calc(100vw - 16px));border:2px solid #e8cd8a;border-radius:999px;background:radial-gradient(120% 160% at 50% 0%,#2a6b47 0%,#173d2a 55%,#071a12 100%);color:#fbeec4;padding:26px 24px;box-shadow:0 10px 34px #000a,0 0 0 4px #d8b66b26,0 0 28px #d8b66b40,inset 0 1px 0 #ffe9b866;font:800 24px system-ui;letter-spacing:.01em;cursor:pointer;min-height:104px;text-align:center}
   #tadabburDariGuideButton:active{transform:translateX(-50%) scale(.985)}
   #tadabburDariGuideButton:focus-visible,#tadabburDariGuidePanel button:focus-visible{outline:3px solid #f1d48f;outline-offset:2px}
-  #tadabburDariGuidePanel{position:fixed;z-index:9999;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom));width:min(430px,calc(100vw - 24px));display:none;flex-direction:column;gap:10px;padding:16px;border:1px solid #c9aa65;border-radius:20px;background:#10251b;color:#f8f0df;box-shadow:0 12px 45px #0009;font-family:system-ui,sans-serif}
+  #tadabburDariGuidePanel{position:fixed;z-index:9999;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));width:min(580px,calc(100vw - 16px));display:none;flex-direction:column;gap:10px;padding:16px;border:1px solid #c9aa65;border-radius:20px;background:#10251b;color:#f8f0df;box-shadow:0 12px 45px #0009;font-family:system-ui,sans-serif}
   #tadabburDariGuidePanel.open{display:flex}
   #tadabburDariGuidePanel h2{margin:0;font-size:18px;color:#f1d48f}
   #tadabburDariGuidePanel button{border:1px solid #c6a967;border-radius:14px;padding:16px;background:#1c5035;color:#fff;font-size:17px;font-weight:700;cursor:pointer;min-height:56px;text-align:right}
-  @media(max-width:600px){#tadabburDariGuideButton{bottom:calc(76px + env(safe-area-inset-bottom));font-size:18px;min-height:62px}#tadabburDariGuidePanel{bottom:calc(152px + env(safe-area-inset-bottom))}}
+  @media(max-width:600px){#tadabburDariGuideButton{bottom:calc(76px + env(safe-area-inset-bottom));font-size:22px;min-height:96px}#tadabburDariGuidePanel{bottom:calc(188px + env(safe-area-inset-bottom))}}
   `;
   document.head.appendChild(style);
 
@@ -522,26 +624,98 @@
   setButton("tadabburDariGuideClose", "✕ " + TEXT.close, TEXT.close)
     .addEventListener("click", () => toggleGuide(false));
 
-  async function toggleGuide(open) {
+  async function toggleGuide(open, options = {}) {
     guideOpen = open;
     panel.classList.toggle("open", open);
     button.setAttribute("aria-expanded", String(open));
     if (open) {
+      tapAnywhereArmed = false;
+      try {
+        localStorage.setItem("tadabbur-voice-activated", "true");
+      } catch (_) {}
       window.TadabburTranslationVoice?.enable?.();
-      $("tadabburDariGuideListen")?.focus();
-      await say(TEXT.welcome);
-      /* One tap is the whole switch: hear the five commands numbered,
-       * then the microphone opens by itself. */
-      if (guideOpen && (await speakMenu())) startListening();
+      /* No auto-focus here: focusing a button makes a screen reader
+       * announce it over the welcome voice, which sounds like stutter. */
+      /* One tap is the whole switch: hear the welcome and the five
+       * commands numbered, then the microphone opens by itself. */
+      if (guideOpen && (await speakMenu([TEXT.welcome]))) startListening();
     } else {
       cancelMenu();
       stopListening();
       stopSpeaking();
       announce(TEXT.closed);
-      button.focus();
+      /* Closed by voice: the next tap anywhere re-opens voice mode,
+       * so a blind listener never has to find the switch. Closed by
+       * tapping the switch/close button: normal taps work again. */
+      tapAnywhereArmed = options.byVoice === true;
     }
   }
   button.addEventListener("click", () => toggleGuide(!guideOpen));
+
+  /* Tap anywhere to start voice mode. A blind listener cannot locate
+   * the switch, so the very first tap on the page — anywhere — opens
+   * the voice guide instead of doing whatever was under the finger.
+   * Only that first activation tap is taken; afterwards (and whenever
+   * the guide was closed by touch) every control works normally.
+   * Text fields are never hijacked. While the guide is open, tapping
+   * a non-interactive area re-opens the microphone (for example to
+   * stop a recitation by voice). */
+  const INTERACTIVE =
+    "button,a,input,select,textarea,label,[role='button'],audio,video," +
+    "#tadabburDariGuidePanel,#tadabburDariGuideButton";
+  document.addEventListener(
+    "click",
+    (event) => {
+      const target = event.target;
+      if (!target || typeof target.closest !== "function") return;
+      if (target.closest("input,select,textarea")) return;
+      if (!guideOpen && tapAnywhereArmed) {
+        if (target.closest("#tadabburDariGuidePanel,#tadabburDariGuideButton")) {
+          return; // the switch itself handles this tap
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        toggleGuide(true);
+        return;
+      }
+      if (guideOpen && !recognition && !target.closest(INTERACTIVE)) {
+        startListening();
+      }
+    },
+    true
+  );
+
+  /* Returning listener who already granted microphone permission:
+   * try to start listening on page load with no tap at all. Browsers
+   * may still refuse without a tap; then this fails silently and
+   * tap-anywhere takes over. No welcome speech is autoplayed (browsers
+   * block spoken audio before the first tap); the listener simply
+   * speaks a command, and the guide answers. */
+  async function tryAutoStartListening() {
+    let activated = false;
+    try {
+      activated = localStorage.getItem("tadabbur-voice-activated") === "true";
+    } catch (_) {}
+    if (!activated || guideOpen || recognition) return;
+    try {
+      const permission = await navigator.permissions?.query?.({
+        name: "microphone",
+      });
+      if (permission && permission.state !== "granted") return;
+    } catch (_) {
+      /* Permissions API unavailable (Safari): still try, silently. */
+    }
+    window.setTimeout(() => {
+      if (guideOpen || recognition || document.hidden) return;
+      guideOpen = true;
+      tapAnywhereArmed = false;
+      panel.classList.add("open");
+      button.setAttribute("aria-expanded", "true");
+      window.TadabburTranslationVoice?.enable?.();
+      startListening({ silentFail: true });
+    }, 900);
+  }
+  tryAutoStartListening();
 
   /* Dari names for the AI guide controls, so screen readers speak Dari. */
   function labelAssistantControls() {

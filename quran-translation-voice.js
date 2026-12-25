@@ -70,16 +70,18 @@
     );
   }
 
-  function speakWithDeviceVoice(text, generation) {
+  function speakWithDeviceVoice(text, generation, options = {}) {
     return new Promise((resolve) => {
       if (!("speechSynthesis" in window)) return resolve(false);
       const synth = window.speechSynthesis;
       let resolved = false;
       let watchdog = null;
+      let resumeKeeper = null;
       const finish = (value) => {
         if (resolved) return;
         resolved = true;
         if (watchdog) window.clearTimeout(watchdog);
+        if (resumeKeeper) window.clearInterval(resumeKeeper);
         if (activeFinish === finish) activeFinish = null;
         resolve(value);
       };
@@ -100,7 +102,8 @@
           if (generation !== speechGeneration) return finish(false);
           if (useVoice) {
             synth.cancel();
-            attempt(false); // one retry with the browser default voice
+            // one retry with the browser default voice, after a breath
+            window.setTimeout(() => attempt(false), 90);
           } else {
             finish(false);
           }
@@ -108,10 +111,28 @@
         activeFinish = finish;
         synth.resume();
         synth.speak(utterance);
+        /* Chrome silently pauses long utterances after ~15 seconds;
+         * a gentle resume() keeps one continuous voice instead of
+         * stop-start fragments. */
+        if (resumeKeeper) window.clearInterval(resumeKeeper);
+        resumeKeeper = window.setInterval(() => {
+          if (generation === speechGeneration && synth.speaking) synth.resume();
+        }, 8000);
       };
       try {
-        synth.cancel();
-        attempt(true);
+        if (options.cancelFirst === false) {
+          /* Sequence playback: the previous chunk already ended, so do
+           * not cancel() here — cancelling between chunks is what made
+           * the guide sound like short chopped bursts. */
+          attempt(true);
+        } else {
+          const wasSpeaking = synth.speaking || synth.pending;
+          synth.cancel();
+          /* cancel() immediately followed by speak() drops or stutters
+           * the new utterance on Android Chrome; give it a breath. */
+          if (wasSpeaking) window.setTimeout(() => attempt(true), 90);
+          else attempt(true);
+        }
         const watchdogMs = Math.max(60000, Math.min(240000, text.length * 300));
         watchdog = window.setTimeout(() => {
           synth.cancel();
@@ -168,10 +189,11 @@
     });
   }
 
-  async function speakWithCloudVoice(text, generation) {
+  async function speakWithCloudVoice(text, generation, prefetched) {
     if (!endpoint || Date.now() < cloudUnavailableUntil) return false;
     try {
-      const blob = await fetchCloudAudio(text);
+      const blob = prefetched ? await prefetched : await fetchCloudAudio(text);
+      if (!blob) throw new Error("Dari voice prefetch failed");
       if (generation !== speechGeneration) return false;
       return await playAudioBlob(blob, generation);
     } catch (_) {
@@ -206,6 +228,52 @@
     if (await speakWithCloudVoice(clean, generation)) return true;
     if (generation !== speechGeneration) return false;
     return speakWithDeviceVoice(clean, generation);
+  }
+
+  /* Speak several short texts as one smooth sequence (the numbered guide
+   * menu, the surah-name list). Previously each chunk was its own
+   * speak() call: every chunk cancelled the voice, then waited for a
+   * fresh cloud-TTS network round trip before a short burst of audio —
+   * heard on the phone as choppy "dat dat dat" fragments. Here the
+   * voice is stopped only once at the start, the next chunk's cloud
+   * audio is fetched while the current chunk is still playing, and
+   * device-voice chunks follow each other without cancel() between
+   * them. Returns false if interrupted (cancel/new speech) midway. */
+  async function speakSequence(texts, pauseMs = 500) {
+    const chunks = (Array.isArray(texts) ? texts : [texts])
+      .map((text) => String(text || "").trim())
+      .filter(Boolean);
+    if (!chunks.length) return false;
+    const generation = ++speechGeneration;
+    stopCurrent();
+    const cloudReady = () => endpoint && Date.now() >= cloudUnavailableUntil;
+    let prefetched = cloudReady()
+      ? fetchCloudAudio(chunks[0]).catch(() => null)
+      : null;
+    for (let i = 0; i < chunks.length; i++) {
+      if (generation !== speechGeneration) return false;
+      const currentPrefetch = prefetched;
+      prefetched = null;
+      const spoken = (async () => {
+        if (await speakWithCloudVoice(chunks[i], generation, currentPrefetch)) {
+          return true;
+        }
+        if (generation !== speechGeneration) return false;
+        return speakWithDeviceVoice(chunks[i], generation, {
+          cancelFirst: i === 0,
+        });
+      })();
+      /* Fetch the next chunk while this one plays, so there is no
+       * silent network gap between numbered commands. */
+      if (i + 1 < chunks.length && cloudReady()) {
+        prefetched = fetchCloudAudio(chunks[i + 1]).catch(() => null);
+      }
+      if (!(await spoken)) return false;
+      if (i + 1 < chunks.length && pauseMs > 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, pauseMs));
+      }
+    }
+    return generation === speechGeneration;
   }
 
   /* ---------- Dari translation for every ayah of all 114 surahs ---------- */
@@ -252,6 +320,9 @@
     },
     async speakText(text) {
       return text ? speak(String(text), true) : false;
+    },
+    async speakSequence(texts, pauseMs) {
+      return speakSequence(texts, pauseMs);
     },
   };
 
