@@ -1,5 +1,5 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v131";
+const CACHE = "tadabbur-quran-v132";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -53,6 +53,8 @@ self.addEventListener("fetch", event => {
     url.hostname === "raw.githubusercontent.com" ||
     url.hostname === "konyacami.com" ||
     url.hostname === "cdn.islamic.network" ||
+    url.hostname === "cdn.mp3quran.net" ||
+    url.hostname.endsWith(".mp3quran.net") ||
     url.hostname === "everyayah.com" ||
     url.hostname === "bayyinat.org"
   ) && url.pathname.toLowerCase().endsWith(".mp3");
@@ -99,8 +101,9 @@ self.addEventListener("fetch", event => {
       try {
         const response = await fetch(request);
         // Only complete files (200) are safe to store as offline media.
+        // Caching is best-effort: a cache failure must never break playback.
         if (response.ok && response.status === 200) {
-          await cache.put(url.href, response.clone());
+          try { await cache.put(url.href, response.clone()); } catch {}
         }
         return response;
       } catch {

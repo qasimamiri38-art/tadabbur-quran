@@ -288,20 +288,53 @@
       localStorage.setItem("selectedReciter", edition);
       const surahNumber = Number(byId("surah")?.value) || 1;
       const surahName = byId("surah")?.selectedOptions?.[0]?.textContent || ("سورهٔ " + surahNumber);
-      const audioUrl = `https://cdn.islamic.network/quran/audio-surah/128/${edition}/${surahNumber}.mp3`;
+      // Verified live 2026-12-25: cdn.islamic.network has no full-surah file
+      // for "ar.abdulbasit" or "ar.husary" (403). Abdul Basit surah files are
+      // under "ar.abdulbasitmurattal"/128; Husary complete-surah files come
+      // from mp3quran. Primary + independent fallback per reciter.
+      const surahCode = String(surahNumber).padStart(3, "0");
+      const islamicSurah = (surahEdition) =>
+        "https://cdn.islamic.network/quran/audio-surah/128/" +
+        surahEdition + "/" + surahNumber + ".mp3";
+      const mp3QuranSurah = (folder) =>
+        "https://cdn.mp3quran.net/audio/" + folder + "/" + surahCode + ".mp3";
+      const audioSources = {
+        "ar.abdulbasit": [
+          islamicSurah("ar.abdulbasitmurattal"),
+          mp3QuranSurah("abdulbasit-abdulsamad/r3")
+        ],
+        "ar.alafasy": [
+          islamicSurah("ar.alafasy"),
+          mp3QuranSurah("mishary-alafasy/r1")
+        ],
+        "ar.husary": [mp3QuranSurah("mahmoud-husary/r1")]
+      }[edition] || [islamicSurah(edition)];
 
-      audio.pause();
-      audio.src = audioUrl;
-      audio.load();
       message.textContent = "قاری انتخاب‌شده: " + name + " · در حال پخش " + surahName;
-
-      // play() is called synchronously from the user's photo tap (important for iPad/Safari).
-      const playRequest = audio.play();
-      if (playRequest && typeof playRequest.catch === "function") {
-        playRequest.catch(() => {
-          message.textContent = "پخش خودکار آغاز نشد. دکمهٔ ▶ داخل پخش‌کننده را لمس کن.";
-        });
-      }
+      let sourceIndex = 0;
+      const trySource = () => {
+        if (sourceIndex >= audioSources.length) {
+          message.textContent =
+            "فایل صوتی این قاری از منبع دریافت نشد؛ لطفاً دوباره تلاش کن.";
+          return;
+        }
+        window.__tadabburQariSourcesLeft =
+          audioSources.length - sourceIndex - 1;
+        audio.onerror = () => { sourceIndex += 1; trySource(); };
+        audio.pause();
+        audio.src = audioSources[sourceIndex];
+        audio.load();
+        // play() is called synchronously from the user's photo tap (important for iPad/Safari).
+        const playRequest = audio.play();
+        if (playRequest && typeof playRequest.catch === "function") {
+          playRequest.catch((error) => {
+            if (error && error.name === "NotAllowedError") {
+              message.textContent = "پخش خودکار آغاز نشد. دکمهٔ ▶ داخل پخش‌کننده را لمس کن.";
+            }
+          });
+        }
+      };
+      trySource();
       audio.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
   });
@@ -310,7 +343,10 @@
     message.textContent = "تلاوت این سوره پایان یافت.";
   });
   audio.addEventListener("error", () => {
-    message.textContent = "فایل صوتی در دسترس نشد. اتصال اینترنت یا قاری دیگری را بررسی کن.";
+    if (window.__tadabburQariSourcesLeft > 0) return;
+    if (!audio.getAttribute("src")) return;
+    message.textContent =
+      "فایل صوتی این قاری از منبع دریافت نشد؛ لطفاً دوباره تلاش کن.";
   });
 
   // Open the Quran reader with the selected surah; changing surah then tapping a card plays it.
