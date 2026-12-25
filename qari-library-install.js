@@ -245,11 +245,11 @@
         </button>
       </div>
 
-      <div class="reciter-status" id="reciterStatus" role="status">هنوز قاری انتخاب نشده است. برای آغاز، یکی از سه کارت نخست را لمس کن.</div>
+      <div class="reciter-status" id="reciterStatus" role="status">هنوز قاری انتخاب نشده است. برای آغاز، یکی از چهار کارت را لمس کن.</div>
       <div class="reciter-player">
         <h3>🔊 پخش تلاوت</h3>
         <audio id="reciterAudio" controls preload="none"></audio>
-        <p class="reciter-library-note">سه قاری نخست، فایل کامل سورهٔ انتخاب‌شده را پخش می‌کنند. برای استاد برکت‌الله سلیم، منبع بینات سی فایل MP3 به تفکیک سپاره/جزء همراه ترجمهٔ دری ارائه می‌کند؛ کارت چهارم همان منبع را باز می‌کند تا سپارهٔ دلخواه انتخاب شود.</p>
+        <p class="reciter-library-note">سه قاری نخست، فایل کامل سورهٔ انتخاب‌شده را پخش می‌کنند. استاد برکت‌الله سلیم سی فایل MP3 به تفکیک سپاره/جزء همراه ترجمهٔ دری دارد؛ با لمس کارت او تلاوت سپاره آغاز می‌شود و سپارهٔ دلخواه را از دکمه‌های شماره‌دار انتخاب کن.</p>
       </div>
 
       <div class="reciter-future">
@@ -279,10 +279,98 @@
       const name = card.dataset.name;
 
       if (edition === "barakatullah") {
-        message.textContent = "منبع بینات باز می‌شود؛ در آن‌جا یکی از ۳۰ سپارهٔ تلاوت همراه ترجمهٔ دری را انتخاب کن.";
-        window.open("https://bayyinat.org/?page_id=336", "_blank", "noopener");
+        cards.forEach((other) =>
+          other.classList.toggle("selected", other === card)
+        );
+
+        // Barakatullah Salim's recordings are 30 separate Juz (سپاره) MP3 files
+        // with Dari translation on bayyinat.org (all 30 verified live 2026-12-25).
+        // Tapping his card must start playback immediately, inside the tap, like
+        // the other reciters; a dropdown alone never started anything on iPhone
+        // (play() after the native picker is not a user gesture there, and the
+        // picker sat below the player where it was easy to miss).
+        const playBarakatJuz = (juz) => {
+          window.__tadabburQariRunToken =
+            (window.__tadabburQariRunToken || 0) + 1;
+          window.__tadabburQariSourcesLeft = 0;
+          window.__tadabburQariPlaylistActive = false;
+          try { localStorage.setItem("barakatJuz", String(juz)); } catch (_) {}
+          audio.dataset.barakatJuz = String(juz);
+          audio.onerror = () => {
+            message.textContent =
+              "فایل سپاره " + juz + " استاد برکت‌الله سلیم از منبع بینات دریافت نشد؛ " +
+              "اتصال اینترنت را بررسی کن و دوباره لمس کن.";
+          };
+          audio.pause();
+          audio.src =
+            "https://bayyinat.org/Surah/Quran/Juz" +
+            String(juz).padStart(2, "0") + ".mp3";
+          audio.load();
+          message.textContent =
+            "تلاوت استاد برکت‌الله سلیم · سپاره " + juz +
+            " همراه ترجمهٔ دری · در حال پخش…";
+          const playRequest = audio.play();
+          if (playRequest && typeof playRequest.catch === "function") {
+            playRequest.catch((error) => {
+              if (error && error.name === "NotAllowedError") {
+                message.textContent =
+                  "تلاوت سپاره " + juz + " آماده است؛ دکمهٔ ▶ را لمس کن.";
+              }
+            });
+          }
+          panel.querySelectorAll("button[data-juz]").forEach((button) => {
+            const active = Number(button.dataset.juz) === juz;
+            button.setAttribute("aria-pressed", active ? "true" : "false");
+            button.style.background = active ? "#1d7a4c" : "#183126";
+            button.style.color = active ? "#ffffff" : "#f5eddd";
+          });
+        };
+
+        let panel = document.getElementById("barakatJuzPanel");
+        if (!panel) {
+          panel = document.createElement("div");
+          panel.id = "barakatJuzPanel";
+          panel.style.cssText =
+            "margin:12px 0;padding:14px;border:1px solid #d8b66b;border-radius:16px;background:#10241a;";
+          const heading = document.createElement("p");
+          heading.textContent =
+            "سپارهٔ تلاوت استاد برکت‌الله سلیم همراه ترجمهٔ دری را انتخاب کن:";
+          heading.style.cssText = "margin:0 0 10px;font-size:17px;color:#f5eddd;";
+          panel.appendChild(heading);
+          const grid = document.createElement("div");
+          grid.style.cssText =
+            "display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;";
+          const faDigits = (n) =>
+            String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+          for (let i = 1; i <= 30; i++) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.juz = String(i);
+            button.textContent = "سپاره " + faDigits(i);
+            button.setAttribute(
+              "aria-label",
+              "پخش سپاره " + i + " تلاوت استاد برکت‌الله سلیم"
+            );
+            button.style.cssText =
+              "min-height:52px;padding:10px 4px;border-radius:12px;border:1px solid #d8b66b;" +
+              "background:#183126;color:#f5eddd;font:inherit;font-size:16px;cursor:pointer;";
+            button.addEventListener("click", () => playBarakatJuz(i));
+            grid.appendChild(button);
+          }
+          panel.appendChild(grid);
+          audio.parentElement.insertBefore(panel, audio);
+        }
+        panel.hidden = false;
+
+        const savedJuz = Number(localStorage.getItem("barakatJuz"));
+        playBarakatJuz(savedJuz >= 1 && savedJuz <= 30 ? savedJuz : 1);
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
+
+      const barakatPanel = document.getElementById("barakatJuzPanel");
+      if (barakatPanel) barakatPanel.hidden = true;
+      delete audio.dataset.barakatJuz;
 
       cards.forEach((other) => other.classList.toggle("selected", other === card));
       localStorage.setItem("selectedReciter", edition);
@@ -340,7 +428,9 @@
   });
 
   audio.addEventListener("ended", () => {
-    message.textContent = "تلاوت این سوره پایان یافت.";
+    message.textContent = audio.dataset.barakatJuz
+      ? "تلاوت سپاره " + audio.dataset.barakatJuz + " پایان یافت."
+      : "تلاوت این سوره پایان یافت.";
   });
   audio.addEventListener("error", () => {
     if (window.__tadabburQariSourcesLeft > 0) return;
