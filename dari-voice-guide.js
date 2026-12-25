@@ -26,8 +26,8 @@
   if (window.TadabburDariGuide) return;
 
   const TEXT = {
-    button: "🎧 راهنمای صوتی دری برای نابینایان",
-    buttonLabel: "راهنمای صوتی دری برای نابینایان را باز کنید",
+    button: "۞ سویچ صوتی تدبر القرآن 🎙",
+    buttonLabel: "سویچ صوتی تدبر القرآن را باز کنید",
     panelLabel: "راهنمای صوتی دری",
     listen: "🎙 فرمان صوتی بدهید",
     listenLabel: "فرمان صوتی به زبان دری بدهید",
@@ -49,7 +49,7 @@
       "برای شنیدن ترجمهٔ دری بگویید: ترجمه را بخوان. " +
       "برای شنیدن نام سوره‌ها بگویید: نام سوره‌ها را بگو. " +
       "برای انتخاب قاری، نام او را بگویید: قاری العفاسی، قاری عبدالباسط، یا قاری الحصری. " +
-      "برای پرسش از راهنمای هوشمند، دکمهٔ راهنمای هوشمند قرآن را بزنید و پرسش خود را بگویید یا بنویسید. " +
+      "برای پرسش از راهنمای هوشمند بگویید: راهنمای هوشمند. " +
       "برای خاموش کردن صدای من بگویید: صدا را توقف بده. " +
       "برای شنیدن دوبارهٔ این راهنمایی بگویید: راهنمایی کن.",
     listening: "گوش می‌کنم. فرمان خود را به دری بگویید.",
@@ -330,6 +330,16 @@
     const reciterResult = selectReciter(command);
     if (reciterResult) return reciterResult;
 
+    if (/(راهنمای هوشمند|گفتگوی زنده|گفت‌وگوی زنده)/.test(command)) {
+      const launcher = document.getElementById("tadabburAiLauncher");
+      if (launcher) {
+        launcher.click();
+        return say("راهنمای هوشمند قرآن باز شد. پرسش خود را بگویید یا بنویسید.");
+      }
+      await say(TEXT.notUnderstood);
+      if (guideOpen) startListening();
+      return;
+    }
     if (/(راهنمایی|کمک|چطور|چگونه)/.test(command)) {
       return runMenuCommand(2);
     }
@@ -456,13 +466,18 @@
 
   const style = document.createElement("style");
   style.textContent = `
-  #tadabburDariGuideButton{position:fixed;z-index:9998;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));border:2px solid #e0c47b;border-radius:999px;background:linear-gradient(135deg,#173d2a,#071a12);color:#f8e7b2;padding:16px 20px;box-shadow:0 5px 24px #0008;font:700 17px system-ui;cursor:pointer;min-height:56px}
+  /* One voice switch only: the separate AI and live-chat launchers are
+   * hidden; their panels stay in the page and the AI guide opens by
+   * saying «راهنمای هوشمند» to this switch. */
+  #tadabburAiLauncher,#tqLiveLaunch{display:none!important}
+  #tadabburDariGuideButton{position:fixed;z-index:9998;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));width:min(430px,calc(100vw - 32px));border:2px solid #e8cd8a;border-radius:999px;background:radial-gradient(120% 160% at 50% 0%,#2a6b47 0%,#173d2a 55%,#071a12 100%);color:#fbeec4;padding:18px 24px;box-shadow:0 10px 34px #000a,0 0 0 4px #d8b66b26,0 0 28px #d8b66b40,inset 0 1px 0 #ffe9b866;font:800 20px system-ui;letter-spacing:.01em;cursor:pointer;min-height:66px;text-align:center}
+  #tadabburDariGuideButton:active{transform:translateX(-50%) scale(.985)}
   #tadabburDariGuideButton:focus-visible,#tadabburDariGuidePanel button:focus-visible{outline:3px solid #f1d48f;outline-offset:2px}
-  #tadabburDariGuidePanel{position:fixed;z-index:9999;left:12px;bottom:calc(88px + env(safe-area-inset-bottom));width:min(420px,calc(100vw - 24px));display:none;flex-direction:column;gap:10px;padding:16px;border:1px solid #c9aa65;border-radius:20px;background:#10251b;color:#f8f0df;box-shadow:0 12px 45px #0009;font-family:system-ui,sans-serif}
+  #tadabburDariGuidePanel{position:fixed;z-index:9999;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom));width:min(430px,calc(100vw - 24px));display:none;flex-direction:column;gap:10px;padding:16px;border:1px solid #c9aa65;border-radius:20px;background:#10251b;color:#f8f0df;box-shadow:0 12px 45px #0009;font-family:system-ui,sans-serif}
   #tadabburDariGuidePanel.open{display:flex}
   #tadabburDariGuidePanel h2{margin:0;font-size:18px;color:#f1d48f}
   #tadabburDariGuidePanel button{border:1px solid #c6a967;border-radius:14px;padding:16px;background:#1c5035;color:#fff;font-size:17px;font-weight:700;cursor:pointer;min-height:56px;text-align:right}
-  @media(max-width:600px){#tadabburDariGuideButton{left:12px;bottom:calc(76px + env(safe-area-inset-bottom))}#tadabburDariGuidePanel{left:8px;width:calc(100vw - 16px);bottom:calc(144px + env(safe-area-inset-bottom))}}
+  @media(max-width:600px){#tadabburDariGuideButton{bottom:calc(76px + env(safe-area-inset-bottom));font-size:18px;min-height:62px}#tadabburDariGuidePanel{bottom:calc(152px + env(safe-area-inset-bottom))}}
   `;
   document.head.appendChild(style);
 
