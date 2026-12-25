@@ -563,7 +563,7 @@
         if (recognition === current) recognition = null;
         if (!options.silentFail) say(TEXT.unsupported);
       }
-    }, 450);
+    }, 900);
   }
 
   /* The on-screen listen button keeps its tap-to-start / tap-to-stop
@@ -865,6 +865,37 @@
   }
   labelAssistantControls();
   window.setTimeout(labelAssistantControls, 1000);
+
+  /* Diagnostic line: which voice actually spoke (cloud vs phone), so
+   * Karem's phone test report tells us the path without guessing. */
+  document.addEventListener("tadabbur:voice-path", (event) => {
+    const path = event.detail?.path;
+    const el = document.getElementById("tadabburDariGuideStatus");
+    if (!el || !path) return;
+    const label = path === "cloud" ? "صدا: ابری" : "صدا: تلفن";
+    if (!el.textContent.includes(label)) {
+      el.textContent = el.textContent.replace(/ · صدا: (ابری|تلفن)$/, "") +
+        " · " + label;
+    }
+  });
+
+  /* Prewarm the fixed spoken texts (welcome+menu as the exact merged
+   * block speakMenu sends, plus common short answers) so they are in
+   * the persistent audio cache before the first tap and cost no
+   * per-minute cloud quota at tap time. */
+  window.setTimeout(() => {
+    const menuBlock = [
+      TEXT.welcome,
+      TEXT.menuIntro,
+      ...MENU.map((item) => item.word + ". " + item.label + "."),
+    ].join(" ");
+    window.TadabburTranslationVoice?.prewarm?.([
+      menuBlock,
+      TEXT.awake,
+      TEXT.listening,
+      TEXT.notUnderstood,
+    ]);
+  }, 2500);
 
   window.TadabburDariGuide = {
     open: () => toggleGuide(true),

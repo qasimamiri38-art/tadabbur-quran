@@ -79,9 +79,16 @@
     }
     voiceEnabled = true;
     $("tadabburAiAudio").textContent = "🔊 صدا فعال است";
-    const synth = window.speechSynthesis;
-    synth?.cancel?.();
-    synth?.resume?.();
+    /* Dari answers use the shared voice layer, which supersedes any
+     * current speech itself; cancelling speechSynthesis here chopped
+     * the guide voice when both were active. Prime iOS audio inside
+     * this tap instead. */
+    window.TadabburTranslationVoice?.prime?.();
+    if (language !== "prs") {
+      const synth = window.speechSynthesis;
+      synth?.cancel?.();
+      synth?.resume?.();
+    }
     speak(LANGS[language].hello);
     if (language === "prs" && !window.TadabburTranslationVoice) {
       addMessage("سامانهٔ صدای مشترک هنوز بارگذاری نشده است.", "bot");
@@ -177,8 +184,8 @@
     const guideScript = document.createElement("script");
     const currentSrc = document.currentScript?.src || "";
     guideScript.src = currentSrc
-      ? currentSrc.replace(/quran-assistant\.js(\?.*)?$/, "dari-voice-guide.js?v=4")
-      : "dari-voice-guide.js?v=4";
+      ? currentSrc.replace(/quran-assistant\.js(\?.*)?$/, "dari-voice-guide.js?v=5")
+      : "dari-voice-guide.js?v=5";
     guideScript.defer = true;
     document.body.appendChild(guideScript);
   }
