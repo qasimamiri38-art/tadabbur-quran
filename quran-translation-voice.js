@@ -41,6 +41,17 @@
   let activeAudio = null;
   let activeFinish = null;
   let cloudUnavailableUntil = 0; // back off after a cloud failure
+  /* Which voice actually spoke last ("cloud" | "device" | ""), shown
+   * in the guide status line so a phone test tells us the path. */
+  let lastVoicePath = "";
+  function noteVoicePath(path) {
+    lastVoicePath = path;
+    try {
+      document.dispatchEvent(
+        new CustomEvent("tadabbur:voice-path", { detail: { path } })
+      );
+    } catch (_) {}
+  }
   /* iOS Safari is where the guide still sounded like "dad dad dad"
    * after the first smooth-speech fix, so its quirks get explicit
    * handling below: one gesture-unlocked audio element reused for
@@ -162,7 +173,12 @@
         if (generation !== speechGeneration) return finish(false);
         const voices = synth.getVoices?.() || [];
         const voice = useVoice ? chooseFemaleDariVoice(voices) : null;
-        const pieces = splitForDeviceVoice(text);
+        /* iOS: ONE utterance for the whole block. Splitting into
+         * sentence pieces queued back-to-back still left audible
+         * gaps/stutter between pieces on iPhone ("dad dad"); iOS
+         * handles one long utterance smoothly. Other browsers keep
+         * sentence pieces (Chrome long-utterance pause bug). */
+        const pieces = IS_IOS ? [text] : splitForDeviceVoice(text);
         let started = false;
         pieces.forEach((piece, index) => {
           const utterance = new SpeechSynthesisUtterance(piece);
@@ -170,10 +186,10 @@
           // Ask for Afghan Dari even when the device only has another
           // Persian voice; browsers then pick the closest match.
           utterance.lang = voice?.lang || "fa-AF";
-          utterance.rate = 0.9; // slow and clear for blind listeners
+          utterance.rate = IS_IOS ? 0.95 : 0.9; // slow and clear for blind listeners
           utterance.pitch = 1.04;
           utterance.volume = 1;
-          utterance.onstart = () => { started = true; };
+          utterance.onstart = () => { started = true; noteVoicePath("device"); };
           if (index === pieces.length - 1) {
             utterance.onend = () => finish(generation === speechGeneration);
           }
@@ -228,31 +244,93 @@
 
   /* ---------- cloud female Dari voice ---------- */
 
-  function fetchCloudAudio(text) {
-    if (!audioCache.has(text)) {
-      const pending = (async () => {
-        /* A hung cloud request must not leave a long silence before
-         * the device-voice fallback starts. */
-        const controller = new AbortController();
-        const timer = window.setTimeout(() => controller.abort(), 10000);
-        let response;
-        try {
-          response = await fetch(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text }),
-            signal: controller.signal,
-          });
-        } finally {
-          window.clearTimeout(timer);
-        }
+  /* Fixed guide texts (welcome, menu, common answers) must not cost a
+   * fresh cloud request on every tap: the Gemini preview model has a
+   * small per-minute quota and answers 429 under burst use (verified
+   * live 2026-12-25: menu request -> 502 wrapping Gemini 429), which
+   * dropped the guide to the iPhone device voice mid-menu. Successful
+   * clips are kept in Cache Storage across sessions, so each fixed
+   * text is fetched once ever; a 429/502 is retried with backoff
+   * before any fallback to the device voice. */
+  const AUDIO_CACHE_NAME = "tadabbur-dari-voice-audio-v1";
+  function audioCacheKey(text) {
+    return new Request(
+      "https://tadabbur.invalid/dari-voice/" +
+        encodeURIComponent(text).slice(0, 900)
+    );
+  }
+  async function readPersistentAudio(text) {
+    try {
+      if (!("caches" in window)) return null;
+      const cache = await caches.open(AUDIO_CACHE_NAME);
+      const hit = await cache.match(audioCacheKey(text));
+      if (!hit) return null;
+      const blob = await hit.blob();
+      return blob.size ? blob : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  async function storePersistentAudio(text, blob) {
+    try {
+      if (!("caches" in window)) return;
+      const cache = await caches.open(AUDIO_CACHE_NAME);
+      await cache.put(
+        audioCacheKey(text),
+        new Response(blob, { headers: { "Content-Type": blob.type || "audio/wav" } })
+      );
+    } catch (_) {}
+  }
+  const sleep = (ms) => new Promise((r) => window.setTimeout(r, ms));
+  async function requestCloudAudio(text) {
+    const cached = await readPersistentAudio(text);
+    if (cached) return cached;
+    let lastError = null;
+    /* Quota (429) and gateway (502) failures are transient: retry
+     * twice with backoff instead of abandoning the cloud voice for
+     * five minutes on the first failure. */
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await sleep(attempt === 1 ? 1800 : 4000);
+      /* Long blocks (the 457-char menu) can take well over 10 s to
+       * generate; the old 10 s abort killed them before fallback. */
+      const controller = new AbortController();
+      const timer = window.setTimeout(
+        () => controller.abort(),
+        text.length > 200 ? 30000 : 15000
+      );
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+          signal: controller.signal,
+        });
         if (!response.ok) {
-          throw new Error("Dari voice service answered " + response.status);
+          const error = new Error(
+            "Dari voice service answered " + response.status
+          );
+          error.status = response.status;
+          throw error;
         }
         const blob = await response.blob();
         if (!blob.size) throw new Error("Dari voice service sent empty audio");
+        storePersistentAudio(text, blob);
         return blob;
-      })();
+      } catch (error) {
+        lastError = error;
+        const retryable =
+          error?.name === "AbortError" ||
+          [429, 500, 502, 503, 504].includes(error?.status);
+        if (!retryable) break;
+      } finally {
+        window.clearTimeout(timer);
+      }
+    }
+    throw lastError || new Error("Dari voice service unreachable");
+  }
+  function fetchCloudAudio(text) {
+    if (!audioCache.has(text)) {
+      const pending = requestCloudAudio(text);
       // Do not cache failures: a later attempt may succeed.
       pending.catch(() => audioCache.delete(text));
       audioCache.set(text, pending);
@@ -295,7 +373,17 @@
   }
 
   async function speakWithCloudVoice(text, generation, prefetched) {
-    if (!endpoint || Date.now() < cloudUnavailableUntil) return false;
+    if (!endpoint) return false;
+    if (Date.now() < cloudUnavailableUntil && !prefetched) {
+      /* In quota backoff, still serve texts already in the persistent
+       * cache (welcome/menu) — they cost no cloud request. */
+      const cached = await readPersistentAudio(text);
+      if (!cached) return false;
+      if (generation !== speechGeneration) return false;
+      const playedCached = await playAudioBlob(cached, generation);
+      if (playedCached) noteVoicePath("cloud");
+      return playedCached;
+    }
     try {
       const blob = prefetched ? await prefetched : await fetchCloudAudio(text);
       if (!blob) throw new Error("Dari voice prefetch failed");
@@ -306,13 +394,16 @@
          * back off like a fetch failure so the rest of this sequence
          * stays on one voice instead of alternating cloud/device
          * fragments chunk by chunk. */
-        cloudUnavailableUntil = Date.now() + 5 * 60 * 1000;
+        cloudUnavailableUntil = Date.now() + 60 * 1000;
       }
+      if (played) noteVoicePath("cloud");
       return played;
     } catch (_) {
-      // Function not deployed yet, key missing, or network problem:
-      // fall back to the device voice and retry the cloud in a few minutes.
-      cloudUnavailableUntil = Date.now() + 5 * 60 * 1000;
+      // Quota exhausted or network problem: fall back to the device
+      // voice for this utterance and retry the cloud in a minute
+      // (the Gemini quota window is per-minute, not five). Cached
+      // fixed texts still play from Cache Storage meanwhile.
+      cloudUnavailableUntil = Date.now() + 60 * 1000;
       return false;
     }
   }
@@ -470,6 +561,24 @@
     },
     async speakSequence(texts, pauseMs) {
       return speakSequence(texts, pauseMs);
+    },
+    get lastVoicePath() { return lastVoicePath; },
+    /* Fetch (and persistently cache) fixed guide texts in the
+     * background, one at a time with pauses so the per-minute cloud
+     * quota is not burst. Called on page load; by the first tap the
+     * welcome/menu usually play instantly from cache. */
+    async prewarm(texts) {
+      if (!endpoint) return;
+      for (const text of texts || []) {
+        const clean = String(text || "").trim();
+        if (!clean) continue;
+        try {
+          await fetchCloudAudio(clean);
+        } catch (_) {
+          return; // quota/network: stop, tap-time retry will handle it
+        }
+        await sleep(1200);
+      }
     },
   };
 

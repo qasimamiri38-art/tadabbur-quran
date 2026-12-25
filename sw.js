@@ -1,13 +1,13 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v133";
+const CACHE = "tadabbur-quran-v134";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./app-language.js?v=5",
-  "./quran-assistant.js?v=18",
+  "./quran-assistant.js?v=19",
   "./quran-realtime.js?v=16",
-  "./quran-translation-voice.js?v=14",
-  "./dari-voice-guide.js?v=4",
+  "./quran-translation-voice.js?v=15",
+  "./dari-voice-guide.js?v=5",
   "./tv-display.js",
   "./tv-connect.js",
   "./tv-receiver.html",

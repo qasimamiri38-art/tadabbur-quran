@@ -125,9 +125,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  let geminiResponse: Response;
-  try {
-    geminiResponse = await fetch(
+  /* Gemini TTS preview has a small per-minute quota and answers 429
+   * under burst use (verified live 2026-12-25); retry twice with
+   * backoff here so one quota hiccup does not drop the phone to its
+   * device voice. NOTE: this file only takes effect after redeploying
+   * the function (Supabase dashboard / CLI); the client-side retry +
+   * persistent cache in quran-translation-voice.js works without it. */
+  let geminiResponse: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) {
+      await new Promise((r) => setTimeout(r, attempt === 1 ? 2000 : 5000));
+    }
+    try {
+      geminiResponse = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: "POST",
@@ -148,9 +158,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
             },
           },
         }),
-      },
-    );
-  } catch {
+        },
+      );
+    } catch {
+      geminiResponse = null;
+      continue;
+    }
+    if (geminiResponse.ok || ![429, 500, 503].includes(geminiResponse.status)) {
+      break;
+    }
+  }
+  if (!geminiResponse) {
     return jsonError("Could not reach the Gemini voice service.", 502);
   }
 
