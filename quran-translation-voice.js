@@ -372,6 +372,71 @@
     });
   }
 
+
+  /* ---------- bundled guide clips (no quota, no device TTS) ----------
+   * The fixed guide texts (welcome + five commands, help, common
+   * answers) are pre-generated once and shipped in the repo under audio/guide/
+   * (see audio/guide/README.md for the current voice and how to
+   * regenerate them with the cloud Dari voice). The GitHub connector
+   * only pushes UTF-8 text, so each MP3 is stored base64 (.b64) and
+   * decoded here to a Blob. Playing a bundled clip needs no cloud
+   * quota and no iPhone device voice — the two things that kept
+   * making the guide sound like "dad dad" (Gemini 429 -> device
+   * TTS fallback). Exact-text match only; dynamic texts (surah
+   * names, AI answers, translation) keep the cloud -> device path. */
+  const BUNDLED_CLIPS = {
+    "سلام و خوش آمدید به تدبر قرآن. من راهنمای صوتی دری شما هستم. با من می‌توانید هر سوره را بشنوید، ترجمهٔ دری هر آیه را بعد از تلاوت قاری بشنوید، و از راهنمای هوشمند قرآن پرسش کنید. پنج فرمان دارید. شمارهٔ فرمان یا نام آن را بگویید. برای صدا زدن من بگویید: سلام تدبر. برای انتخاب قاری هم نام قاری را بگویید: العفاسی، عبدالباسط، یا الحصری. یک. فرمان صوتی بدهید. دو. راهنمایی را دوباره بشنوید. سه. نام سوره‌ها را بشنوید. چهار. صدا را توقف دهید. پنج. بستن راهنما.": "audio/guide/welcome-menu.b64",
+    "راهنمایی کامل. برای شنیدن یک سوره بگویید: سورهٔ بقره را پخش کن، یا نام هر سورهٔ دیگر را بگویید. برای توقف موقت بگویید: توقف کن. برای ادامه بگویید: ادامه بده. برای آیهٔ بعدی بگویید: آیهٔ بعدی. برای آیهٔ قبلی بگویید: آیهٔ قبلی. برای شنیدن ترجمهٔ دری بگویید: ترجمه را بخوان. برای شنیدن نام سوره‌ها بگویید: نام سوره‌ها را بگو. برای انتخاب قاری، نام او را بگویید: قاری العفاسی، قاری عبدالباسط، یا قاری الحصری. برای پرسش از راهنمای هوشمند بگویید: راهنمای هوشمند. برای خاموش کردن صدای من بگویید: صدا را توقف بده. برای شنیدن دوبارهٔ این راهنمایی بگویید: راهنمایی کن.": "audio/guide/help-menu-1.b64",
+    "پنج فرمان دارید. شمارهٔ فرمان یا نام آن را بگویید. برای صدا زدن من بگویید: سلام تدبر. برای انتخاب قاری هم نام قاری را بگویید: العفاسی، عبدالباسط، یا الحصری. یک. فرمان صوتی بدهید. دو. راهنمایی را دوباره بشنوید. سه. نام سوره‌ها را بشنوید. چهار. صدا را توقف دهید. پنج. بستن راهنما.": "audio/guide/help-menu-2.b64",
+    "بله، بفرمایید. فرمان خود را بگویید.": "audio/guide/awake.b64",
+    "گوش می‌کنم. فرمان خود را به دری بگویید.": "audio/guide/listening.b64",
+    "ببخشید، فرمان را نفهمیدم. لطفاً دوباره بگویید، یا بگویید: راهنمایی کن.": "audio/guide/not-understood.b64",
+    "قاری استاد مشاری العفاسی انتخاب شد. حالا نام سوره را بگویید تا تلاوت شروع شود.": "audio/guide/reciter-alafasy.b64",
+    "قاری استاد عبدالباسط عبدالصمد انتخاب شد. حالا نام سوره را بگویید تا تلاوت شروع شود.": "audio/guide/reciter-abdulbasit.b64",
+    "قاری استاد محمود خلیل الحصری انتخاب شد. حالا نام سوره را بگویید تا تلاوت شروع شود.": "audio/guide/reciter-husary.b64",
+    "تلاوت توقف داده شد. برای ادامه بگویید: ادامه بده.": "audio/guide/paused.b64",
+    "تلاوت ادامه پیدا کرد.": "audio/guide/resumed.b64",
+    "آیهٔ بعدی.": "audio/guide/next-ayah.b64",
+    "آیهٔ قبلی.": "audio/guide/previous-ayah.b64",
+    "فرمان صوتی در این مرورگر پشتیبانی نمی‌شود. می‌توانید از دکمه‌های راهنما و صفحه‌خوان تلفن استفاده کنید.": "audio/guide/unsupported.b64",
+    "فهرست سوره‌ها هنوز آماده نیست. لطفاً چند لحظه بعد دوباره کوشش کنید.": "audio/guide/no-surah-list.b64",
+    "بخش قاریان هنوز آماده نیست. لطفاً چند لحظه بعد دوباره نام قاری را بگویید.": "audio/guide/reciter-missing.b64",
+    "راهنمای هوشمند قرآن باز شد. پرسش خود را بگویید یا بنویسید.": "audio/guide/assistant-opened.b64",
+    "ترجمهٔ دری این آیه هنوز آماده نیست. لطفاً اول یک سوره را پخش کنید.": "audio/guide/translation-not-ready.b64",
+  };
+  const bundledCache = new Map(); // path -> Promise<Blob>
+  function bundledClipBlob(text) {
+    const path = BUNDLED_CLIPS[text];
+    if (!path) return null;
+    if (!bundledCache.has(path)) {
+      const pending = (async () => {
+        const response = await fetch("./" + path);
+        if (!response.ok) throw new Error("bundled clip " + response.status);
+        const b64 = (await response.text()).replace(/\s+/g, "");
+        const binary = atob(b64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return new Blob([bytes], { type: "audio/mpeg" });
+      })();
+      pending.catch(() => bundledCache.delete(path));
+      bundledCache.set(path, pending);
+    }
+    return bundledCache.get(path);
+  }
+  async function speakWithBundledClip(text, generation) {
+    const pending = bundledClipBlob(text);
+    if (!pending) return false;
+    try {
+      const blob = await pending;
+      if (generation !== speechGeneration) return false;
+      const played = await playAudioBlob(blob, generation);
+      if (played) noteVoicePath("bundled");
+      return played;
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function speakWithCloudVoice(text, generation, prefetched) {
     if (!endpoint) return false;
     if (Date.now() < cloudUnavailableUntil && !prefetched) {
@@ -429,6 +494,8 @@
     stopCurrent();
     const clean = String(text).trim();
     if (!clean) return false;
+    if (await speakWithBundledClip(clean, generation)) return true;
+    if (generation !== speechGeneration) return false;
     if (await speakWithCloudVoice(clean, generation)) return true;
     if (generation !== speechGeneration) return false;
     return speakWithDeviceVoice(clean, generation);
@@ -473,7 +540,8 @@
     let useCloud = Boolean(endpoint) && Date.now() >= cloudUnavailableUntil;
     const prefetches = new Map();
     const prefetch = (index) => {
-      if (useCloud && index < chunks.length && !prefetches.has(index)) {
+      if (useCloud && index < chunks.length && !prefetches.has(index) &&
+          !BUNDLED_CLIPS[chunks[index]]) {
         prefetches.set(index, fetchCloudAudio(chunks[index]).catch(() => null));
       }
     };
@@ -483,8 +551,8 @@
       if (generation !== speechGeneration) return false;
       prefetch(i + 1);
       prefetch(i + 2);
-      let spoken = false;
-      if (useCloud) {
+      let spoken = await speakWithBundledClip(chunks[i], generation);
+      if (!spoken && useCloud) {
         spoken = await speakWithCloudVoice(
           chunks[i],
           generation,
@@ -571,11 +639,14 @@
       if (!endpoint) return;
       for (const text of texts || []) {
         const clean = String(text || "").trim();
-        if (!clean) continue;
+        if (!clean || BUNDLED_CLIPS[clean]) continue; // bundled: no quota needed
         try {
           await fetchCloudAudio(clean);
         } catch (_) {
-          return; // quota/network: stop, tap-time retry will handle it
+          /* Quota/network: keep going after a pause instead of
+           * abandoning the remaining texts (the old early return is
+           * one reason the cache was empty at tap time). */
+          await sleep(5000);
         }
         await sleep(1200);
       }

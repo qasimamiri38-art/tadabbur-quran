@@ -590,17 +590,17 @@
    * status line, current surah/reciter line, and the five commands as
    * wide rows with bright green number circles. Everything is in normal
    * page flow on the home page — no fixed overlay covering content. */
-  #tadabburDariGuideHome{direction:rtl;box-sizing:border-box;margin:0 auto 22px;padding:28px 18px 8px;max-width:760px;text-align:center;color:#f4f7f2;font-family:system-ui,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#0d3524 0%,#06231a 55%,#04170f 100%);border:1px solid #1d4a34;border-radius:26px}
+  #tadabburDariGuideHome{direction:rtl;box-sizing:border-box;margin:18px auto 22px;padding:20px 16px 6px;max-width:680px;text-align:center;color:#f4f7f2;font-family:system-ui,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#0d3524 0%,#06231a 55%,#04170f 100%);border:1px solid #1d4a34;border-radius:26px}
   #tadabburDariGuideHome *{box-sizing:border-box}
-  #tadabburDariGuideHome h2{margin:0;font-size:clamp(38px,9vw,56px);line-height:1.25;color:#fff;font-weight:800}
-  #tadabburDariGuideHome .tq-guide-subtitle{margin:8px 0 22px;font-size:clamp(15px,4vw,19px);color:#cfe3d4}
-  #tadabburDariGuideButton{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:0 auto;width:min(78vw,340px);aspect-ratio:1/1;border:5px solid #e3b959;border-radius:50%;background:radial-gradient(circle at 50% 32%,#159a63 0%,#0b6b43 52%,#06452c 100%);color:#fff;padding:26px;box-shadow:0 14px 44px #000a,0 0 0 6px #e3b95922,0 0 42px #159a6355,inset 0 2px 0 #ffffff33;cursor:pointer;text-align:center;font-family:inherit}
+  #tadabburDariGuideHome h2{margin:0;font-size:clamp(30px,7vw,42px);line-height:1.25;color:#fff;font-weight:800}
+  #tadabburDariGuideHome .tq-guide-subtitle{margin:6px 0 16px;font-size:clamp(14px,3.6vw,17px);color:#cfe3d4}
+  #tadabburDariGuideButton{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:0 auto;width:min(64vw,272px);aspect-ratio:1/1;border:5px solid #e3b959;border-radius:50%;background:radial-gradient(circle at 50% 32%,#159a63 0%,#0b6b43 52%,#06452c 100%);color:#fff;padding:20px;box-shadow:0 14px 44px #000a,0 0 0 6px #e3b95922,0 0 42px #159a6355,inset 0 2px 0 #ffffff33;cursor:pointer;text-align:center;font-family:inherit}
   #tadabburDariGuideButton:active{transform:scale(.985)}
-  #tadabburDariGuideButton .tq-guide-mic{width:52px;height:52px;flex:none}
-  #tadabburDariGuideButton .tq-guide-switch-main{font-size:clamp(24px,6.4vw,32px);font-weight:800;line-height:1.45}
-  #tadabburDariGuideButton .tq-guide-switch-sub{font-size:clamp(14px,3.8vw,17px);line-height:1.7;color:#e7f3ea}
+  #tadabburDariGuideButton .tq-guide-mic{width:42px;height:42px;flex:none}
+  #tadabburDariGuideButton .tq-guide-switch-main{font-size:clamp(20px,5.4vw,26px);font-weight:800;line-height:1.45}
+  #tadabburDariGuideButton .tq-guide-switch-sub{font-size:clamp(13px,3.4vw,15px);line-height:1.7;color:#e7f3ea}
   #tadabburDariGuideButton:focus-visible,#tadabburDariGuidePanel button:focus-visible{outline:3px solid #f1d48f;outline-offset:3px}
-  #tadabburDariGuideStatus{margin:24px 0 6px;font-size:clamp(19px,5vw,25px);font-weight:800;line-height:1.7;color:#fff}
+  #tadabburDariGuideStatus{margin:18px 0 4px;font-size:clamp(17px,4.6vw,22px);font-weight:800;line-height:1.7;color:#fff}
   #tadabburDariGuideNow{margin:16px 0 8px;font-size:clamp(16px,4.4vw,20px);color:#e7f3ea}
   #tadabburDariGuideProgress{height:7px;border-radius:99px;background:#1d4a34;overflow:hidden;margin:0 2px 20px}
   #tadabburDariGuideProgress i{display:block;height:100%;width:0;background:#2fbf71;border-radius:99px;transition:width .4s linear}
@@ -609,7 +609,8 @@
   #tadabburDariGuidePanel .tq-guide-explain{margin:0 0 6px;font-size:clamp(15px,4vw,18px);line-height:1.9;color:#d7e8db}
   #tadabburDariGuidePanel button{display:flex;align-items:center;gap:16px;width:100%;border:1px solid #2a5c40;border-radius:20px;padding:14px 18px;background:linear-gradient(180deg,#0e3a28,#082a1d);color:#fff;font-size:clamp(18px,4.8vw,22px);font-weight:700;cursor:pointer;min-height:72px;text-align:right;font-family:inherit}
   #tadabburDariGuidePanel button .tq-guide-num{flex:none;width:52px;height:52px;border-radius:50%;background:#2fbf71;color:#04240f;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
-  @media(max-width:600px){#tadabburDariGuideHome{padding:22px 12px 4px;border-radius:20px}#tadabburDariGuideButton{width:min(82vw,320px)}}
+  @media(max-width:600px){#tadabburDariGuideHome{padding:16px 10px 4px;border-radius:20px}#tadabburDariGuideButton{width:min(68vw,260px)}}
+  #tadabburDariGuideVoicePath{margin:2px 0 6px;font-size:14px;color:#9fd8b4;min-height:20px}
   `;
   document.head.appendChild(style);
 
@@ -656,6 +657,13 @@
   statusLine.id = "tadabburDariGuideStatus";
   statusLine.textContent =
     "برای شروع، سویچ بزرگ را لمس کنید تا رهنمای صوتی آغاز شود.";
+  /* Persistent diagnostic: which voice spoke last. Separate element
+   * under the status line — the old version appended it to the
+   * status text, which setGuideStatus("گوش می‌کنم…") then overwrote,
+   * so Karem never saw it in his screenshots. */
+  const voicePathLine = document.createElement("p");
+  voicePathLine.id = "tadabburDariGuideVoicePath";
+  voicePathLine.textContent = "صدا: —";
   const nowLine = document.createElement("p");
   nowLine.id = "tadabburDariGuideNow";
   nowLine.hidden = true;
@@ -664,9 +672,13 @@
   progress.setAttribute("aria-hidden", "true");
   progress.innerHTML = "<i></i>";
   progress.hidden = true;
-  homeSection.append(button, statusLine, nowLine, progress, panel);
+  homeSection.append(button, statusLine, voicePathLine, nowLine, progress, panel);
   const homePage = document.getElementById("home");
-  if (homePage) homePage.prepend(homeSection);
+  /* Below the home cover/hero image (Karem, 2026-12-25), not at the
+   * very top of #home. */
+  const hero = homePage?.querySelector(".home-welcome");
+  if (hero) hero.after(homeSection);
+  else if (homePage) homePage.prepend(homeSection);
   else document.body.append(homeSection);
 
   function setGuideStatus(text) {
@@ -870,13 +882,11 @@
    * Karem's phone test report tells us the path without guessing. */
   document.addEventListener("tadabbur:voice-path", (event) => {
     const path = event.detail?.path;
-    const el = document.getElementById("tadabburDariGuideStatus");
+    const el = document.getElementById("tadabburDariGuideVoicePath");
     if (!el || !path) return;
-    const label = path === "cloud" ? "صدا: ابری" : "صدا: تلفن";
-    if (!el.textContent.includes(label)) {
-      el.textContent = el.textContent.replace(/ · صدا: (ابری|تلفن)$/, "") +
-        " · " + label;
-    }
+    el.textContent =
+      path === "bundled" ? "صدا: ذخیره‌شده" :
+      path === "cloud" ? "صدا: ابری" : "صدا: تلفن";
   });
 
   /* Prewarm the fixed spoken texts (welcome+menu as the exact merged
