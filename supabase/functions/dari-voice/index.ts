@@ -1,4 +1,5 @@
 // Tadabbur Quran — "dari-voice" Supabase Edge Function.
+// Deployed to production through the Supabase GitHub integration.
 //
 // Turns Dari text into warm, clear, female Afghan Dari (fa-AF) speech for
 // blind listeners: the Dari translation after each ayah (all 114 surahs),
