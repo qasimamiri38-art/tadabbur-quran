@@ -41,6 +41,52 @@
   let activeAudio = null;
   let activeFinish = null;
   let cloudUnavailableUntil = 0; // back off after a cloud failure
+  /* iOS Safari is where the guide still sounded like "dad dad dad"
+   * after the first smooth-speech fix, so its quirks get explicit
+   * handling below: one gesture-unlocked audio element reused for
+   * every cloud clip, no resume() keeper, and the whole menu spoken
+   * as one merged utterance instead of many short chunks. */
+  const IS_IOS =
+    /iPad|iPhone|iPod/.test(navigator.userAgent || "") ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let sharedAudio = null;
+  let audioPrimed = false;
+
+  /* Unlock audio inside a real tap. On iOS, audio.play() and
+   * speechSynthesis.speak() that start after an await (for example
+   * after the cloud-voice network fetch) are outside the tap and can
+   * be refused or start-stop; a silent play inside the tap unlocks
+   * the shared element for the rest of the session. */
+  function prime() {
+    try {
+      if (!sharedAudio) {
+        sharedAudio = new Audio();
+        sharedAudio.preload = "auto";
+      }
+      if (!audioPrimed) {
+        audioPrimed = true;
+        sharedAudio.muted = true;
+        sharedAudio.src =
+          "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+        const played = sharedAudio.play();
+        if (played?.catch) played.catch(() => {});
+        window.setTimeout(() => {
+          try {
+            sharedAudio.pause();
+            sharedAudio.removeAttribute("src");
+            sharedAudio.muted = false;
+          } catch (_) {}
+        }, 60);
+      }
+    } catch (_) {}
+    try {
+      if (IS_IOS && "speechSynthesis" in window) {
+        const silent = new SpeechSynthesisUtterance(" ");
+        silent.volume = 0;
+        window.speechSynthesis.speak(silent);
+      }
+    } catch (_) {}
+  }
 
   /* ---------- device (browser) voice fallback ---------- */
 
@@ -70,6 +116,33 @@
     );
   }
 
+  /* Split a long block into sentence-sized pieces for the device
+   * voice. The pieces are queued into speechSynthesis all at once so
+   * the system plays them back to back; awaiting each piece's onend
+   * before speaking the next (the old way) left a gap after every
+   * fragment on iOS — one of the "dad dad dad" causes. */
+  function splitForDeviceVoice(text, maxChars = 220) {
+    const sentences = String(text).match(/[^.!؟?؛\n]+[.!؟?؛]?/g) || [text];
+    const pieces = [];
+    let current = "";
+    for (const sentence of sentences) {
+      const part = sentence.trim();
+      if (!part) continue;
+      if (current && (current + " " + part).length > maxChars) {
+        pieces.push(current);
+        current = part;
+      } else {
+        current = current ? current + " " + part : part;
+      }
+      while (current.length > maxChars) {
+        pieces.push(current.slice(0, maxChars));
+        current = current.slice(maxChars).trim();
+      }
+    }
+    if (current) pieces.push(current);
+    return pieces.length ? pieces : [text];
+  }
+
   function speakWithDeviceVoice(text, generation, options = {}) {
     return new Promise((resolve) => {
       if (!("speechSynthesis" in window)) return resolve(false);
@@ -89,47 +162,56 @@
         if (generation !== speechGeneration) return finish(false);
         const voices = synth.getVoices?.() || [];
         const voice = useVoice ? chooseFemaleDariVoice(voices) : null;
-        const utterance = new SpeechSynthesisUtterance(text);
-        if (voice) utterance.voice = voice;
-        // Ask for Afghan Dari even when the device only has another Persian
-        // voice; browsers then pick the closest match they have.
-        utterance.lang = voice?.lang || "fa-AF";
-        utterance.rate = 0.85; // slow and clear for blind listeners
-        utterance.pitch = 1.04;
-        utterance.volume = 1;
-        utterance.onend = () => finish(generation === speechGeneration);
-        utterance.onerror = () => {
-          if (generation !== speechGeneration) return finish(false);
-          if (useVoice) {
-            synth.cancel();
-            // one retry with the browser default voice, after a breath
-            window.setTimeout(() => attempt(false), 90);
-          } else {
-            finish(false);
+        const pieces = splitForDeviceVoice(text);
+        let started = false;
+        pieces.forEach((piece, index) => {
+          const utterance = new SpeechSynthesisUtterance(piece);
+          if (voice) utterance.voice = voice;
+          // Ask for Afghan Dari even when the device only has another
+          // Persian voice; browsers then pick the closest match.
+          utterance.lang = voice?.lang || "fa-AF";
+          utterance.rate = 0.9; // slow and clear for blind listeners
+          utterance.pitch = 1.04;
+          utterance.volume = 1;
+          utterance.onstart = () => { started = true; };
+          if (index === pieces.length - 1) {
+            utterance.onend = () => finish(generation === speechGeneration);
           }
-        };
+          utterance.onerror = () => {
+            if (generation !== speechGeneration) return finish(false);
+            if (useVoice && !started) {
+              synth.cancel();
+              // one retry with the browser default voice, after a breath
+              window.setTimeout(() => attempt(false), 90);
+            } else if (index === pieces.length - 1) {
+              finish(false);
+            }
+          };
+          synth.speak(utterance);
+        });
         activeFinish = finish;
-        synth.resume();
-        synth.speak(utterance);
-        /* Chrome silently pauses long utterances after ~15 seconds;
-         * a gentle resume() keeps one continuous voice instead of
-         * stop-start fragments. */
-        if (resumeKeeper) window.clearInterval(resumeKeeper);
-        resumeKeeper = window.setInterval(() => {
-          if (generation === speechGeneration && synth.speaking) synth.resume();
-        }, 8000);
+        /* Chrome silently pauses long utterances after ~15 seconds; a
+         * gentle resume() keeps one continuous voice there. On iOS the
+         * same resume() calls can themselves stutter the voice, and
+         * iOS does not have Chrome's pause bug, so skip it there. */
+        if (!IS_IOS) {
+          if (resumeKeeper) window.clearInterval(resumeKeeper);
+          resumeKeeper = window.setInterval(() => {
+            if (generation === speechGeneration && synth.speaking) synth.resume();
+          }, 8000);
+        }
       };
       try {
         if (options.cancelFirst === false) {
-          /* Sequence playback: the previous chunk already ended, so do
-           * not cancel() here — cancelling between chunks is what made
+          /* Sequence playback: the previous block already ended, so do
+           * not cancel() here — cancelling between blocks is what made
            * the guide sound like short chopped bursts. */
           attempt(true);
         } else {
           const wasSpeaking = synth.speaking || synth.pending;
           synth.cancel();
           /* cancel() immediately followed by speak() drops or stutters
-           * the new utterance on Android Chrome; give it a breath. */
+           * the new utterance; give it a breath. */
           if (wasSpeaking) window.setTimeout(() => attempt(true), 90);
           else attempt(true);
         }
@@ -149,11 +231,21 @@
   function fetchCloudAudio(text) {
     if (!audioCache.has(text)) {
       const pending = (async () => {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text }),
-        });
+        /* A hung cloud request must not leave a long silence before
+         * the device-voice fallback starts. */
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 10000);
+        let response;
+        try {
+          response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text }),
+            signal: controller.signal,
+          });
+        } finally {
+          window.clearTimeout(timer);
+        }
         if (!response.ok) {
           throw new Error("Dari voice service answered " + response.status);
         }
@@ -170,12 +262,23 @@
 
   function playAudioBlob(blob, generation) {
     return new Promise((resolve) => {
+      /* Reuse ONE audio element for every clip. Creating a new
+       * Audio() per chunk (the old way) is unreliable on iOS: each
+       * new element starts outside the tap that unlocked audio, so
+       * play() can be refused or start-stop between chunks. The
+       * shared element is unlocked by prime() inside the first tap. */
+      if (!sharedAudio) {
+        sharedAudio = new Audio();
+        sharedAudio.preload = "auto";
+      }
+      const audio = sharedAudio;
       const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
       let resolved = false;
       const finish = (value) => {
         if (resolved) return;
         resolved = true;
+        audio.onended = null;
+        audio.onerror = null;
         URL.revokeObjectURL(url);
         if (activeAudio === audio) activeAudio = null;
         if (activeFinish === finish) activeFinish = null;
@@ -185,6 +288,8 @@
       audio.onerror = () => finish(false);
       activeAudio = audio;
       activeFinish = finish;
+      audio.muted = false;
+      audio.src = url;
       audio.play().catch(() => finish(false));
     });
   }
@@ -195,7 +300,15 @@
       const blob = prefetched ? await prefetched : await fetchCloudAudio(text);
       if (!blob) throw new Error("Dari voice prefetch failed");
       if (generation !== speechGeneration) return false;
-      return await playAudioBlob(blob, generation);
+      const played = await playAudioBlob(blob, generation);
+      if (!played && generation === speechGeneration) {
+        /* Playback itself was refused (iOS autoplay rules) or failed:
+         * back off like a fetch failure so the rest of this sequence
+         * stays on one voice instead of alternating cloud/device
+         * fragments chunk by chunk. */
+        cloudUnavailableUntil = Date.now() + 5 * 60 * 1000;
+      }
+      return played;
     } catch (_) {
       // Function not deployed yet, key missing, or network problem:
       // fall back to the device voice and retry the cloud in a few minutes.
@@ -230,47 +343,78 @@
     return speakWithDeviceVoice(clean, generation);
   }
 
-  /* Speak several short texts as one smooth sequence (the numbered guide
-   * menu, the surah-name list). Previously each chunk was its own
-   * speak() call: every chunk cancelled the voice, then waited for a
-   * fresh cloud-TTS network round trip before a short burst of audio —
-   * heard on the phone as choppy "dat dat dat" fragments. Here the
-   * voice is stopped only once at the start, the next chunk's cloud
-   * audio is fetched while the current chunk is still playing, and
-   * device-voice chunks follow each other without cancel() between
-   * them. Returns false if interrupted (cancel/new speech) midway. */
+  /* Merge short texts into a few large blocks before speaking. The
+   * numbered menu used to go out as seven short chunks; even with
+   * prefetch, every chunk boundary on iOS meant a new audio element
+   * or a new utterance, a 500 ms pause and an ended-event gap —
+   * heard as "dad dad dad". Merged, the welcome + intro + five
+   * numbered commands are ONE cloud request / one device-voice queue,
+   * and the sentence punctuation inside gives the clear pauses
+   * between commands. Long lists (surah names) become a handful of
+   * large blocks instead of dozens of fragments. */
+  function mergeChunks(texts, maxChars = 700) {
+    const blocks = [];
+    let current = "";
+    for (const raw of texts) {
+      let part = String(raw || "").trim();
+      if (!part) continue;
+      if (!/[.!؟?؛]$/.test(part)) part += ".";
+      if (current && (current + " " + part).length > maxChars) {
+        blocks.push(current);
+        current = part;
+      } else {
+        current = current ? current + " " + part : part;
+      }
+    }
+    if (current) blocks.push(current);
+    return blocks;
+  }
+
   async function speakSequence(texts, pauseMs = 500) {
-    const chunks = (Array.isArray(texts) ? texts : [texts])
-      .map((text) => String(text || "").trim())
-      .filter(Boolean);
+    const chunks = mergeChunks(Array.isArray(texts) ? texts : [texts]);
     if (!chunks.length) return false;
     const generation = ++speechGeneration;
     stopCurrent();
-    const cloudReady = () => endpoint && Date.now() >= cloudUnavailableUntil;
-    let prefetched = cloudReady()
-      ? fetchCloudAudio(chunks[0]).catch(() => null)
-      : null;
+    /* Decide the voice path once for the whole sequence: if the cloud
+     * fails on the first block, every remaining block uses the device
+     * voice (and vice versa the cloud is not retried mid-sequence),
+     * so the listener never hears two voices alternating. */
+    let useCloud = Boolean(endpoint) && Date.now() >= cloudUnavailableUntil;
+    const prefetches = new Map();
+    const prefetch = (index) => {
+      if (useCloud && index < chunks.length && !prefetches.has(index)) {
+        prefetches.set(index, fetchCloudAudio(chunks[index]).catch(() => null));
+      }
+    };
+    prefetch(0);
+    prefetch(1);
     for (let i = 0; i < chunks.length; i++) {
       if (generation !== speechGeneration) return false;
-      const currentPrefetch = prefetched;
-      prefetched = null;
-      const spoken = (async () => {
-        if (await speakWithCloudVoice(chunks[i], generation, currentPrefetch)) {
-          return true;
-        }
+      prefetch(i + 1);
+      prefetch(i + 2);
+      let spoken = false;
+      if (useCloud) {
+        spoken = await speakWithCloudVoice(
+          chunks[i],
+          generation,
+          prefetches.get(i)
+        );
+        if (!spoken) useCloud = false;
+      }
+      if (!spoken) {
         if (generation !== speechGeneration) return false;
-        return speakWithDeviceVoice(chunks[i], generation, {
+        spoken = await speakWithDeviceVoice(chunks[i], generation, {
           cancelFirst: i === 0,
         });
-      })();
-      /* Fetch the next chunk while this one plays, so there is no
-       * silent network gap between numbered commands. */
-      if (i + 1 < chunks.length && cloudReady()) {
-        prefetched = fetchCloudAudio(chunks[i + 1]).catch(() => null);
       }
-      if (!(await spoken)) return false;
-      if (i + 1 < chunks.length && pauseMs > 0) {
-        await new Promise((resolve) => window.setTimeout(resolve, pauseMs));
+      if (!spoken) return false;
+      if (i + 1 < chunks.length) {
+        /* Pauses between commands now come from the punctuation
+         * inside each merged block; only a short breath is needed
+         * between blocks. */
+        await new Promise((resolve) =>
+          window.setTimeout(resolve, Math.min(pauseMs, 200))
+        );
       }
     }
     return generation === speechGeneration;
@@ -299,6 +443,9 @@
 
   window.TadabburTranslationVoice = {
     get enabled() { return enabled; },
+    /* Call inside a tap so iOS unlocks audio/speech for later,
+     * gesture-less playback (cloud clips, wake-phrase answers). */
+    prime,
     enable() {
       enabled = true;
       localStorage.setItem(STORAGE_KEY, "true");

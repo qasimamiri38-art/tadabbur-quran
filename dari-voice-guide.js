@@ -131,6 +131,12 @@
   }
 
   async function say(text) {
+    /* The microphone must be fully closed while the guide speaks:
+     * recognition running over the guide voice hears the guide
+     * itself, restarts with beeps, and can re-trigger commands —
+     * part of the choppy "dad dad dad" on iPhone. Listening is
+     * re-opened explicitly after each spoken answer. */
+    stopListening();
     if (window.TadabburTranslationVoice?.speakText) {
       /* Do not also put the text in the aria-live region: a screen
        * reader (TalkBack/VoiceOver) would speak it at the same time as
@@ -149,6 +155,7 @@
    * chunk, which cancelled the voice and waited on the network between
    * every short fragment. */
   async function saySequence(texts, pauseMs = 500) {
+    stopListening(); // see say(): never listen over the guide voice
     if (window.TadabburTranslationVoice?.speakSequence) {
       return window.TadabburTranslationVoice.speakSequence(texts, pauseMs);
     }
@@ -291,6 +298,10 @@
   }
 
   async function runMenuCommand(number) {
+    /* When this comes from a panel-button tap, prime() unlocks iOS
+     * audio inside the gesture; from a voice command it is a no-op
+     * after the first tap. */
+    window.TadabburTranslationVoice?.prime?.();
     consecutiveMisses = 0;
     if (number === 1) {
       await say(TEXT.listening);
@@ -557,6 +568,7 @@
   /* The on-screen listen button keeps its tap-to-start / tap-to-stop
    * behaviour for sighted helpers. */
   function listen() {
+    window.TadabburTranslationVoice?.prime?.();
     if (recognition) {
       stopListening();
       return;
@@ -629,6 +641,10 @@
     panel.classList.toggle("open", open);
     button.setAttribute("aria-expanded", String(open));
     if (open) {
+      /* Inside the tap: unlock iOS audio/speech before any await, so
+       * the welcome/menu clips that play after the cloud fetch are
+       * not refused or start-stopped by autoplay rules. */
+      window.TadabburTranslationVoice?.prime?.();
       tapAnywhereArmed = false;
       try {
         localStorage.setItem("tadabbur-voice-activated", "true");
