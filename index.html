@@ -5359,7 +5359,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./tv-cast-config.js?v=1"></script>
 <script src="./tv-connect.js?v=7"></script>
 <script src="./translation-library.js?v=8"></script>
-<script src="./quran-translation-voice.js?v=12"></script>
+<script src="./quran-translation-voice.js?v=13"></script>
 <script src="./app-language.js?v=5"></script>
 <script src="./dua-language.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
@@ -5368,6 +5368,44 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./quran-display-repair.js?v=1"></script>
 <script src="./quran-assistant.js?v=16"></script>
 <script src="./quran-realtime.js?v=16"></script>
+<style id="qv-top-overlay-fix-20261225">
+/* Quran videos top overlay cleanup (Karem's phone screenshot, 2026-12-25):
+   the offline-saving instruction, brand, and surah card overlapped each
+   other over the image and were clipped at the phone edges. The instruction
+   now lives as a tidy in-flow banner inside the controls panel, below the
+   player bar; brand and surah card get bounded widths so they can never
+   overlap or clip at phone widths. */
+html,body{overflow-x:clip}
+#videos{overflow-x:clip}
+#videos .qv-wrap{max-width:min(1250px,100vw);box-sizing:border-box}
+#videos .qv-stage{max-width:100%;box-sizing:border-box}
+#videos .qv-brand{max-width:44%;min-width:0;box-sizing:border-box}
+#videos .qv-brand>span:last-child{min-width:0}
+#videos .qv-brand strong,#videos .qv-brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#videos .qv-brand-mark{flex:0 0 auto}
+#videos .qv-surah-plaque{max-width:52%;box-sizing:border-box;overflow-wrap:anywhere}
+#videos .qv-controls{max-width:100%;min-width:0;box-sizing:border-box}
+#videos .qv-player-bar{order:1!important}
+#videos #qvOfflineStatus{
+  position:static!important;inset:auto!important;transform:none!important;
+  order:2!important;flex:0 0 auto!important;align-self:stretch!important;
+  width:auto!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:8px 10px!important;box-sizing:border-box!important;
+  border:1px solid rgba(216,182,107,.38);border-radius:10px;
+  background:rgba(5,13,20,.72);color:#f1dfba!important;
+  font-size:12px;line-height:1.8;text-align:center;overflow-wrap:anywhere;
+}
+#videos .qv-ayah-panel{order:3!important}
+#videos .qv-visible-status{order:4!important;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
+@media(max-width:760px){
+  #videos .qv-stage{padding-top:98px!important}
+  #videos .qv-brand{top:10px;left:9px;max-width:40%}
+  #videos .qv-brand-mark{width:34px;height:34px;font-size:22px}
+  #videos .qv-brand strong{font-size:13px}
+  #videos .qv-brand small{font-size:8px}
+  #videos .qv-surah-plaque{top:9px;right:8px;max-width:52%}
+}
+</style>
 </body>
 
 
