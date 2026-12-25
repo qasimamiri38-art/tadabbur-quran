@@ -143,11 +143,12 @@
     await say(TEXT.surahIntro);
     // Read in small groups so the listener can interrupt at any time
     // (a new command or the stop button cancels the current speech).
-    for (let i = 0; i < rows.length; i += 10) {
+    // No spoken numbers: the voice shouted "one, two, three" (Qasim, 2026-12-24).
+    for (let i = 0; i < rows.length; i += 5) {
       const chunk = rows
-        .slice(i, i + 10)
-        .map((row) => row.value + "، سورهٔ " + row.arabicName)
-        .join(". ");
+        .slice(i, i + 5)
+        .map((row) => "سورهٔ " + row.arabicName)
+        .join("، ");
       const finished = await say(chunk + ".");
       if (!finished) return; // interrupted
     }

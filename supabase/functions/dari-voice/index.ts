@@ -1,5 +1,4 @@
 // Tadabbur Quran — "dari-voice" Supabase Edge Function.
-// Deployed to production through the Supabase GitHub integration.
 //
 // Turns Dari text into warm, clear, female Afghan Dari (fa-AF) speech for
 // blind listeners: the Dari translation after each ayah (all 114 surahs),
@@ -32,7 +31,10 @@ const MAX_TEXT_LENGTH = 1200;
 const STYLE_INSTRUCTION =
   "Read the following text aloud in warm, clear, beautiful Afghan Dari " +
   "(the Dari language of Afghanistan, fa-AF), with a gentle female voice. " +
-  "Speak slowly and calmly, with natural Afghan Dari pronunciation and " +
+  "Speak slowly, very softly and calmly, like a kind teacher beside the " +
+  "listener, at a low even volume — never " +
+  "loud, never shouting, and keep names and titles at the same soft " +
+  "volume as the rest. Use natural Afghan Dari pronunciation and " +
   "intonation — not Iranian Persian. Pause naturally between sentences, " +
   "as if guiding a blind listener with kindness and respect. " +
   "Read only the text itself, nothing else:\n\n";
@@ -79,6 +81,11 @@ function pcmToWav(pcm: Uint8Array, sampleRate: number): Uint8Array {
   writeText(36, "data");
   view.setUint32(40, pcm.length, true);
   wav.set(pcm, 44);
+  // Soften overall loudness so names never sound shouted (Qasim, 2026-12-24).
+  const gain = 0.45;
+  for (let i = 44; i + 1 < wav.length; i += 2) {
+    view.setInt16(i, Math.round(view.getInt16(i, true) * gain), true);
+  }
   return wav;
 }
 
