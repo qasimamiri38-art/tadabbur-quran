@@ -60,7 +60,7 @@
     openInSafari:
       "فرمان صوتی در این مرورگر کار نمی‌کند. لطفاً آدرس اپ را کاپی کنید و اپ را مستقیم در سافاری یا کروم باز کنید، نه داخل یک اپ دیگر. پنج فرمان روی صفحه همچنان با لمس کار می‌کند.",
     micDenied:
-      "اجازهٔ میکروفون داده نشد. لطفاً در تنظیمات مرورگر، اجازهٔ میکروفون را برای این اپ فعال کنید و دوباره سویچ را لمس کنید.",
+      "اجازهٔ میکروفون داده نشد، پس فرمان صوتی کار نمی‌کند. اگر اپ داخل یک اپ دیگر باز است، آدرس را کاپی کنید و مستقیم در سافاری باز کنید. در سافاری، روی نشانهٔ آ آ در نوار آدرس بزنید، تنظیمات وب‌سایت را انتخاب کنید و میکروفون را روی اجازه بگذارید. بعد دوباره سویچ را لمس کنید تا میکروفون دوباره خواسته شود.",
     recording: "ضبط می‌کنم. فرمان خود را به دری بگویید.",
     transcribing: "فرمان شما را می‌شنوم…",
     playing: (name) => "چشم، سورهٔ " + name + " را پخش می‌کنم. بعد از هر آیه، ترجمهٔ دری آن را می‌شنوید.",
@@ -129,6 +129,10 @@
   let recorderTimer = null;
   let recorderCancelled = false;
   let sttUnavailable = false;
+  /* True after the microphone was refused: the big switch then
+   * retries the microphone inside the tap instead of closing the
+   * guide, and the status line says so honestly. */
+  let micBlocked = false;
 
   /* ---------- speech + announcements ---------- */
 
@@ -164,6 +168,16 @@
     announce(text);
     await delay(Math.min(8000, Math.max(1200, text.length * 70)));
     return true;
+  }
+
+  /* Speak a message AND show it as the status line. Plain say()
+   * leaves the previous status on screen — after a microphone
+   * refusal the page kept claiming «گوش می‌کنم» while nothing was
+   * listening (Karem's screenshot, 2026-12-26). */
+  async function sayStatus(text) {
+    setGuideStatus(text);
+    announce(text);
+    return say(text);
   }
 
   /* Speak several texts as one smooth sequence with clear pauses (the
@@ -369,7 +383,7 @@
     if (!guideOpen) return;
     if (consecutiveMisses > 2) {
       consecutiveMisses = 0;
-      announce(TEXT.listening);
+      setGuideStatus("برای فرمان صوتی، سویچ را لمس کنید.");
       return;
     }
     startListening();
@@ -552,17 +566,20 @@
       !navigator.mediaDevices?.getUserMedia ||
       typeof window.MediaRecorder !== "function"
     ) {
-      if (!options.silentFail) return say(TEXT.openInSafari);
+      if (!options.silentFail) return sayStatus(TEXT.openInSafari);
       return;
     }
     stopSpeaking();
+    if (!options.silentFail) setGuideStatus("میکروفون را باز می‌کنم…");
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (_) {
-      if (!options.silentFail) return say(TEXT.micDenied);
+      micBlocked = true;
+      if (!options.silentFail) return sayStatus(TEXT.micDenied);
       return;
     }
+    micBlocked = false;
     if (!guideOpen && !options.silentFail) {
       stream.getTracks().forEach((track) => track.stop());
       return;
@@ -582,7 +599,7 @@
         : new MediaRecorder(stream);
     } catch (_) {
       stream.getTracks().forEach((track) => track.stop());
-      if (!options.silentFail) return say(TEXT.openInSafari);
+      if (!options.silentFail) return sayStatus(TEXT.openInSafari);
       return;
     }
     recorder = current;
@@ -632,7 +649,13 @@
          * where SpeechRecognition works. A manual tap on the listen
          * button retries the recorder path. */
         sttUnavailable = true;
-        if (guideOpen) return say(TEXT.openInSafari);
+        /* Vice versa: if browser recognition exists but was not the
+         * path that failed, try it once before giving up. */
+        if (guideOpen && !options.fromRecognition &&
+            (window.SpeechRecognition || window.webkitSpeechRecognition)) {
+          return startListening({ fromRecorder: true });
+        }
+        if (guideOpen) return sayStatus(TEXT.openInSafari);
       }
     };
     announce(TEXT.recording);
@@ -642,7 +665,7 @@
     } catch (_) {
       recorder = null;
       stream.getTracks().forEach((track) => track.stop());
-      if (!options.silentFail) return say(TEXT.openInSafari);
+      if (!options.silentFail) return sayStatus(TEXT.openInSafari);
       return;
     }
     /* One short command window; tapping the listen button stops the
@@ -679,8 +702,14 @@
     current.interimResults = false;
     current.maxAlternatives = 1;
     current.continuous = false;
-    announce(TEXT.listening);
-    setGuideStatus(TEXT.listening);
+    /* Honest status: «گوش می‌کنم» only once recognition really
+     * started (onstart); before that the mic may still be refused. */
+    setGuideStatus("میکروفون را باز می‌کنم…");
+    current.onstart = () => {
+      micBlocked = false;
+      announce(TEXT.listening);
+      setGuideStatus(TEXT.listening);
+    };
     current.onresult = (event) => {
       if (recognition === current) recognition = null;
       noSpeechRestarts = 0;
@@ -706,7 +735,12 @@
          * installed iOS PWAs answer even though the constructor
          * exists; "not-allowed" can be a refused permission. Either
          * way, try recording + cloud transcription before giving up. */
-        startRecorderFallback(options);
+        if (!options.fromRecorder) {
+          startRecorderFallback({ ...options, fromRecognition: true });
+        } else {
+          micBlocked = true;
+          sayStatus(TEXT.micDenied);
+        }
         return;
       }
       if (!guideOpen) return;
@@ -728,7 +762,7 @@
       }
       // aborted (we stopped it ourselves) or restart cap reached:
       // stay quiet; tapping anywhere or the big switch listens again.
-      announce(TEXT.listening);
+      if (guideOpen) setGuideStatus("برای فرمان صوتی، سویچ را لمس کنید.");
     };
     current.onend = () => {
       if (recognition === current) recognition = null;
@@ -742,7 +776,12 @@
         current.start();
       } catch (_) {
         if (recognition === current) recognition = null;
-        startRecorderFallback(options);
+        if (!options.fromRecorder) {
+          startRecorderFallback({ ...options, fromRecognition: true });
+        } else {
+          micBlocked = true;
+          sayStatus(TEXT.micDenied);
+        }
       }
     }, 900);
   }
@@ -978,7 +1017,16 @@
       tapAnywhereArmed = options.byVoice === true;
     }
   }
-  button.addEventListener("click", () => toggleGuide(!guideOpen));
+  button.addEventListener("click", () => {
+    /* After a microphone refusal, one tap on the switch retries the
+     * microphone inside the tap gesture (browsers only re-ask for
+     * permission from a user gesture) instead of closing the guide. */
+    if (guideOpen && micBlocked && !recognition && !recorder) {
+      listen();
+      return;
+    }
+    toggleGuide(!guideOpen);
+  });
 
   /* Tap anywhere to start voice mode. A blind listener cannot locate
    * the switch, so the very first tap on the page — anywhere — opens
