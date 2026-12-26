@@ -88,6 +88,10 @@ select{flex:1;min-width:0}input{flex:2;min-width:170px}
  .reciter-picker #tvModeToggle{width:100%}
 }
 .status{text-align:center;color:var(--gold);padding:12px;min-height:35px}
+/* Playback status/error is an in-flow banner in the reader, never
+   an overlay across the navigation (Karem screenshot 2026-12-26:
+   «خطای پخش: NotAllowedError» lying over the nav buttons). */
+#reader #status{position:relative;z-index:1;display:block;clear:both;margin:12px auto;max-width:900px;border:1px solid rgba(216,182,107,.35);border-radius:12px;background:rgba(5,13,20,.72);line-height:1.8;overflow-wrap:anywhere}
 .heading{text-align:center;margin:14px}.heading h2{font:30px "Noto Sans Arabic",serif;color:var(--gold);margin:0}.heading p,.muted{color:var(--muted);font-size:13px}
 .ayah{background:linear-gradient(145deg,#1b241f,#151b17);border:1px solid #55482e;border-radius:15px;padding:16px;margin:12px 0;transition:border-color .2s,background .2s,box-shadow .2s}
 .ayah.is-playing{border:2px solid #d8b66b;background:linear-gradient(145deg,#26382b,#18271f);box-shadow:0 0 0 2px rgba(216,182,107,.16),0 8px 24px rgba(0,0,0,.22)}
@@ -2890,8 +2894,19 @@ function updatePlaybackButtons() {
 }
 
 function stopQuranPlayback(message) {
-  playbackRunId++;
   const player = $("audio");
+  /* Never pause the voice guide's silent keep-alive: while a
+   * conversation is open #audio must stay PLAYING so the surah
+   * src swap is a continuation. Only an explicit stop of real
+   * recitation (activePlaybackGlobal set) or a playback error
+   * may stop it. */
+  if (player && player.dataset.tadabburKeepAlive === "yes" &&
+      activePlaybackGlobal === null &&
+      !(message && message.startsWith("خطای پخش"))) {
+    if (message) status(message);
+    return;
+  }
+  playbackRunId++;
   if (player) {
     player.onended = null;
     player.onerror = null;
@@ -5806,7 +5821,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 </script>
 <script src="./tv-display.js?v=1"></script>
 <script src="./tv-cast-config.js?v=1"></script>
-<script src="./tv-connect.js?v=11"></script>
+<script src="./tv-connect.js?v=12"></script>
 <script src="./translation-library.js?v=8"></script>
 <script src="./quran-translation-voice.js?v=17"></script>
 <script src="./app-language.js?v=5"></script>
@@ -5815,7 +5830,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./presence-counter.js?v=4"></script>
 <script src="./surah-library-navigation.js?v=1"></script>
 <script src="./quran-display-repair.js?v=1"></script>
-<script src="./quran-assistant.js?v=33"></script>
+<script src="./quran-assistant.js?v=34"></script>
 <script src="./quran-realtime.js?v=17"></script>
 <style id="qv-top-overlay-fix-20261225">
 /* Quran videos top overlay cleanup (Karem's phone screenshot, 2026-12-25):
