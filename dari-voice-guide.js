@@ -280,13 +280,24 @@
    * (e.g. «خطا: NotAllowedError»), so a screenshot identifies the
    * exact failure instead of every error looking like a refused
    * permission. */
-  function setMicDiagnostic(errorName, stage) {
+  let micDiagnosticText = "";
+  let unlockDiagnosticText = "";
+  function renderDiagnostics() {
     const el = document.getElementById("tadabburDariGuideMicError");
     if (el) {
-      el.textContent = errorName
-        ? "خطا: " + errorName + (stage ? " · " + stage : "")
-        : "";
+      el.textContent = [micDiagnosticText, unlockDiagnosticText]
+        .filter(Boolean).join(" · ");
     }
+  }
+  function setMicDiagnostic(errorName, stage) {
+    micDiagnosticText = errorName
+      ? "خطا: " + errorName + (stage ? " · " + stage : "")
+      : "";
+    renderDiagnostics();
+  }
+  function setUnlockDiagnostic(text) {
+    unlockDiagnosticText = text || "";
+    renderDiagnostics();
   }
 
   function setHeardDiagnostic(text) {
@@ -356,47 +367,122 @@
     restorePlaybackAudioSession();
   }
 
-  /* Unlock the recitation element (#audio, built by tv-connect.js)
-   * inside the original switch tap. Voice-triggered play() happens
-   * long after that tap (recording + transcription + spoken
-   * confirmation), outside iOS user activation; an element that
-   * already played inside a gesture may play again later, one that
-   * never did is refused with NotAllowedError — Karem 2026-12-26:
-   * «صدایم را می شنود همه چیز درست اس صرف پلی نمی کند». A short
-   * muted play of the same element, restored afterwards, is the
-   * unlock; a recitation already playing is never touched. */
-  let recitationUnlocked = false;
-  function unlockRecitationAudio() {
-    if (recitationUnlocked) return;
+  /* Keep the recitation element (#audio, built by tv-connect.js)
+   * PLAYING from the original switch tap until the voice command
+   * swaps its source to the surah. PR #49's unlock — a muted,
+   * zero-sample data-URI wav, paused again after 60 ms with the
+   * src removed, and marked done before its promise settled —
+   * did not take on Karem's iPad (2026-12-26 08:48 screenshot:
+   * «خطای پخش: NotAllowedError», mic indicator still on). An
+   * element that is audibly playing when its src is swapped is
+   * the strongest state iOS offers: the later play() is a
+   * continuation, not a fresh autoplay. The clip is real silent
+   * samples (1 s, looped, volume 0), so nothing is heard; the
+   * guide voice uses its own element and never pauses this one.
+   * A recitation already playing, or paused mid-ayah with a real
+   * src, is never clobbered. */
+  let keepAliveActive = false;
+  let keepAliveSrc = "";
+  function silentClipUrl() {
+    if (keepAliveSrc) return keepAliveSrc;
+    const rate = 8000;
+    const frames = rate; // one second of silence, looped
+    const buffer = new ArrayBuffer(44 + frames * 2);
+    const view = new DataView(buffer);
+    const writeText = (offset, text) => {
+      for (let i = 0; i < text.length; i++) {
+        view.setUint8(offset + i, text.charCodeAt(i));
+      }
+    };
+    writeText(0, "RIFF");
+    view.setUint32(4, 36 + frames * 2, true);
+    writeText(8, "WAVEfmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // mono
+    view.setUint32(24, rate, true);
+    view.setUint32(28, rate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeText(36, "data");
+    view.setUint32(40, frames * 2, true);
+    // Sample bytes stay zero: silence.
+    keepAliveSrc = URL.createObjectURL(
+      new Blob([buffer], { type: "audio/wav" })
+    );
+    return keepAliveSrc;
+  }
+  function startRecitationKeepAlive() {
     const audio = document.getElementById("audio");
-    if (!audio || !audio.paused) return;
-    recitationUnlocked = true;
-    const hadSrc = Boolean(audio.getAttribute("src"));
-    const wasMuted = audio.muted;
-    const at = audio.currentTime || 0;
-    try {
-      audio.muted = true;
-      if (!hadSrc) {
-        audio.src =
-          "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
-      }
-      const played = audio.play();
-      const restore = () => {
-        try {
-          audio.pause();
-          if (!hadSrc) audio.removeAttribute("src");
-          else audio.currentTime = at;
-          audio.muted = wasMuted;
-        } catch (_) {}
-      };
-      if (played && typeof played.then === "function") {
-        played.then(() => window.setTimeout(restore, 60)).catch(restore);
-      } else {
-        window.setTimeout(restore, 60);
-      }
-    } catch (_) {
-      try { audio.muted = wasMuted; } catch (_) {}
+    if (!audio) { setUnlockDiagnostic("باز: نه (بدون پخش‌کننده)"); return; }
+    if (keepAliveActive && !audio.paused) return;
+    const src = audio.getAttribute("src") || "";
+    if (!audio.paused) {
+      /* Real recitation already playing: already unlocked. */
+      setUnlockDiagnostic("باز: بله");
+      return;
     }
+    if (src && src !== keepAliveSrc && !audio.ended) {
+      /* Paused mid-recitation: it played inside an earlier
+       * gesture; do not destroy the listener's place. */
+      setUnlockDiagnostic("باز: آماده");
+      return;
+    }
+    try {
+      audio.loop = true;
+      audio.muted = false;
+      audio.volume = 0;
+      audio.dataset.tadabburKeepAlive = "yes";
+      if (audio.src !== silentClipUrl()) audio.src = keepAliveSrc;
+      const played = audio.play();
+      keepAliveActive = true;
+      if (played && typeof played.then === "function") {
+        played.then(() => setUnlockDiagnostic("باز: بله")).catch((error) => {
+          /* Retry once with a real recitation file, muted: some
+           * WebKit builds refuse data/blob media as an unlock. */
+          try {
+            audio.muted = true;
+            audio.src =
+              "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3";
+            const retry = audio.play();
+            if (retry && typeof retry.then === "function") {
+              retry.then(() => setUnlockDiagnostic("باز: بله"))
+                .catch((retryError) => {
+                  keepAliveActive = false;
+                  setUnlockDiagnostic(
+                    "باز: نه (" + (retryError?.name || error?.name || "Error") + ")"
+                  );
+                });
+            }
+          } catch (_) {
+            keepAliveActive = false;
+            setUnlockDiagnostic("باز: نه (" + (error?.name || "Error") + ")");
+          }
+        });
+      } else {
+        setUnlockDiagnostic("باز: بله");
+      }
+    } catch (error) {
+      keepAliveActive = false;
+      setUnlockDiagnostic("باز: نه (" + (error?.name || "Error") + ")");
+    }
+  }
+  /* Guide closed with no recitation command: stop the silent
+   * loop and hand the element back exactly as found. When a
+   * recitation command runs, the player itself clears loop /
+   * volume / muted while swapping the src (index.html). */
+  function stopRecitationKeepAlive() {
+    const audio = document.getElementById("audio");
+    keepAliveActive = false;
+    if (!audio || audio.dataset.tadabburKeepAlive !== "yes") return;
+    try {
+      audio.pause();
+      audio.loop = false;
+      audio.muted = false;
+      audio.volume = 1;
+      delete audio.dataset.tadabburKeepAlive;
+      if (audio.src === keepAliveSrc) audio.removeAttribute("src");
+    } catch (_) {}
   }
 
   /* Speak, but never let the spoken confirmation hold recitation
@@ -438,26 +524,80 @@
     if (statusText) setGuideStatus(statusText);
   }
 
+  let lastVoiceSurah = null;
   async function playSurahByVoice(surah) {
+    lastVoiceSurah = surah;
     await sayBounded(TEXT.playing(surah.arabicName));
+    /* Microphone tracks stopped and playback session restored
+     * BEFORE the player is asked to play (orange indicator off);
+     * the keep-alive element is left playing for the src swap. */
     endConversationForRecitation(TEXT.recitationListeningClosed);
     window.dispatchEvent(
       new CustomEvent("tadabbur:play-surah", { detail: { surah: surah.value } })
     );
   }
 
+  /* Last-resort fallback if iOS still refuses the voice-triggered
+   * play(): one tap ANYWHERE (a blind listener cannot find a
+   * small button) starts the recitation inside that tap. The
+   * primary path above needs no extra tap at all. */
+  let pendingPlayArmed = false;
+  function armPendingPlay() {
+    if (pendingPlayArmed) return;
+    pendingPlayArmed = true;
+    const onTap = (event) => {
+      if (event.target?.closest?.("input,select,textarea")) return;
+      pendingPlayArmed = false;
+      document.removeEventListener("click", onTap, true);
+      event.preventDefault();
+      event.stopPropagation();
+      stopSpeaking();
+      stopMicStream();
+      const audio = document.getElementById("audio");
+      const src = audio?.getAttribute("src") || "";
+      if (audio && src && src !== keepAliveSrc && audio.paused) {
+        /* The ayah file is already loaded; play it in this tap. */
+        try {
+          audio.loop = false;
+          audio.muted = false;
+          audio.volume = 1;
+          delete audio.dataset.tadabburKeepAlive;
+        } catch (_) {}
+        const played = audio.play();
+        if (played && typeof played.catch === "function") {
+          played.catch(() => {
+            if (lastVoiceSurah) {
+              window.dispatchEvent(new CustomEvent("tadabbur:play-surah", {
+                detail: { surah: lastVoiceSurah.value },
+              }));
+            }
+          });
+        }
+      } else if (lastVoiceSurah) {
+        window.dispatchEvent(new CustomEvent("tadabbur:play-surah", {
+          detail: { surah: lastVoiceSurah.value },
+        }));
+      }
+    };
+    document.addEventListener("click", onTap, true);
+  }
+
   /* Honest playback failure: the player reports the real error
-   * name; show and speak it instead of claiming recitation. */
+   * name; show and speak it instead of claiming recitation, and
+   * arm the one-tap-anywhere fallback. */
   window.addEventListener("tadabbur:playback-error", (event) => {
     const name = event.detail?.name || "Error";
     const message =
       "خطای پخش: " + name +
-      ". تلاوت شروع نشد. لطفاً دکمهٔ سبز را لمس کنید و دوباره بگویید.";
+      ". یک بار صفحه را لمس کنید تا تلاوت پخش شود.";
     setMicDiagnostic(name, "پخش");
     setGuideStatus(message);
+    armPendingPlay();
     say(message).catch(() => {});
   });
   window.addEventListener("tadabbur:playback-started", () => {
+    pendingPlayArmed = false;
+    keepAliveActive = false;
     setMicDiagnostic("");
     setGuideStatus(TEXT.recitationListeningClosed);
   });
@@ -509,6 +649,7 @@
     micBlocked = false;
     tapAnywhereArmed = true;
     stopMicStream();
+    stopRecitationKeepAlive();
     document.getElementById("tadabburDariGuidePanel")
       ?.classList.remove("open");
     button.setAttribute("aria-expanded", "false");
@@ -1619,7 +1760,12 @@
        * the welcome/menu clips that play after the cloud fetch are
        * not refused or start-stopped by autoplay rules. */
       window.TadabburTranslationVoice?.prime?.();
-      unlockRecitationAudio();
+      /* Capture session first, then start the silent keep-alive
+       * loop on the recitation element, then the microphone —
+       * all synchronously inside this tap, and the loop is never
+       * paused during the conversation. */
+      setAudioSessionForCapture();
+      startRecitationKeepAlive();
       /* Secure the microphone NOW, synchronously inside this tap
        * and before any speech: iOS Safari refuses getUserMedia
        * after the welcome/menu has played, even with the site
@@ -1671,6 +1817,7 @@
       cancelMenu();
       stopListening();
       stopMicStream();
+      stopRecitationKeepAlive();
       stopSpeaking();
       announce(TEXT.closed);
       /* Closed by voice: the next tap anywhere re-opens voice mode,
