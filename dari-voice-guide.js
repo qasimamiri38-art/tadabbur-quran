@@ -743,6 +743,44 @@
       return runMenuCommand(1);
     }
 
+    /* «روی تلویزیون پخش کن» — the same one-button TV action as
+     * the compact TV block, for a blind listener. Checked before
+     * the surah/reciter patterns so «پخش کن» cannot swallow it.
+     * The browser still shows its own AirPlay/Cast picker (system
+     * UI, VoiceOver-accessible); the guide speaks exactly what
+     * happened and never claims the TV is playing before it is. */
+    if (/(تلویزیون|تلوزیون|airplay|اییرپلی)/i.test(command) &&
+        /(پخش|بفرست|وصل|نشان|بینداز|بزن|باز کن)/.test(command)) {
+      const tvSurah = findSurah(command);
+      const surahSelect = document.getElementById("surah");
+      if (tvSurah && surahSelect && surahSelect.value !== tvSurah.value) {
+        surahSelect.value = tvSurah.value;
+        surahSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      const playOnTv = window.TadabburTv?.playOnTv;
+      if (typeof playOnTv !== "function") {
+        await say("دکمهٔ پخش روی تلویزیون هنوز آماده نیست. لطفاً صفحهٔ قرآن کریم را باز کنید و دوباره بگویید.");
+        if (guideOpen) startListening();
+        return;
+      }
+      let result = null;
+      try { result = playOnTv(); } catch (_) { result = null; }
+      const message = result?.message ||
+        "پخش روی تلویزیون آغاز نشد؛ لطفاً دکمهٔ سبز پخش روی تلویزیون را لمس کنید.";
+      await say(message);
+      if (result && (result.path === "airplay-picker" ||
+                     result.path === "airplay-playing" ||
+                     result.path === "cast")) {
+        /* Picker open or recitation heading to the TV: mic stays
+         * closed so neither the picker nor the qari's voice is
+         * taken as a command. Tap the button for the next one. */
+        setGuideStatus(TEXT.recitationListeningClosed);
+        return;
+      }
+      if (guideOpen) startListening();
+      return;
+    }
+
     const reciterResult = selectReciter(command);
     if (reciterResult) { consecutiveMisses = 0; return reciterResult; }
 

@@ -30,8 +30,18 @@
 
   const style = document.createElement("style");
   style.textContent = [
-    "#tadabburTvConnect{direction:rtl;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:center;flex:1 0 100%;width:100%;margin:12px 0;padding:14px;border:1px solid #b99a5a;border-radius:16px;background:linear-gradient(135deg,#10291d,#17231b);color:#f6eedb}",
-    "#tadabburTvConnect .tv-connect-heading{grid-column:1/-1;color:#e4c77d;font-weight:700;font-size:16px}",
+    "#tadabburTvConnect{position:relative;direction:rtl;display:block;flex:1 0 100%;width:100%;box-sizing:border-box;margin:10px 0;padding:12px 14px;border:1px solid #b99a5a;border-radius:16px;background:linear-gradient(135deg,#10291d,#17231b);color:#f6eedb}",
+    "#tadabburTvConnect .tv-main-row{display:flex;align-items:center;gap:14px}",
+    "#tadabburTvConnect #tadabburTvMainButton{flex:0 0 auto;width:96px;height:96px;border-radius:50%;border:3px solid #d9b66c;background:radial-gradient(circle at 35% 30%,#1f7a4d,#0d4d2e 70%);color:#fff4df;font:inherit;font-weight:700;font-size:14px;line-height:1.5;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 4px 18px rgba(0,0,0,.45)}",
+    "#tadabburTvConnect #tadabburTvMainButton .tv-main-icon{font-size:26px;line-height:1}",
+    "#tadabburTvConnect .tv-main-info{flex:1;min-width:0}",
+    "#tadabburTvConnect .tv-now{color:#e9dfc9;font-size:13px;line-height:1.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    "#tadabburTvConnect #tadabburTvOptionsToggle{margin-top:8px;min-height:34px;padding:5px 14px;border-radius:999px;background:#26382c;font-size:12px}",
+    "#tadabburTvConnect #tadabburTvOptions{margin-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:center}",
+    "#tadabburTvConnect #tadabburTvOptions[hidden]{display:none}",
+    "#tadabburTvConnect #audio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}",
+    "#tadabburTvConnect.is-open #audio{position:static;width:100%;height:auto;opacity:1;pointer-events:auto;margin-top:10px}",
+    "#tadabburTvConnect .tv-connect-heading{color:#e4c77d;font-weight:700;font-size:16px}",
     "#tadabburTvConnect .tv-connect-sub{grid-column:1/-1;color:#c9c4b5;font-size:12px;line-height:1.8}",
     "#tadabburTvConnect button,#tadabburTvConnect google-cast-launcher{min-height:46px;border:1px solid #b99a5a;border-radius:12px;background:#1b563e;color:#fff4df;padding:9px 12px;font:inherit;font-weight:600;cursor:pointer;text-align:center}",
     "#tadabburTvConnect #tvCastSlot{display:none;min-width:0}",
@@ -40,11 +50,11 @@
     "#tadabburTvConnect button:disabled{opacity:.45;cursor:not-allowed}",
     "#tadabburTvConnect .tv-remote-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}",
     "#tadabburTvConnect .tv-remote-actions button{background:#26382c}",
-    "#tadabburTvConnect #tvConnectStatus{grid-column:1/-1;min-height:24px;color:#f0d58e;font-size:13px;line-height:1.8}",
+    "#tadabburTvConnect #tvConnectStatus{color:#f0d58e;font-size:13px;line-height:1.8}",
     "#tadabburTvConnect .tv-volume{grid-column:1/-1;display:flex;align-items:center;gap:10px;color:#e9dfc9;font-size:12px}",
     "#tadabburTvConnect .tv-volume input{flex:1;min-width:0;accent-color:#d9b66c}",
     "#tadabburTvConnect .tv-compat{grid-column:1/-1;color:#b9c3b9;font-size:11px;line-height:1.8}",
-    "@media(max-width:650px){#tadabburTvConnect{grid-template-columns:1fr}#tadabburTvConnect .tv-remote-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}"
+    "@media(max-width:650px){#tadabburTvConnect #tadabburTvMainButton{width:86px;height:86px;font-size:13px}#tadabburTvConnect #tadabburTvOptions{grid-template-columns:1fr}#tadabburTvConnect .tv-remote-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}"
   ].join("\n");
   document.head.appendChild(style);
 
@@ -55,7 +65,13 @@
     const panel = document.createElement("section");
     panel.id = "tadabburTvConnect";
     panel.innerHTML = [
-      '<div class="tv-connect-heading">📺 پخش مستقل قرآن روی تلویزیون</div>',
+      '<div class="tv-main-row">',
+      '<button type="button" id="tadabburTvMainButton" aria-label="پخش سوره روی تلویزیون"><span class="tv-main-icon" aria-hidden="true">📺</span><span>پخش روی<br>تلویزیون</span></button>',
+      '<div class="tv-main-info"><div class="tv-connect-heading">📺 پخش روی تلویزیون</div>',
+      '<div id="tadabburTvNow" class="tv-now"></div>',
+      '<div id="tvConnectStatus" role="status" aria-live="polite">آماده است؛ دکمهٔ سبز را بزن تا سوره روی تلویزیون پخش شود.</div></div></div>',
+      '<button type="button" id="tadabburTvOptionsToggle" aria-expanded="false" aria-controls="tadabburTvOptions">گزینه‌های تلویزیون ▾</button>',
+      '<div id="tadabburTvOptions" hidden>',
       '<div class="tv-connect-sub">یک روش اتصال را انتخاب کن. پس از اتصال، تلویزیون صدا را خودش پخش می‌کند و این دستگاه نقش کنترل از راه دور را دارد.</div>',
       '<div id="tvCastSlot"><google-cast-launcher id="tadabburCastLauncher" aria-label="اتصال به Google Cast"></google-cast-launcher></div>',
       '<button type="button" id="tadabburAirPlayButton"> پخش با AirPlay</button>',
@@ -63,9 +79,9 @@
       '<button type="button" id="tadabburIndependentStart" style="grid-column:1/-1">📺 راه‌اندازی پخش مستقل تلویزیون</button>',
       '<div id="tadabburIndependentCode" style="grid-column:1/-1;display:none;text-align:center;padding:12px;border:1px dashed #d9b66c;border-radius:12px;line-height:1.9"></div>',
       '<div class="tv-volume"><span>صدای تلویزیون</span><input id="tadabburTvVolume" type="range" min="0" max="1" step="0.05" value="0.8" disabled></div>',
-      '<div id="tvConnectStatus" role="status" aria-live="polite">برای Google Cast از Chrome سازگار استفاده کن؛ در آیفون و آیپد گزینهٔ AirPlay را آزمایش کن.</div>',
       '<div class="tv-compat"><strong>برای پخش مستقل و ادامهٔ تلاوت هنگام رفتن به صفحه‌های دیگر آیپد:</strong> از دکمهٔ «راه‌اندازی پخش مستقل تلویزیون» کد ۱۶ رقمی را بساز. سپس در مرورگر خود تلویزیون Samsung نشانی tv-receiver.html را باز کن، کد را وارد کن، «اتصال» و بعد «شروع تلاوت روی تلویزیون» را بزن. پس از شروع، صدا و متن قرآن روی خود تلویزیون اجرا می‌شود؛ می‌توانی صفحهٔ آیپد را عوض کنی یا آن را ببندی و تلویزیون ادامه می‌دهد. برای این حالت از Screen Mirroring یا AirPlay استفاده نکن؛ آن‌ها صفحه یا صدای آیپد را منتقل می‌کنند و با تغییر صفحه ممکن است نمایش عوض شود. این روش از مرورگر تلویزیون استفاده می‌کند و هنوز اپ بومیِ قابل نصب از فروشگاه Samsung نیست.</div>',
-      '<audio id="audio" controls preload="none" style="grid-column:1/-1;width:100%;min-width:0"></audio>'
+      '</div>',
+      '<audio id="audio" controls preload="none"></audio>'
     ].join("");
     anchor.insertAdjacentElement("afterend", panel);
 
@@ -79,7 +95,98 @@
     });
     $("tadabburAirPlayButton").addEventListener("click", openAirPlayPicker);
     $("tadabburIndependentStart").addEventListener("click", startIndependentTvSession);
+    $("tadabburTvMainButton").addEventListener("click", () => { playOnTvOneTap(); });
+    $("tadabburTvOptionsToggle").addEventListener("click", () => {
+      const options = $("tadabburTvOptions");
+      setTvOptionsOpen(!!(options && options.hidden));
+    });
     updateAirPlayAvailability();
+    updateTvNow();
+  }
+
+  function setTvOptionsOpen(open) {
+    const panel = $("tadabburTvConnect");
+    const options = $("tadabburTvOptions");
+    const toggle = $("tadabburTvOptionsToggle");
+    if (options) options.hidden = !open;
+    if (panel) panel.classList.toggle("is-open", !!open);
+    if (toggle) {
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.textContent = open ? "گزینه‌های تلویزیون ▴" : "گزینه‌های تلویزیون ▾";
+    }
+  }
+  function tvConnectionLabel() {
+    if (isAirPlayActive()) return "متصل با AirPlay";
+    if (castContext && castContext.getCurrentSession()) return "متصل با Google Cast";
+    if (independentChannel) return "پخش مستقل آماده است";
+    return "هنوز به تلویزیون وصل نیست";
+  }
+  function updateTvNow() {
+    const node = $("tadabburTvNow");
+    if (!node) return;
+    node.textContent = selectedSurah().label + " · " + currentReciter().name + " · " + tvConnectionLabel();
+  }
+
+  /* One beautiful button does the right thing by itself, like the
+   * home-page voice button: AirPlay picker on iPhone/iPad Safari
+   * (surah already loaded and playing, so choosing the TV is the
+   * only step left), Google Cast where a registered receiver is
+   * available, otherwise the independent TV receiver setup with
+   * its code shown. Returns {path, message} so the voice guide
+   * can speak exactly what happened — never a fake success: the
+   * browser must show its own picker and the TV must support
+   * AirPlay/Cast or open the receiver page. */
+  function playOnTvOneTap() {
+    const audio = $("audio");
+    const surah = selectedSurah();
+    if (isAirPlayActive()) {
+      playOnCast();
+      return { path: "airplay-playing", message: "تلاوت " + surah.label + " روی تلویزیون از طریق AirPlay پخش می‌شود." };
+    }
+    if (audio && typeof audio.webkitShowPlaybackTargetPicker === "function") {
+      if (!airPlayQueue.length || airPlayQueueKey !== airPlayQueueKeyForSelection()) {
+        prepareAirPlayQueue().catch(() => {});
+        const message = "فایل صوتی سوره در حال آماده‌سازی است؛ چند لحظه بعد دوباره دکمهٔ پخش روی تلویزیون را بزنید.";
+        setStatus(message);
+        return { path: "prepare", message };
+      }
+      try {
+        airPlayIndex = 0;
+        audio.onended = playNextAirPlayAyah;
+        audio.onerror = () => setStatus("فایل صوتی آیه بارگذاری نشد؛ منبع صوتی یا اتصال اینترنت را بررسی کن.");
+        audio.src = airPlayQueue[0];
+        audio.dataset.tvSource = airPlayQueueKey;
+        audio.preload = "auto";
+        audio.load();
+        const playing = audio.play();
+        if (playing && playing.catch) playing.catch(() => {});
+        /* Same tap, still inside the user gesture Safari requires. */
+        audio.webkitShowPlaybackTargetPicker();
+        const message = "فهرست AirPlay باز شد؛ تلویزیون را انتخاب کنید تا " + surah.label + " روی تلویزیون پخش شود.";
+        setStatus(message);
+        return { path: "airplay-picker", message };
+      } catch (error) {
+        const message = "AirPlay باز نشد: " + (error.message || "دوباره تلاش کن.");
+        setStatus(message);
+        return { path: "unavailable", message };
+      }
+    }
+    if (castReady && castContext && CUSTOM_CAST_RECEIVER) {
+      playOnCast();
+      return { path: "cast", message: "فهرست تلویزیون‌های Google Cast باز می‌شود؛ تلویزیون را انتخاب کنید." };
+    }
+    if (independentChannel) {
+      setTvOptionsOpen(true);
+      sendIndependentSession();
+      const message = "کد اتصال تلویزیون آماده است؛ آن را در صفحهٔ تلویزیون وارد کنید تا تلاوت آغاز شود.";
+      setStatus(message);
+      return { path: "independent", message };
+    }
+    setTvOptionsOpen(true);
+    startIndependentTvSession();
+    const message = "این مرورگر AirPlay ندارد؛ پخش مستقل تلویزیون راه‌اندازی شد و کد اتصال زیر دکمه نشان داده می‌شود.";
+    setStatus(message);
+    return { path: "independent", message };
   }
 
   function loadSupabaseSdk() {
@@ -118,6 +225,7 @@
         })
         .subscribe(status=>{
           if(status==="SUBSCRIBED"){
+            setTvOptionsOpen(true);
             if(codeBox){
               codeBox.style.display="block";
               const receiverUrl=new URL("./tv-receiver.html",location.href).href;
@@ -165,6 +273,7 @@
   function setStatus(message) {
     const node = $("tvConnectStatus");
     if (node) node.textContent = message;
+    updateTvNow();
   }
   function updateAirPlayAvailability() {
     const button = $("tadabburAirPlayButton");
@@ -308,6 +417,21 @@
     return { audioUrl: file.audio_url, timingReciterId: reciter.timingId };
   }
 
+  /* Complete-surah fallback for Cast when word timing is absent.
+   * Husary complete-surah files 403 on islamic.network (verified
+   * 2026-12-25); his working source is mp3quran, as in the
+   * reciter library. */
+  function fallbackAudioUrl() {
+    const surah = selectedSurah();
+    const reciter = currentReciter();
+    if (reciter.edition === "ar.husary") {
+      return "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/" +
+        String(surah.number).padStart(3, "0") + ".mp3";
+    }
+    return "https://cdn.islamic.network/quran/audio-surah/" + reciter.bitrate +
+      "/" + audioEdition() + "/" + surah.number + ".mp3";
+  }
+
   function initializeCast() {
     if (!window.cast || !window.cast.framework || !window.chrome || !window.chrome.cast) return;
     try {
@@ -390,7 +514,7 @@
       const surah = selectedSurah();
       const reciter = currentReciter();
       setStatus("در حال آماده‌سازی تلاوت " + reciter.name + "…");
-      let url = audioUrl();
+      let url = fallbackAudioUrl();
       let timingReciterId = null;
       try {
         const timedAudio = await fetchTimedChapterAudio(surah.number, reciter);
@@ -485,6 +609,7 @@
       stop.disabled = !connected && !independentChannel;
       stop.textContent = airConnected && !castConnected ? "⏹ توقف پخش" : "⏹ قطع اتصال";
     }
+    updateTvNow();
     if (volume) {
       volume.disabled = !castConnected;
       if (castConnected && remotePlayer && typeof remotePlayer.volumeLevel === "number") volume.value = String(remotePlayer.volumeLevel);
@@ -515,6 +640,7 @@
     const reciterSelect = $("quranReciter");
     const refreshAirPlayQueue = () => {
       airPlayQueue = []; airPlayQueueKey = "";
+      updateTvNow();
       prepareAirPlayQueue().catch(() => {});
     };
     if (surahSelect) surahSelect.addEventListener("change", refreshAirPlayQueue);
@@ -547,6 +673,8 @@
       prepareAirPlayQueue().catch(() => {});
     }
   }
+
+  window.TadabburTv = { playOnTv: playOnTvOneTap, setOptionsOpen: setTvOptionsOpen };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install, { once: true });
   else install();
