@@ -27,6 +27,7 @@
   let independentClient = null;
   let independentChannel = null;
   let independentRoomCode = "";
+  let lastTvStatus = "آماده است؛ دکمهٔ سبز را بزن تا سوره روی تلویزیون پخش شود.";
 
   const style = document.createElement("style");
   style.textContent = [
@@ -54,6 +55,7 @@
     "#tadabburTvConnect .tv-volume{grid-column:1/-1;display:flex;align-items:center;gap:10px;color:#e9dfc9;font-size:12px}",
     "#tadabburTvConnect .tv-volume input{flex:1;min-width:0;accent-color:#d9b66c}",
     "#tadabburTvConnect .tv-compat{grid-column:1/-1;color:#b9c3b9;font-size:11px;line-height:1.8}",
+    "#homeAirPlayStatus{margin:-8px 0 16px;text-align:center;color:#d9c58f;font-size:13px;line-height:1.9}",
     "@media(max-width:650px){#tadabburTvConnect #tadabburTvMainButton{width:86px;height:86px;font-size:13px}#tadabburTvConnect #tadabburTvOptions{grid-template-columns:1fr}#tadabburTvConnect .tv-remote-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}"
   ].join("\n");
   document.head.appendChild(style);
@@ -121,10 +123,62 @@
     if (independentChannel) return "پخش مستقل آماده است";
     return "هنوز به تلویزیون وصل نیست";
   }
+  function tvConnected() {
+    return isAirPlayActive() ||
+      !!(castContext && castContext.getCurrentSession()) ||
+      !!independentChannel;
+  }
   function updateTvNow() {
     const node = $("tadabburTvNow");
-    if (!node) return;
-    node.textContent = selectedSurah().label + " · " + currentReciter().name + " · " + tvConnectionLabel();
+    if (node) {
+      node.textContent = selectedSurah().label + " · " + currentReciter().name + " · " + tvConnectionLabel();
+    }
+    syncHomeTvBar();
+  }
+
+  /* One TV system, two doors: the home-page bar («انتقال به
+   * تلویزیون») and the قرآن کریم page button run the exact same
+   * playOnTvOneTap() and show the same status, so a listener
+   * never meets two different TV behaviours. The status line is
+   * a sibling of the bar (not a child) because app-language.js
+   * rewrites the bar's own text on language change. Tapping
+   * while connected runs the same shared action, which resumes
+   * AirPlay/Cast playback or re-sends the independent session;
+   * disconnect stays in «گزینه‌های تلویزیون». */
+  function syncHomeTvBar() {
+    const bar = $("homeAirPlay");
+    if (!bar) return;
+    if (bar.dataset.tvBound !== "1") {
+      bar.dataset.tvBound = "1";
+      bar.onclick = () => { playOnTvOneTap(); };
+    }
+    let status = $("homeAirPlayStatus");
+    if (!status) {
+      status = document.createElement("div");
+      status.id = "homeAirPlayStatus";
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      bar.insertAdjacentElement("afterend", status);
+    }
+    bar.textContent = isAirPlayActive()
+      ? "📺 متصل به تلویزیون · AirPlay"
+      : (castContext && castContext.getCurrentSession())
+        ? "📺 متصل به تلویزیون · Google Cast"
+        : independentChannel
+          ? "📺 پخش مستقل تلویزیون آماده است"
+          : "📺 انتقال به تلویزیون · AirPlay";
+    status.textContent = selectedSurah().label + " · " + currentReciter().name +
+      " · " + tvConnectionLabel() +
+      (independentRoomCode ? " · کد اتصال: " + independentRoomCode : "") +
+      " — " + lastTvStatus;
+    document.dispatchEvent(new CustomEvent("tadabbur:tv-state", {
+      detail: {
+        connected: tvConnected(),
+        label: tvConnectionLabel(),
+        surah: selectedSurah().label,
+        status: lastTvStatus
+      }
+    }));
   }
 
   /* One beautiful button does the right thing by itself, like the
@@ -239,7 +293,7 @@
             if(button){button.textContent="✓ تلویزیون آمادهٔ اتصال است";button.disabled=false;}
             const pause=$("tadabburTvPause"),stop=$("tadabburTvStop");
             if(pause)pause.disabled=false;if(stop)stop.disabled=false;
-            setStatus("کد ۱۶ رقمی ساخته شد. آن را کامل در صفحهٔ تلویزیون وارد کن.");
+            setStatus("کد ۱۶ رقمی ساخته شد: " + independentRoomCode + " — آن را کامل در صفحهٔ تلویزیون وارد کن.");
           }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
             if(button)button.disabled=false;
             setStatus("اتصال سرویس تلویزیون برقرار نشد ("+status+"). اینترنت را بررسی کن و دوباره راه‌اندازی را بزن.");
@@ -271,6 +325,7 @@
   }
 
   function setStatus(message) {
+    lastTvStatus = message;
     const node = $("tvConnectStatus");
     if (node) node.textContent = message;
     updateTvNow();
@@ -635,6 +690,10 @@
 
   function install() {
     buildPanel();
+    syncHomeTvBar();
+    /* app-language.js rewrites the home bar label after us on
+     * load/language change; re-sync once it has settled. */
+    window.setTimeout(syncHomeTvBar, 600);
     loadCastSdk();
     const surahSelect = $("surah");
     const reciterSelect = $("quranReciter");
@@ -674,7 +733,12 @@
     }
   }
 
-  window.TadabburTv = { playOnTv: playOnTvOneTap, setOptionsOpen: setTvOptionsOpen };
+  window.TadabburTv = {
+    playOnTv: playOnTvOneTap,
+    setOptionsOpen: setTvOptionsOpen,
+    isConnected: tvConnected,
+    status: () => lastTvStatus
+  };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install, { once: true });
   else install();

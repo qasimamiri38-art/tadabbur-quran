@@ -4918,14 +4918,17 @@ if (home && !home.querySelector("#homeAirPlay")) {
     "background:#174b36;color:#e5c477;border:2px solid #c9a653;" +
     "border-radius:16px;font-size:18px;font-weight:bold;";
 
+  /* Same TV system as the قرآن کریم page (tv-connect.js): one tap
+   * loads/plays the current surah and opens the AirPlay picker,
+   * with Cast / independent-receiver fallback and honest status
+   * under the bar. No Screen Mirroring alert any more; mirroring
+   * guidance stays in the TV options/guide on page two. */
   tvButton.onclick = () => {
-    alert(
-      "برای انتقال تدبر القرآن به تلویزیون:\n\n" +
-      "۱. از گوشه بالای راست آیفون به پایین بکش.\n" +
-      "۲. Screen Mirroring را انتخاب کن.\n" +
-      "۳. تلویزیون خود را انتخاب کن.\n" +
-      "۴. حالا صفحه اپ روی تلویزیون نمایش داده می‌شود."
-    );
+    if (window.TadabburTv && typeof window.TadabburTv.playOnTv === "function") {
+      window.TadabburTv.playOnTv();
+    } else {
+      tvButton.textContent = "📺 سیستم تلویزیون در حال آماده‌سازی است؛ چند لحظه بعد دوباره بزنید";
+    }
   };
 
   home.appendChild(tvButton);
@@ -5471,7 +5474,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 </script>
 <script src="./tv-display.js?v=1"></script>
 <script src="./tv-cast-config.js?v=1"></script>
-<script src="./tv-connect.js?v=8"></script>
+<script src="./tv-connect.js?v=9"></script>
 <script src="./translation-library.js?v=8"></script>
 <script src="./quran-translation-voice.js?v=17"></script>
 <script src="./app-language.js?v=5"></script>
