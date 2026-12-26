@@ -3098,7 +3098,14 @@ async function playAudio(number) {
         if (runId !== playbackRunId) return;
         try {
           if (window.TadabburTranslationVoice) {
-            await window.TadabburTranslationVoice.speakAyah(Number(v.surah), Number(v.n));
+            // Never let the Dari translation stall the recitation
+            // (Qasim, 2026-12-25: playback stood still after ayah 1).
+            // If the voice service hangs or its quota is exhausted,
+            // move on to the next ayah after a bounded wait.
+            await Promise.race([
+              window.TadabburTranslationVoice.speakAyah(Number(v.surah), Number(v.n)),
+              new Promise((resolve) => setTimeout(resolve, 25000)),
+            ]);
           }
         } catch (translationVoiceError) {
           console.warn("Dari translation voice unavailable:", translationVoiceError);
@@ -3130,7 +3137,15 @@ async function playAudio(number) {
         }
       } catch (_) {}
 
-      await a.play();
+      try {
+        await a.play();
+      } catch (playError) {
+        // iOS sometimes refuses the first play() after the spoken
+        // translation; one short retry usually starts it.
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        if (runId !== playbackRunId) return;
+        await a.play();
+      }
       if (runId === playbackRunId) status("در حال پخش آیه " + v.n);
     }
 
