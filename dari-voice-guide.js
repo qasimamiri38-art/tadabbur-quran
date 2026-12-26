@@ -65,6 +65,8 @@
       "میکروفونی در این دستگاه پیدا نشد، پس فرمان صوتی کار نمی‌کند. پنج فرمان روی صفحه همچنان با لمس کار می‌کند.",
     micBusy:
       "میکروفون اکنون در دسترس نیست؛ شاید برنامهٔ دیگری از آن استفاده می‌کند. آن برنامه را ببندید و دوباره سویچ را لمس کنید.",
+    micInvalidState:
+      "میکروفون باز نشد؛ این از اجازهٔ میکروفون نیست. لطفاً سویچ بزرگ را یک بار دیگر لمس کنید تا فرمان صوتی دوباره آغاز شود.",
     recording: "ضبط می‌کنم. فرمان خود را به دری بگویید.",
     transcribing: "فرمان شما را می‌شنوم…",
     playing: (name) => "چشم، سورهٔ " + name + " را پخش می‌کنم. بعد از هر آیه، ترجمهٔ دری آن را می‌شنوید.",
@@ -200,9 +202,33 @@
    * (e.g. «خطا: NotAllowedError»), so a screenshot identifies the
    * exact failure instead of every error looking like a refused
    * permission. */
-  function setMicDiagnostic(errorName) {
+  function setMicDiagnostic(errorName, stage) {
     const el = document.getElementById("tadabburDariGuideMicError");
-    if (el) el.textContent = errorName ? "خطا: " + errorName : "";
+    if (el) {
+      el.textContent = errorName
+        ? "خطا: " + errorName + (stage ? " · " + stage : "")
+        : "";
+    }
+  }
+
+  /* The app sets navigator.audioSession.type = "playback" for
+   * recitation (index.html). WebKit then rejects getUserMedia with
+   * InvalidStateError ("AudioSession category is not compatible
+   * with audio capture") even when the site microphone permission
+   * is Allow — exactly Karem's Safari screenshot, 2026-12-26.
+   * Capture needs "play-and-record"; restore "playback" when the
+   * guide closes so recitation keeps its session. */
+  function setAudioSessionForCapture() {
+    try {
+      if (navigator.audioSession) {
+        navigator.audioSession.type = "play-and-record";
+      }
+    } catch (_) {}
+  }
+  function restorePlaybackAudioSession() {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+    } catch (_) {}
   }
 
   function micErrorText(error) {
@@ -211,6 +237,7 @@
         name === "OverconstrainedError") return TEXT.micNotFound;
     if (name === "NotReadableError" || name === "TrackStartError" ||
         name === "AbortError") return TEXT.micBusy;
+    if (name === "InvalidStateError") return TEXT.micInvalidState;
     return TEXT.micDenied;
   }
 
@@ -235,6 +262,7 @@
       micStream = null;
     }
     micStreamPromise = null;
+    restorePlaybackAudioSession();
   }
 
   /* Ask for the microphone. This must be *called* synchronously
@@ -250,6 +278,9 @@
       error.name = "NotSupportedError";
       return Promise.reject(error);
     }
+    /* Before the request, always: a "playback" audio session makes
+     * WebKit reject capture with InvalidStateError. */
+    setAudioSessionForCapture();
     micStreamPromise = navigator.mediaDevices
       .getUserMedia({ audio: true })
       .then((stream) => {
@@ -453,7 +484,7 @@
           if (error?.name !== "NotSupportedError" ||
               !(window.SpeechRecognition || window.webkitSpeechRecognition)) {
             micBlocked = true;
-            setMicDiagnostic(error?.name || "Error");
+            setMicDiagnostic(error?.name || "Error", "میکروفون");
             return sayStatus(micErrorText(error));
           }
         }
@@ -711,7 +742,7 @@
         return;
       }
       micBlocked = true;
-      setMicDiagnostic(error?.name || "Error");
+      setMicDiagnostic(error?.name || "Error", "میکروفون");
       return sayStatus(micErrorText(error));
     }
     micBlocked = false;
@@ -719,6 +750,20 @@
       stopMicStream();
       return;
     }
+    /* The held stream may have ended while the guide spoke (Safari
+     * ends tracks when the audio session changes). Recording an
+     * ended stream throws InvalidStateError — ask for one more tap
+     * instead, which re-acquires inside the gesture. */
+    if (!stream.getTracks().some((track) => track.readyState === "live")) {
+      stopMicStream();
+      micBlocked = true;
+      if (!options.silentFail) {
+        setMicDiagnostic("InvalidStateError", "ضبط");
+        return sayStatus(TEXT.micInvalidState);
+      }
+      return;
+    }
+    setAudioSessionForCapture();
     setMicTracksEnabled(true);
     const mimeType = [
       "audio/mp4",
@@ -734,11 +779,17 @@
         ? new MediaRecorder(stream, { mimeType })
         : new MediaRecorder(stream);
     } catch (error) {
-      if (!options.silentFail) {
-        setMicDiagnostic(error?.name || "Error");
-        return sayStatus(TEXT.openInSafari);
+      /* Unsupported mimeType on this Safari: retry with the
+       * browser default before giving up. */
+      try {
+        current = new MediaRecorder(stream);
+      } catch (_) {
+        if (!options.silentFail) {
+          setMicDiagnostic(error?.name || "Error", "ضبط");
+          return sayStatus(micErrorText(error));
+        }
+        return;
       }
-      return;
     }
     recorder = current;
     recorderStream = stream;
@@ -804,12 +855,18 @@
     setGuideStatus(TEXT.recording);
     setMicDiagnostic("");
     try {
+      if (current.state !== "inactive") {
+        throw Object.assign(new Error("recorder already started"), {
+          name: "InvalidStateError",
+        });
+      }
       current.start();
     } catch (error) {
       recorder = null;
+      micBlocked = true;
       if (!options.silentFail) {
-        setMicDiagnostic(error?.name || "Error");
-        return sayStatus(TEXT.openInSafari);
+        setMicDiagnostic(error?.name || "Error", "ضبط");
+        return sayStatus(micErrorText(error));
       }
       return;
     }
@@ -817,7 +874,9 @@
      * recording early (listen() below). */
     recorderTimer = window.setTimeout(() => {
       if (recorder === current) {
-        try { current.stop(); } catch (_) {}
+        if (current.state !== "inactive") {
+          try { current.stop(); } catch (_) {}
+        }
       }
     }, 6000);
   }
@@ -915,13 +974,16 @@
     current.onend = () => {
       if (recognition === current) recognition = null;
     };
+    let recognitionStarted = false;
     const begin = () => {
-      if (recognition !== current) return;
+      if (recognition !== current || recognitionStarted) return;
+      recognitionStarted = true;
+      setAudioSessionForCapture();
       try {
         current.start();
       } catch (error) {
         if (recognition === current) recognition = null;
-        setMicDiagnostic(error?.name || "Error");
+        setMicDiagnostic(error?.name || "Error", "شناخت");
         if (!options.fromRecorder) {
           startRecorderFallback({ ...options, fromRecognition: true });
         } else {
@@ -1178,7 +1240,7 @@
         if (error?.name !== "NotSupportedError" ||
             !(window.SpeechRecognition || window.webkitSpeechRecognition)) {
           micBlocked = true;
-          setMicDiagnostic(error?.name || "Error");
+          setMicDiagnostic(error?.name || "Error", "میکروفون");
           await sayStatus(micErrorText(error));
           return;
         }
