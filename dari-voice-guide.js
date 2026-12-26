@@ -61,6 +61,10 @@
       "فرمان صوتی در این مرورگر کار نمی‌کند. لطفاً آدرس اپ را کاپی کنید و اپ را مستقیم در سافاری یا کروم باز کنید، نه داخل یک اپ دیگر. پنج فرمان روی صفحه همچنان با لمس کار می‌کند.",
     micDenied:
       "اجازهٔ میکروفون داده نشد، پس فرمان صوتی کار نمی‌کند. اگر اپ داخل یک اپ دیگر باز است، آدرس را کاپی کنید و مستقیم در سافاری باز کنید. در سافاری، روی نشانهٔ آ آ در نوار آدرس بزنید، تنظیمات وب‌سایت را انتخاب کنید و میکروفون را روی اجازه بگذارید. بعد دوباره سویچ را لمس کنید تا میکروفون دوباره خواسته شود.",
+    micNotFound:
+      "میکروفونی در این دستگاه پیدا نشد، پس فرمان صوتی کار نمی‌کند. پنج فرمان روی صفحه همچنان با لمس کار می‌کند.",
+    micBusy:
+      "میکروفون اکنون در دسترس نیست؛ شاید برنامهٔ دیگری از آن استفاده می‌کند. آن برنامه را ببندید و دوباره سویچ را لمس کنید.",
     recording: "ضبط می‌کنم. فرمان خود را به دری بگویید.",
     transcribing: "فرمان شما را می‌شنوم…",
     playing: (name) => "چشم، سورهٔ " + name + " را پخش می‌کنم. بعد از هر آیه، ترجمهٔ دری آن را می‌شنوید.",
@@ -133,6 +137,17 @@
    * retries the microphone inside the tap instead of closing the
    * guide, and the status line says so honestly. */
   let micBlocked = false;
+  /* Microphone stream requested synchronously inside the switch tap
+   * and held while the guide is open. iOS Safari refuses
+   * getUserMedia outside a user gesture even when the site
+   * permission is Allow — and the old flow only asked after the
+   * ~52-second welcome/menu speech, long after the tap (Karem,
+   * 2026-12-26: all settings enabled in Safari, still
+   * «اجازهٔ میکروفون داده نشد»). Tracks are stopped when the guide
+   * closes; while the guide speaks they are disabled, not stopped,
+   * so no new request (and no new gesture) is needed afterwards. */
+  let micStream = null;
+  let micStreamPromise = null;
 
   /* ---------- speech + announcements ---------- */
 
@@ -157,6 +172,7 @@
      * part of the choppy "dad dad dad" on iPhone. Listening is
      * re-opened explicitly after each spoken answer. */
     stopListening();
+    setMicTracksEnabled(false);
     if (window.TadabburTranslationVoice?.speakText) {
       /* Do not also put the text in the aria-live region: a screen
        * reader (TalkBack/VoiceOver) would speak it at the same time as
@@ -180,12 +196,103 @@
     return say(text);
   }
 
+  /* Small diagnostic line under the switch: the real error name
+   * (e.g. «خطا: NotAllowedError»), so a screenshot identifies the
+   * exact failure instead of every error looking like a refused
+   * permission. */
+  function setMicDiagnostic(errorName) {
+    const el = document.getElementById("tadabburDariGuideMicError");
+    if (el) el.textContent = errorName ? "خطا: " + errorName : "";
+  }
+
+  function micErrorText(error) {
+    const name = (error && error.name) || "";
+    if (name === "NotFoundError" || name === "DevicesNotFoundError" ||
+        name === "OverconstrainedError") return TEXT.micNotFound;
+    if (name === "NotReadableError" || name === "TrackStartError" ||
+        name === "AbortError") return TEXT.micBusy;
+    return TEXT.micDenied;
+  }
+
+  function micStreamAlive() {
+    return Boolean(
+      micStream &&
+      micStream.getTracks().some((track) => track.readyState === "live")
+    );
+  }
+
+  function setMicTracksEnabled(enabled) {
+    if (!micStream) return;
+    micStream.getTracks().forEach((track) => { track.enabled = enabled; });
+  }
+
+  function stopMicStream() {
+    if (micStream) {
+      micStream.getTracks().forEach((track) => {
+        try { track.stop(); } catch (_) {}
+      });
+      if (recorderStream === micStream) recorderStream = null;
+      micStream = null;
+    }
+    micStreamPromise = null;
+  }
+
+  /* Ask for the microphone. This must be *called* synchronously
+   * inside a tap handler: getUserMedia itself is invoked before
+   * this function returns, while the browser still counts the tap
+   * as a user gesture. The granted stream is then held and reused
+   * for every recorded command until the guide closes. */
+  function requestMicrophone() {
+    if (micStreamAlive()) return Promise.resolve(micStream);
+    if (micStreamPromise) return micStreamPromise;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      const error = new Error("getUserMedia is not supported");
+      error.name = "NotSupportedError";
+      return Promise.reject(error);
+    }
+    micStreamPromise = navigator.mediaDevices
+      .getUserMedia({ audio: true })
+      .then((stream) => {
+        micStream = stream;
+        micBlocked = false;
+        setMicDiagnostic("");
+        stream.getTracks().forEach((track) => {
+          track.addEventListener?.("ended", () => {
+            if (micStream === stream) {
+              micStream = null;
+              micStreamPromise = null;
+            }
+          });
+        });
+        return stream;
+      })
+      .catch((error) => {
+        micStreamPromise = null;
+        throw error;
+      });
+    return micStreamPromise;
+  }
+
+  /* Auto-start on page load was refused: close quietly and fall
+   * back to tap-anywhere. Never marks the microphone blocked —
+   * no tap has happened yet, so nothing was really refused. */
+  function closeGuideSilently() {
+    guideOpen = false;
+    micBlocked = false;
+    tapAnywhereArmed = true;
+    stopMicStream();
+    document.getElementById("tadabburDariGuidePanel")
+      ?.classList.remove("open");
+    button.setAttribute("aria-expanded", "false");
+  }
+
   /* Speak several texts as one smooth sequence with clear pauses (the
    * numbered menu, the surah names) instead of one speak() call per
    * chunk, which cancelled the voice and waited on the network between
    * every short fragment. */
   async function saySequence(texts, pauseMs = 500) {
     stopListening(); // see say(): never listen over the guide voice
+    setMicTracksEnabled(false);
     if (window.TadabburTranslationVoice?.speakSequence) {
       return window.TadabburTranslationVoice.speakSequence(texts, pauseMs);
     }
@@ -333,10 +440,27 @@
      * after the first tap. */
     window.TadabburTranslationVoice?.prime?.();
     consecutiveMisses = 0;
-    if (number === 1) {
-      await say(TEXT.listening);
-      if (guideOpen) startListening();
-      return;
+    if (number >= 1 && number <= 3) {
+      /* Inside the panel-button tap, before any speech: secure the
+       * microphone stream while the tap still counts as a gesture.
+       * From a voice command the held stream is simply reused. */
+      const micPromise = requestMicrophone();
+      micPromise.catch(() => {});
+      if (number === 1) {
+        try {
+          await micPromise;
+        } catch (error) {
+          if (error?.name !== "NotSupportedError" ||
+              !(window.SpeechRecognition || window.webkitSpeechRecognition)) {
+            micBlocked = true;
+            setMicDiagnostic(error?.name || "Error");
+            return sayStatus(micErrorText(error));
+          }
+        }
+        await say(TEXT.listening);
+        if (guideOpen) startListening();
+        return;
+      }
     }
     if (number === 2) {
       if (guideOpen && (await speakMenu([TEXT.helpScript]))) startListening();
@@ -566,24 +690,36 @@
       !navigator.mediaDevices?.getUserMedia ||
       typeof window.MediaRecorder !== "function"
     ) {
-      if (!options.silentFail) return sayStatus(TEXT.openInSafari);
+      if (!options.silentFail) {
+        setMicDiagnostic("NotSupportedError");
+        return sayStatus(TEXT.openInSafari);
+      }
       return;
     }
     stopSpeaking();
     if (!options.silentFail) setGuideStatus("میکروفون را باز می‌کنم…");
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch (_) {
+      /* Reuses the stream secured inside the switch tap; only a
+       * direct listen-button tap reaches getUserMedia here, and
+       * then still synchronously inside that tap. */
+      stream = await requestMicrophone();
+    } catch (error) {
+      if (options.silentFail) {
+        /* No tap yet (auto-start): not a real refusal. */
+        closeGuideSilently();
+        return;
+      }
       micBlocked = true;
-      if (!options.silentFail) return sayStatus(TEXT.micDenied);
-      return;
+      setMicDiagnostic(error?.name || "Error");
+      return sayStatus(micErrorText(error));
     }
     micBlocked = false;
     if (!guideOpen && !options.silentFail) {
-      stream.getTracks().forEach((track) => track.stop());
+      stopMicStream();
       return;
     }
+    setMicTracksEnabled(true);
     const mimeType = [
       "audio/mp4",
       "audio/webm;codecs=opus",
@@ -597,9 +733,11 @@
       current = mimeType
         ? new MediaRecorder(stream, { mimeType })
         : new MediaRecorder(stream);
-    } catch (_) {
-      stream.getTracks().forEach((track) => track.stop());
-      if (!options.silentFail) return sayStatus(TEXT.openInSafari);
+    } catch (error) {
+      if (!options.silentFail) {
+        setMicDiagnostic(error?.name || "Error");
+        return sayStatus(TEXT.openInSafari);
+      }
       return;
     }
     recorder = current;
@@ -613,8 +751,12 @@
       if (recorder === current) recorder = null;
       if (recorderTimer) window.clearTimeout(recorderTimer);
       recorderTimer = null;
-      stream.getTracks().forEach((track) => track.stop());
+      /* Keep the held stream alive for the next command while the
+       * guide is open — re-asking would need a fresh tap. Tracks
+       * stop when the guide closes (toggleGuide). */
       if (recorderStream === stream) recorderStream = null;
+      if (!guideOpen) stopMicStream();
+      else setMicTracksEnabled(false);
       if (recorderCancelled || !chunks.length) return;
       announce(TEXT.transcribing);
       setGuideStatus(TEXT.transcribing);
@@ -660,12 +802,15 @@
     };
     announce(TEXT.recording);
     setGuideStatus(TEXT.recording);
+    setMicDiagnostic("");
     try {
       current.start();
-    } catch (_) {
+    } catch (error) {
       recorder = null;
-      stream.getTracks().forEach((track) => track.stop());
-      if (!options.silentFail) return sayStatus(TEXT.openInSafari);
+      if (!options.silentFail) {
+        setMicDiagnostic(error?.name || "Error");
+        return sayStatus(TEXT.openInSafari);
+      }
       return;
     }
     /* One short command window; tapping the listen button stops the
@@ -707,6 +852,7 @@
     setGuideStatus("میکروفون را باز می‌کنم…");
     current.onstart = () => {
       micBlocked = false;
+      setMicDiagnostic("");
       announce(TEXT.listening);
       setGuideStatus(TEXT.listening);
     };
@@ -722,21 +868,23 @@
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         if (options.silentFail && event.error === "not-allowed") {
           /* Auto-start on page load was refused (no tap yet): close
-           * quietly and fall back to tap-anywhere activation.
+           * quietly and fall back to tap-anywhere activation, and
+           * do not mark the microphone blocked.
            * "service-not-allowed" (in-app browser / installed PWA)
            * falls through to the recorder fallback below instead. */
-          guideOpen = false;
-          tapAnywhereArmed = true;
-          document.getElementById("tadabburDariGuidePanel")
-            ?.classList.remove("open");
+          closeGuideSilently();
           return;
         }
+        setMicDiagnostic(event.error);
         /* "service-not-allowed" is what in-app WKWebView browsers and
          * installed iOS PWAs answer even though the constructor
          * exists; "not-allowed" can be a refused permission. Either
          * way, try recording + cloud transcription before giving up. */
         if (!options.fromRecorder) {
           startRecorderFallback({ ...options, fromRecognition: true });
+        } else if (event.error === "service-not-allowed") {
+          micBlocked = true;
+          sayStatus(TEXT.openInSafari);
         } else {
           micBlocked = true;
           sayStatus(TEXT.micDenied);
@@ -767,15 +915,13 @@
     current.onend = () => {
       if (recognition === current) recognition = null;
     };
-    /* A short breath after the guide voice ends, so the recognition
-     * beep and the microphone do not overlap the tail of the speech
-     * (and the microphone does not hear the guide itself). */
-    window.setTimeout(() => {
+    const begin = () => {
       if (recognition !== current) return;
       try {
         current.start();
-      } catch (_) {
+      } catch (error) {
         if (recognition === current) recognition = null;
+        setMicDiagnostic(error?.name || "Error");
         if (!options.fromRecorder) {
           startRecorderFallback({ ...options, fromRecognition: true });
         } else {
@@ -783,7 +929,17 @@
           sayStatus(TEXT.micDenied);
         }
       }
-    }, 900);
+    };
+    if (options.immediate) {
+      /* Straight from a tap: start inside the gesture, no delay. */
+      begin();
+    } else {
+      /* A short breath after the guide voice ends, so the recognition
+       * beep and the microphone do not overlap the tail of the speech
+       * (and the microphone does not hear the guide itself). The
+       * microphone permission was already secured inside the tap. */
+      window.setTimeout(begin, 900);
+    }
   }
 
   /* The on-screen listen button keeps its tap-to-start / tap-to-stop
@@ -801,7 +957,7 @@
       return;
     }
     sttUnavailable = false; // a manual tap retries every voice path
-    startListening();
+    startListening({ immediate: true });
   }
 
   /* ---------- large Dari guide button + panel ---------- */
@@ -838,6 +994,7 @@
   #tadabburDariGuidePanel button .tq-guide-num{flex:none;width:52px;height:52px;border-radius:50%;background:#2fbf71;color:#04240f;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
   @media(max-width:600px){#tadabburDariGuideHome{padding:16px 10px 4px;border-radius:20px}#tadabburDariGuideButton{width:min(68vw,260px)}}
   #tadabburDariGuideVoicePath{margin:2px 0 6px;font-size:14px;color:#9fd8b4;min-height:20px}
+  #tadabburDariGuideMicError{margin:0 0 6px;font-size:13px;color:#f1d48f;min-height:18px;direction:ltr}
   `;
   document.head.appendChild(style);
 
@@ -891,6 +1048,9 @@
   const voicePathLine = document.createElement("p");
   voicePathLine.id = "tadabburDariGuideVoicePath";
   voicePathLine.textContent = "صدا: —";
+  const micErrorLine = document.createElement("p");
+  micErrorLine.id = "tadabburDariGuideMicError";
+  micErrorLine.textContent = "";
   const nowLine = document.createElement("p");
   nowLine.id = "tadabburDariGuideNow";
   nowLine.hidden = true;
@@ -899,7 +1059,7 @@
   progress.setAttribute("aria-hidden", "true");
   progress.innerHTML = "<i></i>";
   progress.hidden = true;
-  homeSection.append(button, statusLine, voicePathLine, nowLine, progress, panel);
+  homeSection.append(button, statusLine, voicePathLine, micErrorLine, nowLine, progress, panel);
   const homePage = document.getElementById("home");
   /* Below the home cover/hero image (Karem, 2026-12-25), not at the
    * very top of #home. */
@@ -996,6 +1156,14 @@
        * the welcome/menu clips that play after the cloud fetch are
        * not refused or start-stopped by autoplay rules. */
       window.TadabburTranslationVoice?.prime?.();
+      /* Secure the microphone NOW, synchronously inside this tap
+       * and before any speech: iOS Safari refuses getUserMedia
+       * after the welcome/menu has played, even with the site
+       * permission set to Allow. The stream is held (tracks
+       * disabled while the guide speaks) and reused for the first
+       * recorded command, so no second request is needed. */
+      const micPromise = requestMicrophone();
+      micPromise.catch(() => {});
       tapAnywhereArmed = false;
       try {
         localStorage.setItem("tadabbur-voice-activated", "true");
@@ -1003,12 +1171,26 @@
       window.TadabburTranslationVoice?.enable?.();
       /* No auto-focus here: focusing a button makes a screen reader
        * announce it over the welcome voice, which sounds like stutter. */
+      setGuideStatus("میکروفون را باز می‌کنم…");
+      try {
+        await micPromise;
+      } catch (error) {
+        if (error?.name !== "NotSupportedError" ||
+            !(window.SpeechRecognition || window.webkitSpeechRecognition)) {
+          micBlocked = true;
+          setMicDiagnostic(error?.name || "Error");
+          await sayStatus(micErrorText(error));
+          return;
+        }
+      }
+      if (!guideOpen) { stopMicStream(); return; }
       /* One tap is the whole switch: hear the welcome and the five
        * commands numbered, then the microphone opens by itself. */
       if (guideOpen && (await speakMenu([TEXT.welcome]))) startListening();
     } else {
       cancelMenu();
       stopListening();
+      stopMicStream();
       stopSpeaking();
       announce(TEXT.closed);
       /* Closed by voice: the next tap anywhere re-opens voice mode,
@@ -1055,7 +1237,7 @@
         return;
       }
       if (guideOpen && !recognition && !recorder && !target.closest(INTERACTIVE)) {
-        startListening();
+        startListening({ immediate: true });
       }
     },
     true
@@ -1077,9 +1259,14 @@
       const permission = await navigator.permissions?.query?.({
         name: "microphone",
       });
-      if (permission && permission.state !== "granted") return;
+      /* Only an explicit "granted" may auto-start. Without it —
+       * including Safari, where the Permissions API cannot answer
+       * for the microphone — requesting the mic with no tap is
+       * refused and used to poison the state (micBlocked) before
+       * the listener ever touched the switch. Wait for the tap. */
+      if (!permission || permission.state !== "granted") return;
     } catch (_) {
-      /* Permissions API unavailable (Safari): still try, silently. */
+      return;
     }
     window.setTimeout(() => {
       if (guideOpen || recognition || document.hidden) return;
