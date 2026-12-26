@@ -421,7 +421,22 @@
     const reciterResult = selectReciter(command);
     if (reciterResult) { consecutiveMisses = 0; return reciterResult; }
 
-    if (/(راهنمای هوشمند|گفتگوی زنده|گفت‌وگوی زنده)/.test(command)) {
+    if (/(گفتگوی زنده|گفت‌وگوی زنده|مکالمه|میکروفون)/.test(command)) {
+      // Live talk like a phone call (Qasim, 2026-12-25): open the live
+      // conversation and connect at once, so the blind listener just
+      // speaks and hears the reply. No typing, no extra taps.
+      const liveLaunch = document.getElementById("tqLiveLaunch");
+      if (liveLaunch) {
+        stopListening();
+        liveLaunch.click();
+        window.setTimeout(() => {
+          document.getElementById("tqLiveConnect")?.click();
+        }, 400);
+        return;
+      }
+      return relistenAfterMiss();
+    }
+    if (/(راهنمای هوشمند)/.test(command)) {
       const launcher = document.getElementById("tadabburAiLauncher");
       if (launcher) {
         launcher.click();
