@@ -184,8 +184,8 @@
     const guideScript = document.createElement("script");
     const currentSrc = document.currentScript?.src || "";
     guideScript.src = currentSrc
-      ? currentSrc.replace(/quran-assistant\.js(\?.*)?$/, "dari-voice-guide.js?v=12")
-      : "dari-voice-guide.js?v=12";
+      ? currentSrc.replace(/quran-assistant\.js(\?.*)?$/, "dari-voice-guide.js?v=13")
+      : "dari-voice-guide.js?v=13";
     guideScript.defer = true;
     document.body.appendChild(guideScript);
   }
