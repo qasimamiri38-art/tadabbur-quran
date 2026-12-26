@@ -2896,6 +2896,14 @@ function stopQuranPlayback(message) {
     player.onended = null;
     player.onerror = null;
     player.pause();
+    /* Hand the element back audible and un-looped even when the
+     * stop lands during the silent transition keep-alive between
+     * ayahs (translation speaking), so a later manual play is not
+     * silent or looping. */
+    player.loop = false;
+    player.muted = false;
+    player.volume = 1;
+    delete player.dataset.tadabburKeepAlive;
     try { player.currentTime = 0; } catch (_) {}
   }
   activePlaybackGlobal = null;
@@ -2987,13 +2995,106 @@ async function playAudio(number) {
     nextAyahPreloader.preload = "auto";
     nextAyahPreloader.playsInline = true;
     let preloadedAyahUrl = "";
-    function preloadNextAyah() {
-      const nextEntry = audioAyahs[index + 1];
-      const nextUrl = nextEntry && nextEntry.audio;
-      if (!nextUrl || nextUrl === preloadedAyahUrl) return;
-      preloadedAyahUrl = nextUrl;
-      nextAyahPreloader.src = nextUrl;
+    function preloadAyahAt(entryIndex) {
+      const entry = audioAyahs[entryIndex];
+      const url = entry && entry.audio;
+      if (!url || url === preloadedAyahUrl) return;
+      preloadedAyahUrl = url;
+      nextAyahPreloader.src = url;
       nextAyahPreloader.load();
+    }
+    function preloadNextAyah() { preloadAyahAt(index + 1); }
+
+    /* Transition keep-alive (Karem, 2026-12-26: voice-started
+     * recitation played the Basmala, then «بعد از بسم الله ایستاد
+     * شد»). PR #50 kept #audio PLAYING a silent loop from the tap
+     * so the first src swap was a continuation iOS accepts. But
+     * once an ayah ENDS the element is paused again, and the old
+     * flow then spent the whole Dari translation (separate voice
+     * element, cloud fetch, possible quota wait) with #audio
+     * stopped before asking it to play the next ayah outside any
+     * gesture. So: the moment an ayah ends, swap #audio straight
+     * to the same silent loop while the translation speaks, and
+     * swap from that still-playing element to the next ayah. The
+     * element never stops between ayahs, so playback permission
+     * is preserved ayah after ayah with no extra tap. */
+    let transitionSilentSrc = "";
+    function transitionSilentUrl() {
+      if (transitionSilentSrc) return transitionSilentSrc;
+      const rate = 8000;
+      const buffer = new ArrayBuffer(44 + rate * 2);
+      const view = new DataView(buffer);
+      const writeText = (offset, text) => {
+        for (let i = 0; i < text.length; i++) {
+          view.setUint8(offset + i, text.charCodeAt(i));
+        }
+      };
+      writeText(0, "RIFF");
+      view.setUint32(4, 36 + rate * 2, true);
+      writeText(8, "WAVEfmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, rate, true);
+      view.setUint32(28, rate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeText(36, "data");
+      view.setUint32(40, rate * 2, true);
+      transitionSilentSrc = URL.createObjectURL(
+        new Blob([buffer], { type: "audio/wav" })
+      );
+      return transitionSilentSrc;
+    }
+    function startTransitionKeepAlive() {
+      try {
+        a.loop = true;
+        a.muted = false;
+        a.volume = 0;
+        a.dataset.tadabburKeepAlive = "yes";
+        if (a.src !== transitionSilentUrl()) a.src = transitionSilentSrc;
+        const played = a.play();
+        if (played && typeof played.catch === "function") {
+          played.catch(() => {});
+        }
+      } catch (_) {}
+    }
+    function restoreAudible() {
+      a.loop = false;
+      a.muted = false;
+      a.volume = 1;
+      delete a.dataset.tadabburKeepAlive;
+    }
+    function fallbackAyahUrl(v) {
+      const folder = RECITER_AUDIO_FOLDERS[selectedReciter];
+      if (!folder) return "";
+      return "https://everyayah.com/data/" + folder + "/" +
+        String(Number(v.surah)).padStart(3, "0") +
+        String(Number(v.n)).padStart(3, "0") + ".mp3";
+    }
+    /* One bad ayah file must not dead-stop the surah: report it by
+     * name and continue with the following ayah. Three failures in
+     * a row mean something systemic (permission/network), so then
+     * stop honestly and let the guide arm its one-tap fallback. */
+    let consecutiveAdvanceFailures = 0;
+    function advanceFailure(v, error) {
+      if (runId !== playbackRunId) return;
+      consecutiveAdvanceFailures += 1;
+      const name = error?.name || "Error";
+      status("خطای پخش آیهٔ " + v.n + ": " + name +
+        (consecutiveAdvanceFailures < 3 && index + 1 < verses.length
+          ? " — به آیهٔ بعدی می‌روم…"
+          : ""));
+      window.dispatchEvent(new CustomEvent(
+        "tadabbur:playback-advance-error",
+        { detail: { ayah: Number(v.n), name } }
+      ));
+      if (consecutiveAdvanceFailures >= 3 || index + 1 >= verses.length) {
+        handlePlaybackError(error || new Error("پخش آیه ناموفق بود"));
+        return;
+      }
+      index++;
+      playNext().catch(handlePlaybackError);
     }
     // Request a media playback session on browsers that support the API.
     try {
@@ -3065,6 +3166,11 @@ async function playAudio(number) {
       }
       status("در حال پخش بسم‌الله با صدای " +
         (RECITER_DISPLAY_NAMES[selectedReciter] || "قاری انتخاب‌شده"));
+      /* Ayah 1 is warmed while the Basmala plays, and the ended
+       * handler swaps src + play() synchronously in the same turn
+       * (no pause, no load(), no translation in between), so
+       * Basmala -> ayah 1 is one continuous element. */
+      preloadAyahAt(index);
       a.onended = () => {
         if (runId !== playbackRunId) return;
         a.onended = null;
@@ -3136,8 +3242,15 @@ async function playAudio(number) {
         return;
       }
 
+      let failureHandled = false;
       a.onended = async () => {
         if (runId !== playbackRunId) return;
+        /* FIRST, synchronously: keep #audio playing (silent loop)
+         * while the Dari translation speaks on its own element, so
+         * the next ayah is another swap on a playing element, not
+         * a fresh gesture-less play() on a stopped one. */
+        startTransitionKeepAlive();
+        preloadNextAyah();
         try {
           if (window.TadabburTranslationVoice) {
             // Never let the Dari translation stall the recitation
@@ -3153,6 +3266,7 @@ async function playAudio(number) {
               }, 15000)),
             ]);
             if (translationTimedOut) {
+              /* Skip the translation, never stall the recitation. */
               // A stuck device-voice utterance can hold the iOS audio
               // session and block the next ayah; cancel it outright.
               try { window.TadabburTranslationVoice.cancel(); } catch (_) {}
@@ -3166,10 +3280,19 @@ async function playAudio(number) {
         index++;
         playNext().catch(handlePlaybackError);
       };
-      a.onerror = () => handlePlaybackError(new Error("فایل صوتی آیه " + v.n + " بارگذاری نشد"));
+      a.onerror = () => {
+        if (failureHandled) return;
+        failureHandled = true;
+        const error = new Error("فایل صوتی آیه " + v.n + " بارگذاری نشد");
+        error.name = "MediaError";
+        advanceFailure(v, error);
+      };
       // The next ayah is already warmed by the detached preloader above.
       // Setting src starts loading automatically; an extra load() can restart
-      // that request and add an avoidable pause between ayahs.
+      // that request and add an avoidable pause between ayahs. Coming
+      // from the transition keep-alive this is a swap on a playing
+      // element; restore audible state before the swap.
+      restoreAudible();
       a.src = ayahAudioUrl;
       // Fetch the following ayah while this one is still playing.
       preloadNextAyah();
@@ -3191,12 +3314,31 @@ async function playAudio(number) {
 
       try {
         await a.play();
+        consecutiveAdvanceFailures = 0;
       } catch (playError) {
-        // iOS sometimes refuses the first play() after the spoken
-        // translation; one short retry usually starts it.
-        await new Promise((resolve) => setTimeout(resolve, 600));
-        if (runId !== playbackRunId) return;
-        await a.play();
+        if (failureHandled) return;
+        /* Refused advance (e.g. NotAllowedError after the Basmala
+         * or after the translation): say so by ayah and name, put
+         * the element back into the playing silent loop for a
+         * breath, then swap to the backup source of the SAME ayah
+         * and play from the still-playing element. Only if that
+         * also fails do we skip to the following ayah. */
+        status("خطای پخش آیهٔ " + v.n + ": " +
+          (playError?.name || "Error") + " — دوباره تلاش می‌کنم…");
+        startTransitionKeepAlive();
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        if (runId !== playbackRunId || failureHandled) return;
+        restoreAudible();
+        a.src = fallbackAyahUrl(v) || ayahAudioUrl;
+        try {
+          await a.play();
+          consecutiveAdvanceFailures = 0;
+        } catch (retryError) {
+          if (failureHandled) return;
+          failureHandled = true;
+          advanceFailure(v, retryError);
+          return;
+        }
       }
       if (runId === playbackRunId) {
         status("در حال پخش آیه " + v.n);
@@ -3309,7 +3451,13 @@ window.addEventListener("tadabbur:play-surah", async event => {
  const number = Number(event.detail?.surah);
  if (!Number.isInteger(number) || number < 1 || number > 114) return;
  const readerButton = document.querySelector('#tadabburNavigation button[data-page="reader"]');
- if (readerButton) readerButton.click();
+ /* Only navigate when the reader page is not already showing.
+  * This synthetic click used to bubble into the voice guide's
+  * tap-anywhere handler and REOPEN the guide (microphone, spoken
+  * cue, silence prompts) over the recitation it had just handed
+  * over to — Karem's «صدایی شنیده نشد» status after the Basmala
+  * stopped. The guide also ignores untrusted clicks now. */
+ if (readerButton && !readerButton.classList.contains("active")) readerButton.click();
  const selector = $("surah");
  if (!selector) return;
  selector.value = String(number);
@@ -5539,7 +5687,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./presence-counter.js?v=4"></script>
 <script src="./surah-library-navigation.js?v=1"></script>
 <script src="./quran-display-repair.js?v=1"></script>
-<script src="./quran-assistant.js?v=31"></script>
+<script src="./quran-assistant.js?v=32"></script>
 <script src="./quran-realtime.js?v=17"></script>
 <style id="qv-top-overlay-fix-20261225">
 /* Quran videos top overlay cleanup (Karem's phone screenshot, 2026-12-25):

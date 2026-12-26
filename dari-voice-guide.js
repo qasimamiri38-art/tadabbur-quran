@@ -518,12 +518,25 @@
     stopMicStream();
     guideOpen = false;
     micBlocked = false;
-    tapAnywhereArmed = true;
+    recitationHandedOff = true;
+    /* NOT armed yet: the play-surah handler below synthetically
+     * clicks the reader navigation, and that click used to bubble
+     * into the tap-anywhere handler and reopen this guide over
+     * the recitation. Tap-anywhere re-arms only once playback
+     * has actually started (see playback-started). */
+    tapAnywhereArmed = false;
     panel.classList.remove("open");
     button.setAttribute("aria-expanded", "false");
     if (statusText) setGuideStatus(statusText);
   }
 
+  /* True from the moment a recitation command hands the device
+   * over until the listener explicitly taps the switch again.
+   * While set, nothing may re-open the microphone or speak over
+   * the qari (Karem, 2026-12-26: recitation stopped after the
+   * Basmala and the status showed «صدایی شنیده نشد» — the guide
+   * had listened again during recitation). */
+  let recitationHandedOff = false;
   let lastVoiceSurah = null;
   async function playSurahByVoice(surah) {
     lastVoiceSurah = surah;
@@ -546,6 +559,7 @@
     if (pendingPlayArmed) return;
     pendingPlayArmed = true;
     const onTap = (event) => {
+      if (!event.isTrusted) return; // synthetic clicks are not the listener
       if (event.target?.closest?.("input,select,textarea")) return;
       pendingPlayArmed = false;
       document.removeEventListener("click", onTap, true);
@@ -600,6 +614,18 @@
     keepAliveActive = false;
     setMicDiagnostic("");
     setGuideStatus(TEXT.recitationListeningClosed);
+    /* Recitation is really playing and the microphone stays
+     * closed. Only now may a deliberate tap anywhere reopen the
+     * guide for the next command. */
+    if (recitationHandedOff) tapAnywhereArmed = true;
+  });
+  /* A single ayah failed and the player skipped onward by itself:
+   * show it in the diagnostic line only — never speak over the
+   * recitation, never reopen the microphone for it. */
+  window.addEventListener("tadabbur:playback-advance-error", (event) => {
+    const ayah = event.detail?.ayah;
+    const name = event.detail?.name || "Error";
+    setMicDiagnostic(name, "آیهٔ " + ayah);
   });
 
   /* Ask for the microphone. This must be *called* synchronously
@@ -1390,6 +1416,10 @@
    * are delayed and capped: a tight restart loop would beep again and
    * again on Android (a "dat dat dat" of its own). */
   function startListening(options = {}) {
+    /* Never listen over recitation: after handoff the microphone
+     * opens only from an explicit tap that reopens the guide
+     * (toggleGuide clears recitationHandedOff). */
+    if (recitationHandedOff && !guideOpen) return;
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
     // On iPhone the built-in recognition often opens but hears nothing
@@ -1756,6 +1786,7 @@
     );
     button.setAttribute("aria-expanded", String(open));
     if (open) {
+      recitationHandedOff = false;
       /* Inside the tap: unlock iOS audio/speech before any await, so
        * the welcome/menu clips that play after the cloud fetch are
        * not refused or start-stopped by autoplay rules. */
@@ -1851,6 +1882,10 @@
   document.addEventListener(
     "click",
     (event) => {
+      /* Synthetic clicks (the app navigating itself, e.g. the
+       * reader button after a voice play command) are not the
+       * listener tapping: they must never reopen the guide. */
+      if (!event.isTrusted) return;
       const target = event.target;
       if (!target || typeof target.closest !== "function") return;
       if (target.closest("input,select,textarea")) return;
