@@ -89,6 +89,15 @@
       "بخش قاریان هنوز آماده نیست. لطفاً چند لحظه بعد دوباره نام قاری را بگویید.",
     closed: "راهنما بسته شد.",
     awake: "بله، بفرمایید. فرمان خود را بگویید.",
+    thinking: "فکر می‌کنم…",
+    silenceAgain: "صدایی شنیده نشد. لطفاً دوباره بگویید.",
+    silenceClose:
+      "صدایی شنیده نشد، پس رهنما را می‌بندم. برای فرمان تازه، دکمهٔ سبز را دوباره لمس کنید.",
+    aiUnavailable:
+      "ببخشید، راهنمای هوشمند اکنون جواب نداد. می‌توانید بگویید: سورهٔ یاسین را پخش کن، یا نام سوره‌ها را بگو، یا قاری عبدالباسط.",
+    askQuestion: "بفرمایید، پرسش خود را بگویید.",
+    recitationListeningClosed:
+      "تلاوت شروع شد. برای فرمان تازه، دکمهٔ سبز را دوباره لمس کنید.",
   };
 
   /* The five guide commands, in panel order. A blind listener hears them
@@ -152,6 +161,17 @@
    * so no new request (and no new gesture) is needed afterwards. */
   let micStream = null;
   let micStreamPromise = null;
+  /* Siri-like conversation state (Karem, 2026-12-26: «ارتباط گفت و
+   * شنود باید مانند سیری کار کند… هر چیزی که می‌گوید باید جواب
+   * دریافت کند»). lastSpokenText + lastSpeechEndedAt feed the echo
+   * guard; consecutiveSilences closes the conversation after two
+   * silences in a row; aiHistory gives the AI guide short memory. */
+  let lastSpokenText = "";
+  let lastSpeechEndedAt = 0;
+  let consecutiveSilences = 0;
+  let echoIgnoreCount = 0;
+  let lastEchoText = "";
+  let aiHistory = [];
 
   /* ---------- speech + announcements ---------- */
 
@@ -177,17 +197,73 @@
      * re-opened explicitly after each spoken answer. */
     stopListening();
     setMicTracksEnabled(false);
+    lastSpokenText = text;
+    setGuideStatus(
+      text.length > 140 ? text.slice(0, 140) + "…" : text
+    );
+    try {
     if (window.TadabburTranslationVoice?.speakText) {
       /* Do not also put the text in the aria-live region: a screen
        * reader (TalkBack/VoiceOver) would speak it at the same time as
        * the guide voice, and the two overlapping voices sound like
        * choppy stuttering. The live region is only for short status
        * notes and for when no spoken voice is available. */
-      return window.TadabburTranslationVoice.speakText(text);
+      return await window.TadabburTranslationVoice.speakText(text);
     }
     announce(text);
     await delay(Math.min(8000, Math.max(1200, text.length * 70)));
     return true;
+    } finally {
+      lastSpeechEndedAt = Date.now();
+    }
+  }
+
+  /* Wait until ~800ms after the guide finished speaking before the
+   * microphone opens, so the tail of the guide's own voice (speaker
+   * reverb, recognition path) is not heard as a command — Karem's
+   * screenshot showed «شنیدم: توقف», likely the menu's own words. */
+  async function waitForEchoGap() {
+    const wait = 800 - (Date.now() - lastSpeechEndedAt);
+    if (wait > 0) await delay(wait);
+  }
+
+  /* True when a transcript is the guide hearing itself: contained
+   * in the last spoken text, or a menu/cue phrase. The same echo is
+   * ignored at most twice in a row, so a real repeated command
+   * (e.g. «توقف») still gets through on the third try. */
+  function isEchoOfGuide(rawText) {
+    const heard = normalize(rawText);
+    if (!heard) return false;
+    const spoken = normalize(lastSpokenText);
+    /* Only against what the guide actually just said (menu, cue,
+     * answer) — never against menu phrases in general, or a real
+     * «فرمان صوتی» / «نام سوره‌ها» command would be swallowed. */
+    const matches =
+      spoken && (spoken.includes(heard) || heard.includes(spoken));
+    if (!matches) {
+      echoIgnoreCount = 0;
+      lastEchoText = "";
+      return false;
+    }
+    if (heard === lastEchoText) echoIgnoreCount += 1;
+    else { lastEchoText = heard; echoIgnoreCount = 1; }
+    return echoIgnoreCount <= 2;
+  }
+
+  /* Silence is answered too: once with a retry prompt, and after
+   * two silences in a row the conversation closes cleanly by voice
+   * instead of listening forever. */
+  async function handleSilence() {
+    setHeardDiagnostic("صدایی شنیده نشد");
+    consecutiveSilences += 1;
+    if (!guideOpen) return;
+    if (consecutiveSilences >= 2) {
+      consecutiveSilences = 0;
+      await say(TEXT.silenceClose);
+      return toggleGuide(false, { byVoice: true });
+    }
+    await say(TEXT.silenceAgain);
+    if (guideOpen) startListening();
   }
 
   /* Speak a message AND show it as the status line. Plain say()
@@ -339,14 +415,19 @@
   async function saySequence(texts, pauseMs = 500) {
     stopListening(); // see say(): never listen over the guide voice
     setMicTracksEnabled(false);
+    lastSpokenText = texts.join(" ");
+    try {
     if (window.TadabburTranslationVoice?.speakSequence) {
-      return window.TadabburTranslationVoice.speakSequence(texts, pauseMs);
+      return await window.TadabburTranslationVoice.speakSequence(texts, pauseMs);
     }
     for (const text of texts) {
       if (!(await say(text))) return false;
       await delay(pauseMs);
     }
     return true;
+    } finally {
+      lastSpeechEndedAt = Date.now();
+    }
   }
 
   function stopSpeaking() {
@@ -519,10 +600,16 @@
     if (number === 4) {
       cancelMenu();
       stopSpeaking();
+      lastSpeechEndedAt = Date.now();
       announce(TEXT.stopped);
+      setGuideStatus(TEXT.listening);
+      /* Voice stopped, conversation continues: listen again with
+       * no spoken cue (the user just asked for silence). */
+      if (guideOpen) startListening({ noCue: true });
       return;
     }
     if (number === 5) {
+      await say(TEXT.closed);
       return toggleGuide(false, { byVoice: true });
     }
   }
@@ -547,21 +634,76 @@
    * voice, misunderstand it, apologise, and listen again forever,
    * with a recognition beep on every cycle. */
   async function relistenAfterMiss() {
-    consecutiveMisses += 1;
-    await say(TEXT.notUnderstood);
-    if (!guideOpen) return;
-    if (consecutiveMisses > 2) {
-      consecutiveMisses = 0;
-      setGuideStatus("برای فرمان صوتی، سویچ را لمس کنید.");
-      return;
+    /* Only empty input reaches here now: every real utterance is
+     * either a known command or a question for the AI guide. */
+    return handleSilence();
+  }
+
+  /* General questions go to the app's existing AI guide — the same
+   * Supabase quran-guide function quran-assistant.js uses
+   * (POST {message, language:"prs", history} -> {answer}), verified
+   * live 2026-12-26. The answer is spoken, then listening resumes:
+   * no utterance ends in silence. Quota honesty: AI answers and
+   * their spoken voice share the Gemini quota; on failure the
+   * listener hears a clear Dari fallback with examples instead. */
+  async function answerWithAi(question) {
+    setGuideStatus(TEXT.thinking);
+    announce(TEXT.thinking);
+    try {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 45000);
+      let response;
+      try {
+        response = await fetch(
+          "https://qwneuagotrskouuwikak.supabase.co/functions/v1/quran-guide",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: question,
+              language: "prs",
+              history: aiHistory,
+            }),
+            signal: controller.signal,
+          }
+        );
+      } finally {
+        window.clearTimeout(timeout);
+      }
+      const data = await response.json().catch(() => null);
+      const answer = String(data?.answer || "").trim();
+      if (!response.ok || !answer) throw new Error("quran-guide");
+      aiHistory.push(
+        { role: "user", content: question },
+        { role: "assistant", content: answer }
+      );
+      aiHistory = aiHistory.slice(-8);
+      await say(answer.length > 1200 ? answer.slice(0, 1200) : answer);
+    } catch (_) {
+      await say(TEXT.aiUnavailable);
     }
-    startListening();
+    if (guideOpen) startListening();
   }
 
   async function handleCommand(rawText) {
     let command = normalize(rawText);
     if (!command) {
       return relistenAfterMiss();
+    }
+    consecutiveSilences = 0;
+    if (isEchoOfGuide(rawText)) {
+      /* The guide heard itself, not the user: listen again without
+       * counting it as silence or a missed command. */
+      if (guideOpen) startListening({ noCue: true });
+      return;
+    }
+    if (/(خداحافظ|بستن رهنما|رهنما را ببند|ببند رهنما|گفتگو تمام)/.test(command)) {
+      return runMenuCommand(5);
+    }
+    if (/^(رهنما|پنج فرمان|فرمان ها|فرمان‌ها)$/.test(command) ||
+        /(پنج فرمان را بگو|فرمان ها را بگو)/.test(command)) {
+      if (guideOpen && (await speakMenu([]))) startListening();
+      return;
     }
 
     /* Siri-like wake phrase: «سلام تدبر» (or just «تدبر») makes the
@@ -620,26 +762,25 @@
       return relistenAfterMiss();
     }
     if (/(راهنمای هوشمند)/.test(command)) {
-      const launcher = document.getElementById("tadabburAiLauncher");
-      if (launcher) {
-        launcher.click();
-        return say("راهنمای هوشمند قرآن باز شد. پرسش خود را بگویید یا بنویسید.");
-      }
-      return relistenAfterMiss();
+      /* No panel to find by touch: the question is asked and
+       * answered right here in the conversation. */
+      await say(TEXT.askQuestion);
+      if (guideOpen) startListening();
+      return;
     }
-    if (/(راهنمایی|کمک|چطور|چگونه)/.test(command)) {
+    if (/(راهنمایی کن|راهنما را دوباره|کمک کن|چطور کار می کنی|چگونه کار می کنی)/.test(command)) {
       return runMenuCommand(2);
     }
     if (/(آیه بعدی|آیهٔ بعدی|بعدی)/.test(command) && !/(سوره)/.test(command)) {
       clickPlayerButton("qvNext");
       await say(TEXT.next);
-      if (guideOpen) startListening();
+      setGuideStatus(TEXT.recitationListeningClosed);
       return;
     }
     if (/(آیه قبلی|آیهٔ قبلی|قبلی|پیشین)/.test(command)) {
       clickPlayerButton("qvPrevious");
       await say(TEXT.previous);
-      if (guideOpen) startListening();
+      setGuideStatus(TEXT.recitationListeningClosed);
       return;
     }
     if (/(ترجمه)/.test(command)) {
@@ -669,12 +810,16 @@
         window.dispatchEvent(
           new CustomEvent("tadabbur:play-surah", { detail: { surah: surah.value } })
         );
+        /* Mic stays closed during recitation so the qari's voice
+         * cannot trigger commands; tap the button (or anywhere)
+         * for the next command. */
+        setGuideStatus(TEXT.recitationListeningClosed);
         return;
       }
       if (/(ادامه|دوباره)/.test(command)) {
         clickPlayerButton("qvPlayPause");
         await say(TEXT.resumed);
-        if (guideOpen) startListening();
+        setGuideStatus(TEXT.recitationListeningClosed);
         return;
       }
     }
@@ -684,9 +829,12 @@
       window.dispatchEvent(
         new CustomEvent("tadabbur:play-surah", { detail: { surah: surah.value } })
       );
+      setGuideStatus(TEXT.recitationListeningClosed);
       return;
     }
-    return relistenAfterMiss();
+    /* Anything else is a question or a sentence the guide must
+     * answer, Siri-like — never a silent dead end. */
+    return answerWithAi(String(rawText || "").trim());
   }
 
   function stopListening() {
@@ -788,6 +936,11 @@
       await say(TEXT.nowSpeak);
       if (!guideOpen) { stopMicStream(); return; }
     }
+    /* Tracks stayed disabled while the guide spoke; keep them
+     * disabled ~800ms after speech ends so the guide's own voice
+     * tail is not recorded as a command. */
+    await waitForEchoGap();
+    if (!guideOpen && !options.silentFail) { stopMicStream(); return; }
     setAudioSessionForCapture();
     setMicTracksEnabled(true);
     const mimeType = [
@@ -836,9 +989,7 @@
       setListeningUI(false);
       if (recorderCancelled) return;
       if (!chunks.length) {
-        setHeardDiagnostic("صدایی شنیده نشد");
-        if (guideOpen) setGuideStatus(TEXT.heardNothing);
-        return;
+        return handleSilence();
       }
       announce(TEXT.transcribing);
       setGuideStatus(TEXT.transcribing);
@@ -847,8 +998,7 @@
           type: current.mimeType || mimeType || "audio/mp4",
         });
         if (blob.size < 800) {
-          setHeardDiagnostic("صدایی شنیده نشد");
-          return relistenAfterMiss();
+          return handleSilence();
         }
         const audio = await blobToBase64(blob);
         const controller = new AbortController();
@@ -868,8 +1018,7 @@
         const data = await response.json().catch(() => null);
         const transcript = String(data?.text || "").trim();
         if (!transcript) {
-          setHeardDiagnostic("صدایی شنیده نشد");
-          return relistenAfterMiss();
+          return handleSilence();
         }
         setHeardDiagnostic("شنیدم: " + transcript);
         noSpeechRestarts = 0;
@@ -1026,14 +1175,10 @@
       }
       if (!guideOpen) return;
       setListeningUI(false);
-      if (event.error === "no-speech") setHeardDiagnostic("صدایی شنیده نشد");
-      if (event.error === "no-speech" && noSpeechRestarts < 5) {
-        /* Silence is not a command: keep listening for the blind
-         * listener, with a calm delay between sessions. */
-        noSpeechRestarts += 1;
-        window.setTimeout(() => {
-          if (guideOpen && !recognition) startListening({ noCue: true });
-        }, 1500);
+      if (event.error === "no-speech") {
+        /* Silence is answered by voice; two in a row close the
+         * conversation cleanly (see handleSilence). */
+        handleSilence();
         return;
       }
       if (event.error === "network" && networkRestarts < 2) {
@@ -1043,17 +1188,19 @@
         }, 2500);
         return;
       }
-      // aborted (we stopped it ourselves) or restart cap reached:
-      // stay quiet; tapping anywhere or the big switch listens again.
-      if (guideOpen) setGuideStatus("برای فرمان صوتی، سویچ را لمس کنید.");
+      if (event.error === "aborted") return; // we stopped it ourselves
+      /* Any other failure still gets a spoken Dari answer. */
+      sayStatus(TEXT.openInSafari);
     };
     current.onend = () => {
       if (recognition === current) recognition = null;
     };
     let recognitionStarted = false;
-    const begin = () => {
+    const begin = async () => {
       if (recognition !== current || recognitionStarted) return;
       recognitionStarted = true;
+      if (!options.immediate) await waitForEchoGap();
+      if (recognition !== current || !guideOpen) return;
       setAudioSessionForCapture();
       try {
         current.start();
@@ -1072,8 +1219,9 @@
       /* Straight from a tap: start inside the gesture, no delay. */
       begin();
     } else {
-      /* Spoken «حالا فرمان را بگویید» cue, then open recognition. */
-      say(TEXT.nowSpeak).then(() => window.setTimeout(begin, 250));
+      /* Spoken «حالا فرمان را بگویید» cue, then open recognition
+       * after the echo gap. */
+      say(TEXT.nowSpeak).then(() => begin());
       return;
     }
   }
@@ -1320,7 +1468,7 @@
     panel.classList.toggle("open", open);
     setGuideStatus(
       open
-        ? "رهنمای صوتی آغاز شد. فرمان‌ها را یکی‌یکی می‌شنوید."
+        ? "میکروفون را باز می‌کنم…"
         : "برای شروع، دکمهٔ سبز را لمس کنید."
     );
     button.setAttribute("aria-expanded", String(open));
@@ -1338,7 +1486,11 @@
       const micPromise = requestMicrophone();
       micPromise.catch(() => {});
       tapAnywhereArmed = false;
+      let returningUser = false;
       try {
+        returningUser =
+          localStorage.getItem("tadabbur-voice-menu-heard") === "true" ||
+          localStorage.getItem("tadabbur-voice-activated") === "true";
         localStorage.setItem("tadabbur-voice-activated", "true");
       } catch (_) {}
       window.TadabburTranslationVoice?.enable?.();
@@ -1357,9 +1509,21 @@
         }
       }
       if (!guideOpen) { stopMicStream(); return; }
-      /* One tap is the whole switch: hear the welcome and the five
-       * commands numbered, then the microphone opens by itself. */
-      if (guideOpen && (await speakMenu([TEXT.welcome]))) startListening();
+      /* Siri-like (Karem, 2026-12-26): a normal tap answers at once
+       * with the short bundled «بله، بفرمایید…» clip and listens —
+       * no 52-second menu. The welcome + five commands play only
+       * the first time ever, or when asked («رهنما» / «پنج فرمان»
+       * / command two). Existing users who already activated voice
+       * count as returning, so Karem hears no menu either. */
+      if (!returningUser) {
+        try {
+          localStorage.setItem("tadabbur-voice-menu-heard", "true");
+        } catch (_) {}
+        if (guideOpen && (await speakMenu([TEXT.welcome]))) startListening();
+      } else {
+        await say(TEXT.awake);
+        if (guideOpen) startListening({ noCue: true });
+      }
     } else {
       cancelMenu();
       stopListening();
