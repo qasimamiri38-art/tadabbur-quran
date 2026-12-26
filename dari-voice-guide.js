@@ -71,7 +71,7 @@
     nowSpeak: "حالا فرمان را بگویید.",
     heardNothing: "صدایی شنیده نشد. دوباره سویچ را لمس کنید و بعد از «حالا بگویید» فرمان را بگویید.",
     transcribing: "فرمان شما را می‌شنوم…",
-    playing: (name) => "چشم، سورهٔ " + name + " را پخش می‌کنم. بعد از هر آیه، ترجمهٔ دری آن را می‌شنوید.",
+    playing: (name) => "چشم، سورهٔ " + String(name || "").replace(/^سورهٔ?\s*/, "") + " را پخش می‌کنم. بعد از هر آیه، ترجمهٔ دری آن را می‌شنوید.",
     paused: "تلاوت توقف داده شد. برای ادامه بگویید: ادامه بده.",
     resumed: "تلاوت ادامه پیدا کرد.",
     next: "آیهٔ بعدی.",
@@ -355,6 +355,112 @@
     micStreamPromise = null;
     restorePlaybackAudioSession();
   }
+
+  /* Unlock the recitation element (#audio, built by tv-connect.js)
+   * inside the original switch tap. Voice-triggered play() happens
+   * long after that tap (recording + transcription + spoken
+   * confirmation), outside iOS user activation; an element that
+   * already played inside a gesture may play again later, one that
+   * never did is refused with NotAllowedError — Karem 2026-12-26:
+   * «صدایم را می شنود همه چیز درست اس صرف پلی نمی کند». A short
+   * muted play of the same element, restored afterwards, is the
+   * unlock; a recitation already playing is never touched. */
+  let recitationUnlocked = false;
+  function unlockRecitationAudio() {
+    if (recitationUnlocked) return;
+    const audio = document.getElementById("audio");
+    if (!audio || !audio.paused) return;
+    recitationUnlocked = true;
+    const hadSrc = Boolean(audio.getAttribute("src"));
+    const wasMuted = audio.muted;
+    const at = audio.currentTime || 0;
+    try {
+      audio.muted = true;
+      if (!hadSrc) {
+        audio.src =
+          "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+      }
+      const played = audio.play();
+      const restore = () => {
+        try {
+          audio.pause();
+          if (!hadSrc) audio.removeAttribute("src");
+          else audio.currentTime = at;
+          audio.muted = wasMuted;
+        } catch (_) {}
+      };
+      if (played && typeof played.then === "function") {
+        played.then(() => window.setTimeout(restore, 60)).catch(restore);
+      } else {
+        window.setTimeout(restore, 60);
+      }
+    } catch (_) {
+      try { audio.muted = wasMuted; } catch (_) {}
+    }
+  }
+
+  /* Speak, but never let the spoken confirmation hold recitation
+   * hostage: the playing text contains the surah name, so it is not
+   * a bundled clip and goes to the cloud voice, whose quota retries
+   * can take tens of seconds (3 attempts, 15 s timeouts, backoff)
+   * before the device-voice fallback. The old flow awaited that
+   * whole chain BEFORE dispatching play-surah, so on Karem's device
+   * the guide showed «…را پخش می‌کنم» with «صدا: —» and nothing
+   * played. Bounded wait, then silence the guide and play. */
+  async function sayBounded(text, maxMs = 6000) {
+    let timer = null;
+    const finished = await Promise.race([
+      say(text).then(() => true).catch(() => false),
+      new Promise((resolve) => {
+        timer = window.setTimeout(() => resolve(false), maxMs);
+      }),
+    ]);
+    if (timer) window.clearTimeout(timer);
+    if (!finished) stopSpeaking();
+    return finished;
+  }
+
+  /* Hand the device over to recitation: microphone fully stopped
+   * (orange indicator off, no ducking/earpiece routing from a held
+   * play-and-record session), playback audio session restored,
+   * guide speech stopped, conversation closed. The next tap
+   * anywhere (or on the switch) opens the guide again. */
+  function endConversationForRecitation(statusText) {
+    cancelMenu();
+    stopListening();
+    stopSpeaking();
+    stopMicStream();
+    guideOpen = false;
+    micBlocked = false;
+    tapAnywhereArmed = true;
+    panel.classList.remove("open");
+    button.setAttribute("aria-expanded", "false");
+    if (statusText) setGuideStatus(statusText);
+  }
+
+  async function playSurahByVoice(surah) {
+    await sayBounded(TEXT.playing(surah.arabicName));
+    endConversationForRecitation(TEXT.recitationListeningClosed);
+    window.dispatchEvent(
+      new CustomEvent("tadabbur:play-surah", { detail: { surah: surah.value } })
+    );
+  }
+
+  /* Honest playback failure: the player reports the real error
+   * name; show and speak it instead of claiming recitation. */
+  window.addEventListener("tadabbur:playback-error", (event) => {
+    const name = event.detail?.name || "Error";
+    const message =
+      "خطای پخش: " + name +
+      ". تلاوت شروع نشد. لطفاً دکمهٔ سبز را لمس کنید و دوباره بگویید.";
+    setMicDiagnostic(name, "پخش");
+    setGuideStatus(message);
+    say(message).catch(() => {});
+  });
+  window.addEventListener("tadabbur:playback-started", () => {
+    setMicDiagnostic("");
+    setGuideStatus(TEXT.recitationListeningClosed);
+  });
 
   /* Ask for the microphone. This must be *called* synchronously
    * inside a tap handler: getUserMedia itself is invoked before
@@ -763,21 +869,27 @@
         if (guideOpen) startListening();
         return;
       }
+      /* Release the microphone and restore the playback session
+       * before the TV action, exactly as for local recitation. */
+      stopListening();
+      stopSpeaking();
+      stopMicStream();
       let result = null;
       try { result = playOnTv(); } catch (_) { result = null; }
       const message = result?.message ||
         "پخش روی تلویزیون آغاز نشد؛ لطفاً دکمهٔ سبز پخش روی تلویزیون را لمس کنید.";
-      await say(message);
       if (result && (result.path === "airplay-picker" ||
                      result.path === "airplay-playing" ||
                      result.path === "cast")) {
-        /* Picker open or recitation heading to the TV: mic stays
+        /* Picker open or recitation heading to the TV: mic fully
          * closed so neither the picker nor the qari's voice is
-         * taken as a command. Tap the button for the next one. */
-        setGuideStatus(TEXT.recitationListeningClosed);
+         * taken as a command, and no guide speech over the TV
+         * audio. Tap the button for the next command. */
+        endConversationForRecitation(message);
         return;
       }
-      if (guideOpen) startListening();
+      await sayBounded(message, 6000);
+      endConversationForRecitation(message);
       return;
     }
 
@@ -810,15 +922,15 @@
       return runMenuCommand(2);
     }
     if (/(آیه بعدی|آیهٔ بعدی|بعدی)/.test(command) && !/(سوره)/.test(command)) {
+      await sayBounded(TEXT.next, 4000);
+      endConversationForRecitation(TEXT.recitationListeningClosed);
       clickPlayerButton("qvNext");
-      await say(TEXT.next);
-      setGuideStatus(TEXT.recitationListeningClosed);
       return;
     }
     if (/(آیه قبلی|آیهٔ قبلی|قبلی|پیشین)/.test(command)) {
+      await sayBounded(TEXT.previous, 4000);
+      endConversationForRecitation(TEXT.recitationListeningClosed);
       clickPlayerButton("qvPrevious");
-      await say(TEXT.previous);
-      setGuideStatus(TEXT.recitationListeningClosed);
       return;
     }
     if (/(ترجمه)/.test(command)) {
@@ -844,30 +956,22 @@
     if (/(ادامه|دوباره پخش|پخش کن|بخوان|تلاوت)/.test(command)) {
       const surah = findSurah(command);
       if (surah) {
-        await say(TEXT.playing(surah.arabicName));
-        window.dispatchEvent(
-          new CustomEvent("tadabbur:play-surah", { detail: { surah: surah.value } })
-        );
-        /* Mic stays closed during recitation so the qari's voice
+        /* Mic fully closed during recitation so the qari's voice
          * cannot trigger commands; tap the button (or anywhere)
          * for the next command. */
-        setGuideStatus(TEXT.recitationListeningClosed);
+        await playSurahByVoice(surah);
         return;
       }
       if (/(ادامه|دوباره)/.test(command)) {
+        await sayBounded(TEXT.resumed, 4000);
+        endConversationForRecitation(TEXT.recitationListeningClosed);
         clickPlayerButton("qvPlayPause");
-        await say(TEXT.resumed);
-        setGuideStatus(TEXT.recitationListeningClosed);
         return;
       }
     }
     const surah = findSurah(command);
     if (surah) {
-      await say(TEXT.playing(surah.arabicName));
-      window.dispatchEvent(
-        new CustomEvent("tadabbur:play-surah", { detail: { surah: surah.value } })
-      );
-      setGuideStatus(TEXT.recitationListeningClosed);
+      await playSurahByVoice(surah);
       return;
     }
     /* Anything else is a question or a sentence the guide must
@@ -1515,6 +1619,7 @@
        * the welcome/menu clips that play after the cloud fetch are
        * not refused or start-stopped by autoplay rules. */
       window.TadabburTranslationVoice?.prime?.();
+      unlockRecitationAudio();
       /* Secure the microphone NOW, synchronously inside this tap
        * and before any speech: iOS Safari refuses getUserMedia
        * after the welcome/menu has played, even with the site

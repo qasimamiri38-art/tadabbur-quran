@@ -213,7 +213,12 @@
         audio.preload = "auto";
         audio.load();
         const playing = audio.play();
-        if (playing && playing.catch) playing.catch(() => {});
+        if (playing && playing.catch) {
+          playing.catch((error) => {
+            setStatus("خطای پخش: " + (error?.name || "Error") +
+              " — تلاوت روی تلویزیون شروع نشد؛ دوباره دکمه را بزنید.");
+          });
+        }
         /* Same tap, still inside the user gesture Safari requires. */
         audio.webkitShowPlaybackTargetPicker();
         const message = "فهرست AirPlay باز شد؛ تلویزیون را انتخاب کنید تا " + surah.label + " روی تلویزیون پخش شود.";
