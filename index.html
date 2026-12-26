@@ -2911,7 +2911,7 @@ function stopQuranPlayback(message) {
   if (message) status(message);
 }
 
-async function playAudio(number) {
+async function playAudio(number, options = {}) {
   try {
     let a = $("audio");
     if (!a) {
@@ -2957,8 +2957,9 @@ async function playAudio(number) {
     function handlePlaybackError(error) {
       if (runId !== playbackRunId) return;
       const name = error?.name || "Error";
-      stopQuranPlayback("خطای پخش: " + name + " — " +
-        (error?.message || "فایل صوتی در دسترس نیست."));
+      /* Short Dari line only: Karem's screenshot showed the raw
+       * English DOMException message filling the reader page. */
+      stopQuranPlayback("خطای پخش: " + name);
       /* The voice guide speaks this honestly instead of claiming
        * recitation started (Karem 2026-12-26: heard, answered,
        * but «صرف پلی نمی کند»). */
@@ -3109,6 +3110,113 @@ async function playAudio(number) {
       ? "ar.abdulbasit"
       : selectedReciter;
 
+    /* Continuous full-surah playback (voice-command default,
+     * Karem 2026-12-26: «بعد از بسم الله ایستاد شد», then after
+     * PR #51 «اوووووووووف نشد» with NotAllowedError). Root cause
+     * in code: every ayah boundary swapped src on an element that
+     * had already ENDED, and iOS refuses that gesture-less play()
+     * — PR #50's first swap worked only because the silent loop
+     * was still PLAYING at swap time. A single complete-surah
+     * MP3 has no boundaries at all: one swap from the still-
+     * playing keep-alive, then Basmala -> ayah 1 -> ayah 2 … is
+     * inside one file and cannot stop between ayahs. Sources are
+     * the same verified ones the reciter library already uses;
+     * range-tested live 2026-12-26 (206 audio/mpeg) for surahs
+     * 2, 36 and 114 for all three reciters, primary + fallback.
+     * Per-ayah Dari translation remains available on request
+     * («با ترجمه پخش کن») and for manual tap play, with the
+     * pre-end transition below. */
+    function fullSurahSources(surahNumber) {
+      const code = String(Number(surahNumber)).padStart(3, "0");
+      const islamic = (edition) =>
+        "https://cdn.islamic.network/quran/audio-surah/128/" +
+        edition + "/" + Number(surahNumber) + ".mp3";
+      const mp3quran = (folder) =>
+        "https://cdn.mp3quran.net/audio/" + folder + "/" + code + ".mp3";
+      return {
+        "ar.alafasy": [islamic("ar.alafasy"), mp3quran("mishary-alafasy/r1")],
+        "ar.abdulbasit": [
+          islamic("ar.abdulbasitmurattal"),
+          mp3quran("abdulbasit-abdulsamad/r3")
+        ],
+        "ar.husary": [mp3quran("mahmoud-husary/r1")]
+      }[selectedReciter] || [islamic(audioEdition)];
+    }
+    async function playContinuousSurah() {
+      const first = verses[index];
+      const sources = fullSurahSources(first.surah);
+      setActive(first);
+      document.getElementById("ayah-" + first.surah + "-" + first.n)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      status("در حال پخش کامل سوره با صدای " +
+        (RECITER_DISPLAY_NAMES[selectedReciter] || "قاری انتخاب‌شده"));
+      try {
+        if (navigator.mediaSession && typeof MediaMetadata !== "undefined") {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: "سوره " + first.surah,
+            artist: RECITER_DISPLAY_NAMES[selectedReciter] || "تدبّر القرآن",
+            album: "قرآن کریم"
+          });
+        }
+      } catch (_) {}
+      let lastError = null;
+      for (const source of sources) {
+        if (runId !== playbackRunId) return;
+        a.onended = () => {
+          if (runId !== playbackRunId) return;
+          stopQuranPlayback("تلاوت این سوره به پایان رسید.");
+        };
+        a.onerror = null;
+        /* Swap on the still-playing keep-alive element (or inside
+         * the manual tap): a continuation iOS accepts, never a
+         * fresh play() on a stopped element. No load(). */
+        restoreAudible();
+        a.src = source;
+        try {
+          await a.play();
+          if (runId !== playbackRunId) return;
+          status("در حال پخش کامل سوره");
+          notePlaybackStarted();
+          return;
+        } catch (error) {
+          lastError = error;
+          /* A refused play() is permission, not a dead source:
+           * the fallback file would be refused the same way, so
+           * report at once and let the guide arm its one-tap
+           * fallback with this file already loaded. */
+          if (error?.name === "NotAllowedError") break;
+        }
+      }
+      handlePlaybackError(lastError || new Error("پخش کامل سوره ناموفق بود"));
+    }
+
+    /* Pre-end transition for ayah-by-ayah mode: move to the next
+     * stage WHILE the current file is still playing, ~0.15 s
+     * before its end (ayah files end in trailing silence), so
+     * every src swap is a continuation like PR #50's first swap.
+     * Waiting for `ended` (PR #51) left the element stopped and
+     * iOS refused the next play() with NotAllowedError. Unknown
+     * duration falls back to the ended handler. Pausing near the
+     * end simply delays the check until playback resumes. */
+    function schedulePreEndTransition(onTransition) {
+      let fired = false;
+      const timer = window.setInterval(() => {
+        if (fired || runId !== playbackRunId) {
+          window.clearInterval(timer);
+          return;
+        }
+        if (a.paused || a.ended) return;
+        const duration = a.duration;
+        if (!Number.isFinite(duration) || duration <= 0) return;
+        if (duration - a.currentTime <= 0.15) {
+          fired = true;
+          window.clearInterval(timer);
+          onTransition();
+        }
+      }, 40);
+      return timer;
+    }
+
     async function loadAudioAyahsForSurah(surahNumber) {
       status("در حال دریافت تلاوت " + (RECITER_DISPLAY_NAMES[selectedReciter] || "قاری انتخاب‌شده") + "...");
       if (selectedReciter === "ar.abdulbasit") {
@@ -3171,11 +3279,18 @@ async function playAudio(number) {
        * (no pause, no load(), no translation in between), so
        * Basmala -> ayah 1 is one continuous element. */
       preloadAyahAt(index);
-      a.onended = () => {
-        if (runId !== playbackRunId) return;
+      let basmalaAdvanced = false;
+      const advanceFromBasmala = () => {
+        if (basmalaAdvanced || runId !== playbackRunId) return;
+        basmalaAdvanced = true;
         a.onended = null;
         playNext().catch(handlePlaybackError);
       };
+      /* Swap to ayah 1 BEFORE the Basmala file ends, while the
+       * element is still playing; `ended` is only the fallback
+       * for unknown duration. */
+      schedulePreEndTransition(advanceFromBasmala);
+      a.onended = advanceFromBasmala;
       let triedEveryAyahBasmala = false;
       let retriedBasmalaPlay = false;
       function retryBasmalaFromEveryAyah(error) {
@@ -3243,12 +3358,18 @@ async function playAudio(number) {
       }
 
       let failureHandled = false;
-      a.onended = async () => {
-        if (runId !== playbackRunId) return;
-        /* FIRST, synchronously: keep #audio playing (silent loop)
-         * while the Dari translation speaks on its own element, so
-         * the next ayah is another swap on a playing element, not
-         * a fresh gesture-less play() on a stopped one. */
+      let ayahAdvanced = false;
+      const advanceAfterAyah = async () => {
+        if (ayahAdvanced || runId !== playbackRunId) return;
+        ayahAdvanced = true;
+        a.onended = null;
+        /* FIRST, synchronously, and BEFORE this ayah file ends
+         * (pre-end transition): swap #audio to the silent loop
+         * while it is still playing, so the Dari translation
+         * speaks over a playing element and the next ayah is
+         * another swap on a playing element, not a fresh
+         * gesture-less play() on a stopped one (NotAllowedError,
+         * Karem's iPad 2026-12-26). */
         startTransitionKeepAlive();
         preloadNextAyah();
         try {
@@ -3280,6 +3401,8 @@ async function playAudio(number) {
         index++;
         playNext().catch(handlePlaybackError);
       };
+      schedulePreEndTransition(() => { advanceAfterAyah(); });
+      a.onended = () => { advanceAfterAyah(); };
       a.onerror = () => {
         if (failureHandled) return;
         failureHandled = true;
@@ -3354,9 +3477,13 @@ async function playAudio(number) {
       return;
     }
     if (runId !== playbackRunId) return;
-    playSurahOpening();
+    if (options.mode === "continuous") {
+      playContinuousSurah().catch(handlePlaybackError);
+    } else {
+      playSurahOpening();
+    }
   } catch (e) {
-    stopQuranPlayback("خطای پخش: " + (e?.message || "خطای نامشخص"));
+    stopQuranPlayback("خطای پخش: " + (e?.name || "Error"));
     console.error("Tadabbur Quran playback error", e);
   }
 }
@@ -3449,6 +3576,7 @@ $("playSurah").onclick=async()=>{
 };
 window.addEventListener("tadabbur:play-surah", async event => {
  const number = Number(event.detail?.surah);
+  const mode = event.detail?.mode === "translation" ? "translation" : "continuous";
  if (!Number.isInteger(number) || number < 1 || number > 114) return;
  const readerButton = document.querySelector('#tadabburNavigation button[data-page="reader"]');
  /* Only navigate when the reader page is not already showing.
@@ -3470,7 +3598,7 @@ window.addEventListener("tadabbur:play-surah", async event => {
    await loadSurah();
   }
   if (verses.length && Number(verses[0].surah) === number) {
-   await playAudio(verses[0].global);
+   await playAudio(verses[0].global, { mode });
   } else {
    status("خطای پخش: متن سوره بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
    window.dispatchEvent(new CustomEvent("tadabbur:playback-error", {
@@ -3478,7 +3606,7 @@ window.addEventListener("tadabbur:play-surah", async event => {
    }));
   }
  } catch (error) {
-  status("خطای پخش: " + (error?.name || "Error") + " — " + (error?.message || "خطای نامشخص"));
+  status("خطای پخش: " + (error?.name || "Error"));
   window.dispatchEvent(new CustomEvent("tadabbur:playback-error", {
     detail: { name: error?.name || "Error", message: error?.message || "" }
   }));
@@ -5687,7 +5815,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./presence-counter.js?v=4"></script>
 <script src="./surah-library-navigation.js?v=1"></script>
 <script src="./quran-display-repair.js?v=1"></script>
-<script src="./quran-assistant.js?v=32"></script>
+<script src="./quran-assistant.js?v=33"></script>
 <script src="./quran-realtime.js?v=17"></script>
 <style id="qv-top-overlay-fix-20261225">
 /* Quran videos top overlay cleanup (Karem's phone screenshot, 2026-12-25):
