@@ -13,7 +13,7 @@
 // Secrets (already set for dari-voice; never in this repo):
 //   GEMINI_API_KEY   required — from Google AI Studio
 // Optional:
-//   GEMINI_STT_MODEL default "gemini-2.5-flash"
+//   GEMINI_STT_MODEL default "gemini-3.5-flash-lite"
 //
 // Request:  POST { "audio": "<base64>", "mimeType": "audio/mp4" }
 // Response: { "text": "…" }  (empty text = nothing understood)
@@ -59,7 +59,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       500,
     );
   }
-  const model = Deno.env.get("GEMINI_STT_MODEL") || "gemini-2.5-flash";
+  const model = Deno.env.get("GEMINI_STT_MODEL") || "gemini-3.5-flash-lite";
 
   let audio = "";
   let mimeType = "audio/mp4";
