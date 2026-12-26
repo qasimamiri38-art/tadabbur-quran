@@ -662,7 +662,11 @@
   function startListening(options = {}) {
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
+    // On iPhone the built-in recognition often opens but hears nothing
+    // (Qasim, 2026-12-25, in-app browser: «گفتم نمی‌شنود»). Record and
+    // transcribe in the cloud instead; that path is deployed and works.
+    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent || "");
+    if (!SpeechRecognition || (isIOS && typeof window.MediaRecorder === "function")) {
       return startRecorderFallback(options);
     }
     if (recognition || recorder) return; // already listening
