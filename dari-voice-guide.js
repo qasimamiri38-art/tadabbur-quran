@@ -47,6 +47,7 @@
       "برای توقف موقت بگویید: توقف کن. برای ادامه بگویید: ادامه بده. " +
       "برای آیهٔ بعدی بگویید: آیهٔ بعدی. برای آیهٔ قبلی بگویید: آیهٔ قبلی. " +
       "برای شنیدن ترجمهٔ دری بگویید: ترجمه را بخوان. " +
+      "برای تلاوت با ترجمهٔ دری هر آیه بگویید: سورهٔ بقره را با ترجمه پخش کن. " +
       "برای شنیدن نام سوره‌ها بگویید: نام سوره‌ها را بگو. " +
       "برای انتخاب قاری، نام او را بگویید: قاری العفاسی، قاری عبدالباسط، یا قاری الحصری. " +
       "برای پرسش از راهنمای هوشمند بگویید: راهنمای هوشمند. " +
@@ -71,7 +72,13 @@
     nowSpeak: "حالا فرمان را بگویید.",
     heardNothing: "صدایی شنیده نشد. دوباره سویچ را لمس کنید و بعد از «حالا بگویید» فرمان را بگویید.",
     transcribing: "فرمان شما را می‌شنوم…",
-    playing: (name) => "چشم، سورهٔ " + String(name || "").replace(/^سورهٔ?\s*/, "") + " را پخش می‌کنم. بعد از هر آیه، ترجمهٔ دری آن را می‌شنوید.",
+    /* Default voice play is one continuous complete-surah file
+     * (no ayah boundaries for iOS to refuse); only promise the
+     * per-ayah Dari translation when it was actually requested
+     * with «با ترجمه پخش کن». */
+    playing: (name, withTranslation) => "چشم، سورهٔ " +
+      String(name || "").replace(/^سورهٔ?\s*/, "") + " را پخش می‌کنم." +
+      (withTranslation ? " بعد از هر آیه، ترجمهٔ دری آن را می‌شنوید." : ""),
     paused: "تلاوت توقف داده شد. برای ادامه بگویید: ادامه بده.",
     resumed: "تلاوت ادامه پیدا کرد.",
     next: "آیهٔ بعدی.",
@@ -538,16 +545,18 @@
    * had listened again during recitation). */
   let recitationHandedOff = false;
   let lastVoiceSurah = null;
-  async function playSurahByVoice(surah) {
+  let lastVoiceMode = "continuous";
+  async function playSurahByVoice(surah, withTranslation = false) {
     lastVoiceSurah = surah;
-    await sayBounded(TEXT.playing(surah.arabicName));
+    lastVoiceMode = withTranslation ? "translation" : "continuous";
+    await sayBounded(TEXT.playing(surah.arabicName, withTranslation));
     /* Microphone tracks stopped and playback session restored
      * BEFORE the player is asked to play (orange indicator off);
      * the keep-alive element is left playing for the src swap. */
     endConversationForRecitation(TEXT.recitationListeningClosed);
-    window.dispatchEvent(
-      new CustomEvent("tadabbur:play-surah", { detail: { surah: surah.value } })
-    );
+    window.dispatchEvent(new CustomEvent("tadabbur:play-surah", {
+      detail: { surah: surah.value, mode: lastVoiceMode }
+    }));
   }
 
   /* Last-resort fallback if iOS still refuses the voice-triggered
@@ -582,14 +591,14 @@
           played.catch(() => {
             if (lastVoiceSurah) {
               window.dispatchEvent(new CustomEvent("tadabbur:play-surah", {
-                detail: { surah: lastVoiceSurah.value },
+                detail: { surah: lastVoiceSurah.value, mode: lastVoiceMode },
               }));
             }
           });
         }
       } else if (lastVoiceSurah) {
         window.dispatchEvent(new CustomEvent("tadabbur:play-surah", {
-          detail: { surah: lastVoiceSurah.value },
+          detail: { surah: lastVoiceSurah.value, mode: lastVoiceMode },
         }));
       }
     };
@@ -1099,6 +1108,13 @@
       endConversationForRecitation(TEXT.recitationListeningClosed);
       clickPlayerButton("qvPrevious");
       return;
+    }
+    if (/(ترجمه)/.test(command) && /(پخش|بخوان|تلاوت|پلی)/.test(command)) {
+      const surahWithTranslation = findSurah(command);
+      if (surahWithTranslation) {
+        await playSurahByVoice(surahWithTranslation, true);
+        return;
+      }
     }
     if (/(ترجمه)/.test(command)) {
       const { surah, ayah } = currentSurahAyah();
