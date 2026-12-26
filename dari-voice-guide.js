@@ -67,7 +67,9 @@
       "میکروفون اکنون در دسترس نیست؛ شاید برنامهٔ دیگری از آن استفاده می‌کند. آن برنامه را ببندید و دوباره سویچ را لمس کنید.",
     micInvalidState:
       "میکروفون باز نشد؛ این از اجازهٔ میکروفون نیست. لطفاً سویچ بزرگ را یک بار دیگر لمس کنید تا فرمان صوتی دوباره آغاز شود.",
-    recording: "ضبط می‌کنم. فرمان خود را به دری بگویید.",
+    recording: "حالا فرمان را بگویید. گوش می‌کنم.",
+    nowSpeak: "حالا فرمان را بگویید.",
+    heardNothing: "صدایی شنیده نشد. دوباره سویچ را لمس کنید و بعد از «حالا بگویید» فرمان را بگویید.",
     transcribing: "فرمان شما را می‌شنوم…",
     playing: (name) => "چشم، سورهٔ " + name + " را پخش می‌کنم. بعد از هر آیه، ترجمهٔ دری آن را می‌شنوید.",
     paused: "تلاوت توقف داده شد. برای ادامه بگویید: ادامه بده.",
@@ -208,6 +210,19 @@
       el.textContent = errorName
         ? "خطا: " + errorName + (stage ? " · " + stage : "")
         : "";
+    }
+  }
+
+  function setHeardDiagnostic(text) {
+    const el = document.getElementById("tadabburDariGuideHeard");
+    if (el) el.textContent = text || "";
+  }
+  function setListeningUI(on) {
+    document.getElementById("tadabburDariGuideButton")
+      ?.classList.toggle("tq-listening", Boolean(on));
+    if (!on) {
+      const bar = document.getElementById("tadabburDariGuideLevelBar");
+      if (bar) bar.style.width = "0%";
     }
   }
 
@@ -488,7 +503,6 @@
             return sayStatus(micErrorText(error));
           }
         }
-        await say(TEXT.listening);
         if (guideOpen) startListening();
         return;
       }
@@ -676,6 +690,7 @@
   }
 
   function stopListening() {
+    setListeningUI(false);
     if (recorder) {
       /* The guide is about to speak (say() calls stopListening): throw
        * the half-recorded command away instead of transcribing the
@@ -763,6 +778,16 @@
       }
       return;
     }
+    /* Clear cue for WHEN to speak (Karem, 2026-12-26: microphone
+     * appeared but "does not hear my voice" — after the ~52s menu
+     * nothing told him the listening window had opened, and speech
+     * during the menu is discarded with tracks disabled). Spoken
+     * cue first, then tracks are (re-)enabled and recording starts
+     * immediately, so the window cannot be missed. */
+    if (!options.silentFail && !options.noCue) {
+      await say(TEXT.nowSpeak);
+      if (!guideOpen) { stopMicStream(); return; }
+    }
     setAudioSessionForCapture();
     setMicTracksEnabled(true);
     const mimeType = [
@@ -808,13 +833,23 @@
       if (recorderStream === stream) recorderStream = null;
       if (!guideOpen) stopMicStream();
       else setMicTracksEnabled(false);
-      if (recorderCancelled || !chunks.length) return;
+      setListeningUI(false);
+      if (recorderCancelled) return;
+      if (!chunks.length) {
+        setHeardDiagnostic("صدایی شنیده نشد");
+        if (guideOpen) setGuideStatus(TEXT.heardNothing);
+        return;
+      }
       announce(TEXT.transcribing);
       setGuideStatus(TEXT.transcribing);
       try {
         const blob = new Blob(chunks, {
           type: current.mimeType || mimeType || "audio/mp4",
         });
+        if (blob.size < 800) {
+          setHeardDiagnostic("صدایی شنیده نشد");
+          return relistenAfterMiss();
+        }
         const audio = await blobToBase64(blob);
         const controller = new AbortController();
         const timeout = window.setTimeout(() => controller.abort(), 25000);
@@ -832,7 +867,11 @@
         if (!response.ok) throw new Error("dari-stt " + response.status);
         const data = await response.json().catch(() => null);
         const transcript = String(data?.text || "").trim();
-        if (!transcript) return relistenAfterMiss();
+        if (!transcript) {
+          setHeardDiagnostic("صدایی شنیده نشد");
+          return relistenAfterMiss();
+        }
+        setHeardDiagnostic("شنیدم: " + transcript);
         noSpeechRestarts = 0;
         networkRestarts = 0;
         return handleCommand(transcript);
@@ -870,15 +909,47 @@
       }
       return;
     }
-    /* One short command window; tapping the listen button stops the
-     * recording early (listen() below). */
-    recorderTimer = window.setTimeout(() => {
-      if (recorder === current) {
-        if (current.state !== "inactive") {
-          try { current.stop(); } catch (_) {}
-        }
+    setListeningUI(true);
+    /* 10-second command window (was 6s — easy to miss after the long
+     * menu), ending early after speech followed by ~1.8s of silence.
+     * An analyser also drives the visible level bar/pulse so a
+     * sighted user can see the microphone hearing. Analyser failure
+     * (some iOS versions) simply leaves the fixed 10s window. */
+    let levelCtx = null;
+    let levelTimer = null;
+    const stopRecorder = () => {
+      if (levelTimer) window.clearInterval(levelTimer);
+      if (levelCtx) levelCtx.close?.().catch?.(() => {});
+      if (recorder === current && current.state !== "inactive") {
+        try { current.stop(); } catch (_) {}
       }
-    }, 6000);
+    };
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        levelCtx = new AudioCtx();
+        levelCtx.resume?.().catch?.(() => {});
+        const analyser = levelCtx.createAnalyser();
+        analyser.fftSize = 512;
+        levelCtx.createMediaStreamSource(stream).connect(analyser);
+        const data = new Uint8Array(analyser.fftSize);
+        const startedAt = Date.now();
+        let heardSpeech = false;
+        let lastLoudAt = 0;
+        levelTimer = window.setInterval(() => {
+          analyser.getByteTimeDomainData(data);
+          let sum = 0;
+          for (const v of data) { const d = (v - 128) / 128; sum += d * d; }
+          const rms = Math.sqrt(sum / data.length);
+          const bar = document.getElementById("tadabburDariGuideLevelBar");
+          if (bar) bar.style.width = Math.min(100, Math.round(rms * 320)) + "%";
+          if (rms > 0.035) { heardSpeech = true; lastLoudAt = Date.now(); }
+          if (heardSpeech && Date.now() - lastLoudAt > 1800 &&
+              Date.now() - startedAt > 1200) stopRecorder();
+        }, 120);
+      }
+    } catch (_) { /* level meter is best-effort only */ }
+    recorderTimer = window.setTimeout(stopRecorder, 10000);
   }
 
   /* Open the microphone. Recognition itself is single-shot, but the
@@ -912,14 +983,17 @@
     current.onstart = () => {
       micBlocked = false;
       setMicDiagnostic("");
-      announce(TEXT.listening);
-      setGuideStatus(TEXT.listening);
+      announce(TEXT.recording);
+      setGuideStatus(TEXT.recording);
+      setListeningUI(true);
     };
     current.onresult = (event) => {
       if (recognition === current) recognition = null;
       noSpeechRestarts = 0;
       networkRestarts = 0;
       const transcript = event.results[0][0].transcript;
+      setListeningUI(false);
+      setHeardDiagnostic("شنیدم: " + transcript);
       handleCommand(transcript);
     };
     current.onerror = (event) => {
@@ -951,19 +1025,21 @@
         return;
       }
       if (!guideOpen) return;
+      setListeningUI(false);
+      if (event.error === "no-speech") setHeardDiagnostic("صدایی شنیده نشد");
       if (event.error === "no-speech" && noSpeechRestarts < 5) {
         /* Silence is not a command: keep listening for the blind
          * listener, with a calm delay between sessions. */
         noSpeechRestarts += 1;
         window.setTimeout(() => {
-          if (guideOpen && !recognition) startListening();
+          if (guideOpen && !recognition) startListening({ noCue: true });
         }, 1500);
         return;
       }
       if (event.error === "network" && networkRestarts < 2) {
         networkRestarts += 1;
         window.setTimeout(() => {
-          if (guideOpen && !recognition) startListening();
+          if (guideOpen && !recognition) startListening({ noCue: true });
         }, 2500);
         return;
       }
@@ -992,15 +1068,13 @@
         }
       }
     };
-    if (options.immediate) {
+    if (options.immediate || options.noCue || options.silentFail) {
       /* Straight from a tap: start inside the gesture, no delay. */
       begin();
     } else {
-      /* A short breath after the guide voice ends, so the recognition
-       * beep and the microphone do not overlap the tail of the speech
-       * (and the microphone does not hear the guide itself). The
-       * microphone permission was already secured inside the tap. */
-      window.setTimeout(begin, 900);
+      /* Spoken «حالا فرمان را بگویید» cue, then open recognition. */
+      say(TEXT.nowSpeak).then(() => window.setTimeout(begin, 250));
+      return;
     }
   }
 
@@ -1035,28 +1109,42 @@
    * status line, current surah/reciter line, and the five commands as
    * wide rows with bright green number circles. Everything is in normal
    * page flow on the home page — no fixed overlay covering content. */
-  #tadabburDariGuideHome{direction:rtl;box-sizing:border-box;margin:18px auto 22px;padding:20px 16px 6px;max-width:680px;text-align:center;color:#f4f7f2;font-family:system-ui,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#0d3524 0%,#06231a 55%,#04170f 100%);border:1px solid #1d4a34;border-radius:26px}
+  /* Compact beautiful button (Karem, 2026-12-26: the voice system
+   * took almost a whole page — one beautiful button in one part of
+   * the home page instead). One circular green/gold button beside
+   * title + one-line status; the five commands live collapsed
+   * behind a small toggle for sighted users. */
+  #tadabburDariGuideHome{direction:rtl;box-sizing:border-box;margin:14px auto;padding:14px 16px;max-width:680px;color:#f4f7f2;font-family:system-ui,sans-serif;background:radial-gradient(120% 120% at 85% 0%,#0d3524 0%,#06231a 60%,#04170f 100%);border:1px solid #1d4a34;border-radius:22px}
   #tadabburDariGuideHome *{box-sizing:border-box}
-  #tadabburDariGuideHome h2{margin:0;font-size:clamp(30px,7vw,42px);line-height:1.25;color:#fff;font-weight:800}
-  #tadabburDariGuideHome .tq-guide-subtitle{margin:6px 0 16px;font-size:clamp(14px,3.6vw,17px);color:#cfe3d4}
-  #tadabburDariGuideButton{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:0 auto;width:min(64vw,272px);aspect-ratio:1/1;border:5px solid #e3b959;border-radius:50%;background:radial-gradient(circle at 50% 32%,#159a63 0%,#0b6b43 52%,#06452c 100%);color:#fff;padding:20px;box-shadow:0 14px 44px #000a,0 0 0 6px #e3b95922,0 0 42px #159a6355,inset 0 2px 0 #ffffff33;cursor:pointer;text-align:center;font-family:inherit}
+  #tadabburDariGuideHome .tq-guide-row{display:flex;align-items:center;gap:16px}
+  #tadabburDariGuideButton{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:136px;height:136px;border:4px solid #e3b959;border-radius:50%;background:radial-gradient(circle at 50% 32%,#159a63 0%,#0b6b43 52%,#06452c 100%);color:#fff;padding:12px;box-shadow:0 10px 30px #000a,0 0 0 5px #e3b95922,0 0 28px #159a6355,inset 0 2px 0 #ffffff33;cursor:pointer;text-align:center;font-family:inherit}
   #tadabburDariGuideButton:active{transform:scale(.985)}
-  #tadabburDariGuideButton .tq-guide-mic{width:42px;height:42px;flex:none}
-  #tadabburDariGuideButton .tq-guide-switch-main{font-size:clamp(20px,5.4vw,26px);font-weight:800;line-height:1.45}
-  #tadabburDariGuideButton .tq-guide-switch-sub{font-size:clamp(13px,3.4vw,15px);line-height:1.7;color:#e7f3ea}
-  #tadabburDariGuideButton:focus-visible,#tadabburDariGuidePanel button:focus-visible{outline:3px solid #f1d48f;outline-offset:3px}
-  #tadabburDariGuideStatus{margin:18px 0 4px;font-size:clamp(17px,4.6vw,22px);font-weight:800;line-height:1.7;color:#fff}
-  #tadabburDariGuideNow{margin:16px 0 8px;font-size:clamp(16px,4.4vw,20px);color:#e7f3ea}
-  #tadabburDariGuideProgress{height:7px;border-radius:99px;background:#1d4a34;overflow:hidden;margin:0 2px 20px}
+  #tadabburDariGuideButton.tq-listening{animation:tqPulse 1.1s ease-in-out infinite}
+  @keyframes tqPulse{0%,100%{box-shadow:0 10px 30px #000a,0 0 0 5px #e3b95933,0 0 18px #2fbf7188}50%{box-shadow:0 10px 30px #000a,0 0 0 14px #2fbf7144,0 0 44px #2fbf71cc}}
+  #tadabburDariGuideButton .tq-guide-mic{width:34px;height:34px;flex:none}
+  #tadabburDariGuideButton .tq-guide-switch-main{font-size:16px;font-weight:800;line-height:1.4}
+  #tadabburDariGuideButton .tq-guide-switch-sub{display:none}
+  #tadabburDariGuideButton:focus-visible,#tadabburDariGuidePanel button:focus-visible,#tadabburDariGuideToggle:focus-visible{outline:3px solid #f1d48f;outline-offset:3px}
+  #tadabburDariGuideHome .tq-guide-side{flex:1;min-width:0;text-align:right}
+  #tadabburDariGuideHome h2{margin:0;font-size:22px;line-height:1.3;color:#fff;font-weight:800}
+  #tadabburDariGuideHome .tq-guide-subtitle{margin:2px 0 6px;font-size:14px;color:#cfe3d4}
+  #tadabburDariGuideStatus{margin:4px 0;font-size:16px;font-weight:800;line-height:1.6;color:#fff}
+  #tadabburDariGuideHeard{margin:2px 0;font-size:14px;color:#f1d48f;min-height:20px}
+  #tadabburDariGuideLevel{height:6px;border-radius:99px;background:#1d4a34;overflow:hidden;margin:6px 0}
+  #tadabburDariGuideLevelBar{display:block;height:100%;width:0;background:#2fbf71;border-radius:99px;transition:width .12s linear}
+  #tadabburDariGuideNow{margin:4px 0;font-size:14px;color:#e7f3ea}
+  #tadabburDariGuideProgress{height:5px;border-radius:99px;background:#1d4a34;overflow:hidden;margin:4px 0}
   #tadabburDariGuideProgress i{display:block;height:100%;width:0;background:#2fbf71;border-radius:99px;transition:width .4s linear}
-  #tadabburDariGuidePanel{display:flex;flex-direction:column;gap:12px;padding:6px 0 14px;text-align:right}
-  #tadabburDariGuidePanel h3{margin:6px 0 0;font-size:clamp(22px,5.6vw,28px);color:#fff}
-  #tadabburDariGuidePanel .tq-guide-explain{margin:0 0 6px;font-size:clamp(15px,4vw,18px);line-height:1.9;color:#d7e8db}
-  #tadabburDariGuidePanel button{display:flex;align-items:center;gap:16px;width:100%;border:1px solid #2a5c40;border-radius:20px;padding:14px 18px;background:linear-gradient(180deg,#0e3a28,#082a1d);color:#fff;font-size:clamp(18px,4.8vw,22px);font-weight:700;cursor:pointer;min-height:72px;text-align:right;font-family:inherit}
-  #tadabburDariGuidePanel button .tq-guide-num{flex:none;width:52px;height:52px;border-radius:50%;background:#2fbf71;color:#04240f;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
-  @media(max-width:600px){#tadabburDariGuideHome{padding:16px 10px 4px;border-radius:20px}#tadabburDariGuideButton{width:min(68vw,260px)}}
-  #tadabburDariGuideVoicePath{margin:2px 0 6px;font-size:14px;color:#9fd8b4;min-height:20px}
-  #tadabburDariGuideMicError{margin:0 0 6px;font-size:13px;color:#f1d48f;min-height:18px;direction:ltr}
+  #tadabburDariGuideToggle{margin-top:6px;border:1px solid #2a5c40;border-radius:99px;padding:6px 14px;background:#0e3a28;color:#cfe3d4;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+  #tadabburDariGuidePanel{display:none;flex-direction:column;gap:8px;padding:12px 0 4px;text-align:right}
+  #tadabburDariGuidePanel.commands-open{display:flex}
+  #tadabburDariGuidePanel h3{display:none}
+  #tadabburDariGuidePanel .tq-guide-explain{margin:0 0 2px;font-size:14px;line-height:1.8;color:#d7e8db}
+  #tadabburDariGuidePanel button{display:flex;align-items:center;gap:12px;width:100%;border:1px solid #2a5c40;border-radius:16px;padding:10px 14px;background:linear-gradient(180deg,#0e3a28,#082a1d);color:#fff;font-size:16px;font-weight:700;cursor:pointer;min-height:52px;text-align:right;font-family:inherit}
+  #tadabburDariGuidePanel button .tq-guide-num{flex:none;width:38px;height:38px;border-radius:50%;background:#2fbf71;color:#04240f;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+  @media(max-width:600px){#tadabburDariGuideHome{padding:12px}#tadabburDariGuideButton{width:122px;height:122px}#tadabburDariGuideHome h2{font-size:19px}}
+  #tadabburDariGuideVoicePath{display:inline-block;margin:2px 0 0 10px;font-size:12px;color:#9fd8b4}
+  #tadabburDariGuideMicError{display:inline-block;margin:2px 0;font-size:12px;color:#f1d48f;direction:ltr}
   `;
   document.head.appendChild(style);
 
@@ -1068,7 +1156,7 @@
     '<svg class="tq-guide-mic" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
     '<rect x="9" y="2.5" width="6" height="11" rx="3" fill="#fff"/>' +
     '<path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>' +
-    '<span class="tq-guide-switch-main">برای شروع، اینجا را لمس کنید</span>' +
+    '<span class="tq-guide-switch-main">فرمان صوتی</span>' +
     '<span class="tq-guide-switch-sub">بعد از یک لمس، همه‌چیز با صدا انجام می‌شود</span>';
   button.setAttribute("aria-label", TEXT.buttonLabel);
   button.setAttribute("aria-expanded", "false");
@@ -1097,12 +1185,14 @@
   homeSection.dir = "rtl";
   homeSection.setAttribute("aria-label", TEXT.panelLabel);
   homeSection.innerHTML =
-    "<h2>تدبر القرآن</h2>" +
-    '<p class="tq-guide-subtitle">تلاوت قرآن با رهنمایی و فرمان صوتی، برای شنیدن بدون دیدن صفحه</p>';
+    '<div class="tq-guide-row"><div class="tq-guide-side">' +
+    "<h2>رهنمای صوتی تدبر القرآن</h2>" +
+    '<p class="tq-guide-subtitle">دکمه را لمس کنید؛ بعد همه‌چیز با صدا انجام می‌شود.</p>' +
+    "</div></div>";
   const statusLine = document.createElement("p");
   statusLine.id = "tadabburDariGuideStatus";
   statusLine.textContent =
-    "برای شروع، سویچ بزرگ را لمس کنید تا رهنمای صوتی آغاز شود.";
+    "برای شروع، دکمهٔ سبز را لمس کنید.";
   /* Persistent diagnostic: which voice spoke last. Separate element
    * under the status line — the old version appended it to the
    * status text, which setGuideStatus("گوش می‌کنم…") then overwrote,
@@ -1121,7 +1211,28 @@
   progress.setAttribute("aria-hidden", "true");
   progress.innerHTML = "<i></i>";
   progress.hidden = true;
-  homeSection.append(button, statusLine, voicePathLine, micErrorLine, nowLine, progress, panel);
+  const heardLine = document.createElement("p");
+  heardLine.id = "tadabburDariGuideHeard";
+  const level = document.createElement("div");
+  level.id = "tadabburDariGuideLevel";
+  level.setAttribute("aria-hidden", "true");
+  level.innerHTML = '<i id="tadabburDariGuideLevelBar"></i>';
+  const commandsToggle = document.createElement("button");
+  commandsToggle.id = "tadabburDariGuideToggle";
+  commandsToggle.type = "button";
+  commandsToggle.lang = "fa-AF";
+  commandsToggle.textContent = "پنج فرمان";
+  commandsToggle.setAttribute("aria-expanded", "false");
+  commandsToggle.setAttribute("aria-controls", "tadabburDariGuidePanel");
+  commandsToggle.addEventListener("click", () => {
+    const open = panel.classList.toggle("commands-open");
+    commandsToggle.setAttribute("aria-expanded", String(open));
+  });
+  const side = homeSection.querySelector(".tq-guide-side");
+  homeSection.querySelector(".tq-guide-row").prepend(button);
+  side.append(statusLine, heardLine, level, nowLine, progress,
+    voicePathLine, micErrorLine, commandsToggle);
+  homeSection.append(panel);
   const homePage = document.getElementById("home");
   /* Below the home cover/hero image (Karem, 2026-12-25), not at the
    * very top of #home. */
@@ -1210,7 +1321,7 @@
     setGuideStatus(
       open
         ? "رهنمای صوتی آغاز شد. فرمان‌ها را یکی‌یکی می‌شنوید."
-        : "برای شروع، سویچ بزرگ را لمس کنید تا رهنمای صوتی آغاز شود."
+        : "برای شروع، دکمهٔ سبز را لمس کنید."
     );
     button.setAttribute("aria-expanded", String(open));
     if (open) {
@@ -1388,6 +1499,7 @@
       menuBlock,
       TEXT.awake,
       TEXT.listening,
+      TEXT.nowSpeak,
       TEXT.notUnderstood,
     ]);
   }, 2500);
