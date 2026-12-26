@@ -426,6 +426,14 @@
       airPlayQueueKey = key;
       airPlayIndex = 0;
       const audio = $("audio");
+      if (audio && audio.dataset.tadabburKeepAlive === "yes") {
+        /* Voice conversation open: #audio is the playing silent
+         * keep-alive. Preparing the AirPlay queue here (surah /
+         * reciter change) used to pause() it and load ayah 1,
+         * killing the unlock before the surah swap. Leave it
+         * playing; the queue rebuilds on the next TV tap. */
+        return urls;
+      }
       if (audio) {
         audio.pause();
         audio.src = urls[0];

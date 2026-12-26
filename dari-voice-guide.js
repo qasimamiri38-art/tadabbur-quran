@@ -289,12 +289,30 @@
    * permission. */
   let micDiagnosticText = "";
   let unlockDiagnosticText = "";
+  let modeDiagnosticText = "";
   function renderDiagnostics() {
     const el = document.getElementById("tadabburDariGuideMicError");
     if (el) {
-      el.textContent = [micDiagnosticText, unlockDiagnosticText]
+      el.textContent = [micDiagnosticText, unlockDiagnosticText, modeDiagnosticText]
         .filter(Boolean).join(" · ");
     }
+  }
+  function setModeDiagnostic(mode) {
+    modeDiagnosticText = mode ? "حالت: " + mode : "";
+    renderDiagnostics();
+  }
+  /* Switch is OFF (dim, not pulsing, aria-pressed=false) until a
+   * real tap opens the guide. Karem, 2026-12-26: on opening the
+   * app the switch already looked on, yet he still had to press
+   * it to start — that was the auto-start session below. */
+  function updateSwitchUI(open) {
+    const el = document.getElementById("tadabburDariGuideButton");
+    if (!el) return;
+    el.classList.toggle("tq-on", Boolean(open));
+    el.classList.toggle("tq-off", !open);
+    if (!open) el.classList.remove("tq-listening");
+    el.setAttribute("aria-expanded", String(Boolean(open)));
+    el.setAttribute("aria-pressed", String(Boolean(open)));
   }
   function setMicDiagnostic(errorName, stage) {
     micDiagnosticText = errorName
@@ -389,6 +407,7 @@
    * A recitation already playing, or paused mid-ayah with a real
    * src, is never clobbered. */
   let keepAliveActive = false;
+  let keepAliveFailed = false;
   let keepAliveSrc = "";
   function silentClipUrl() {
     if (keepAliveSrc) return keepAliveSrc;
@@ -421,18 +440,24 @@
   }
   function startRecitationKeepAlive() {
     const audio = document.getElementById("audio");
-    if (!audio) { setUnlockDiagnostic("باز: نه (بدون پخش‌کننده)"); return; }
+    if (!audio) {
+      keepAliveFailed = true;
+      setUnlockDiagnostic("باز: نه (بدون پخش‌کننده) · مرحله: لمس");
+      return;
+    }
     if (keepAliveActive && !audio.paused) return;
+    keepAliveFailed = false;
+    setUnlockDiagnostic("باز: … · مرحله: لمس");
     const src = audio.getAttribute("src") || "";
     if (!audio.paused) {
       /* Real recitation already playing: already unlocked. */
-      setUnlockDiagnostic("باز: بله");
+      setUnlockDiagnostic("باز: بله · مرحله: لمس");
       return;
     }
     if (src && src !== keepAliveSrc && !audio.ended) {
       /* Paused mid-recitation: it played inside an earlier
        * gesture; do not destroy the listener's place. */
-      setUnlockDiagnostic("باز: آماده");
+      setUnlockDiagnostic("باز: آماده · مرحله: لمس");
       return;
     }
     try {
@@ -444,7 +469,7 @@
       const played = audio.play();
       keepAliveActive = true;
       if (played && typeof played.then === "function") {
-        played.then(() => setUnlockDiagnostic("باز: بله")).catch((error) => {
+        played.then(() => setUnlockDiagnostic("باز: بله · مرحله: لمس")).catch((error) => {
           /* Retry once with a real recitation file, muted: some
            * WebKit builds refuse data/blob media as an unlock. */
           try {
@@ -453,25 +478,28 @@
               "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3";
             const retry = audio.play();
             if (retry && typeof retry.then === "function") {
-              retry.then(() => setUnlockDiagnostic("باز: بله"))
+              retry.then(() => setUnlockDiagnostic("باز: بله · مرحله: لمس"))
                 .catch((retryError) => {
                   keepAliveActive = false;
+                  keepAliveFailed = true;
                   setUnlockDiagnostic(
-                    "باز: نه (" + (retryError?.name || error?.name || "Error") + ")"
+                    "باز: نه (" + (retryError?.name || error?.name || "Error") + ") · مرحله: لمس"
                   );
                 });
             }
           } catch (_) {
             keepAliveActive = false;
-            setUnlockDiagnostic("باز: نه (" + (error?.name || "Error") + ")");
+            keepAliveFailed = true;
+            setUnlockDiagnostic("باز: نه (" + (error?.name || "Error") + ") · مرحله: لمس");
           }
         });
       } else {
-        setUnlockDiagnostic("باز: بله");
+        setUnlockDiagnostic("باز: بله · مرحله: لمس");
       }
     } catch (error) {
       keepAliveActive = false;
-      setUnlockDiagnostic("باز: نه (" + (error?.name || "Error") + ")");
+      keepAliveFailed = true;
+      setUnlockDiagnostic("باز: نه (" + (error?.name || "Error") + ") · مرحله: لمس");
     }
   }
   /* Guide closed with no recitation command: stop the silent
@@ -533,7 +561,7 @@
      * has actually started (see playback-started). */
     tapAnywhereArmed = false;
     panel.classList.remove("open");
-    button.setAttribute("aria-expanded", "false");
+    updateSwitchUI(false);
     if (statusText) setGuideStatus(statusText);
   }
 
@@ -549,6 +577,7 @@
   async function playSurahByVoice(surah, withTranslation = false) {
     lastVoiceSurah = surah;
     lastVoiceMode = withTranslation ? "translation" : "continuous";
+    setModeDiagnostic(withTranslation ? "با ترجمه" : "پیوسته");
     await sayBounded(TEXT.playing(surah.arabicName, withTranslation));
     /* Microphone tracks stopped and playback session restored
      * BEFORE the player is asked to play (orange indicator off);
@@ -687,7 +716,7 @@
     stopRecitationKeepAlive();
     document.getElementById("tadabburDariGuidePanel")
       ?.classList.remove("open");
-    button.setAttribute("aria-expanded", "false");
+    updateSwitchUI(false);
   }
 
   /* Speak several texts as one smooth sequence with clear pauses (the
@@ -844,9 +873,11 @@
   }
 
   async function runMenuCommand(number) {
-    /* When this comes from a panel-button tap, prime() unlocks iOS
-     * audio inside the gesture; from a voice command it is a no-op
-     * after the first tap. */
+    /* Panel-button tap: keep-alive FIRST, synchronously in the
+     * gesture, before mic/TTS prime — nothing may pause #audio
+     * during the conversation. From a voice command it is
+     * already playing and this returns at once. */
+    if (guideOpen && number >= 1 && number <= 3) startRecitationKeepAlive();
     window.TadabburTranslationVoice?.prime?.();
     consecutiveMisses = 0;
     if (number >= 1 && number <= 3) {
@@ -1558,6 +1589,7 @@
   /* The on-screen listen button keeps its tap-to-start / tap-to-stop
    * behaviour for sighted helpers. */
   function listen() {
+    if (guideOpen && !recorder && !recognition) startRecitationKeepAlive();
     window.TadabburTranslationVoice?.prime?.();
     if (recorder) {
       /* Second tap: finish the command now and transcribe it. */
@@ -1596,6 +1628,9 @@
   #tadabburDariGuideHome .tq-guide-row{display:flex;align-items:center;gap:16px}
   #tadabburDariGuideButton{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:136px;height:136px;border:4px solid #e3b959;border-radius:50%;background:radial-gradient(circle at 50% 32%,#159a63 0%,#0b6b43 52%,#06452c 100%);color:#fff;padding:12px;box-shadow:0 10px 30px #000a,0 0 0 5px #e3b95922,0 0 28px #159a6355,inset 0 2px 0 #ffffff33;cursor:pointer;text-align:center;font-family:inherit}
   #tadabburDariGuideButton:active{transform:scale(.985)}
+  /* OFF at load: visibly dimmer until a real tap turns it on. */
+  #tadabburDariGuideButton.tq-off{filter:saturate(.45) brightness(.72);box-shadow:0 6px 18px #0008}
+  #tadabburDariGuideButton.tq-on{filter:none}
   #tadabburDariGuideButton.tq-listening{animation:tqPulse 1.1s ease-in-out infinite}
   @keyframes tqPulse{0%,100%{box-shadow:0 10px 30px #000a,0 0 0 5px #e3b95933,0 0 18px #2fbf7188}50%{box-shadow:0 10px 30px #000a,0 0 0 14px #2fbf7144,0 0 44px #2fbf71cc}}
   #tadabburDariGuideButton .tq-guide-mic{width:34px;height:34px;flex:none}
@@ -1635,8 +1670,10 @@
     '<path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>' +
     '<span class="tq-guide-switch-main">فرمان صوتی</span>' +
     '<span class="tq-guide-switch-sub">بعد از یک لمس، همه‌چیز با صدا انجام می‌شود</span>';
+  button.classList.add("tq-off");
   button.setAttribute("aria-label", TEXT.buttonLabel);
   button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-pressed", "false");
 
   const panel = document.createElement("section");
   panel.id = "tadabburDariGuidePanel";
@@ -1800,19 +1837,16 @@
         ? "میکروفون را باز می‌کنم…"
         : "برای شروع، دکمهٔ سبز را لمس کنید."
     );
-    button.setAttribute("aria-expanded", String(open));
+    updateSwitchUI(open);
     if (open) {
       recitationHandedOff = false;
-      /* Inside the tap: unlock iOS audio/speech before any await, so
-       * the welcome/menu clips that play after the cloud fetch are
-       * not refused or start-stopped by autoplay rules. */
-      window.TadabburTranslationVoice?.prime?.();
-      /* Capture session first, then start the silent keep-alive
-       * loop on the recitation element, then the microphone —
-       * all synchronously inside this tap, and the loop is never
-       * paused during the conversation. */
-      setAudioSessionForCapture();
+      /* FIRST, synchronously inside the tap: the silent keep-alive
+       * loop on #audio. Then the capture session + microphone,
+       * then the TTS prime on its own element. The loop is never
+       * paused during the conversation, so the later continuous-
+       * surah src swap is a continuation iOS accepts. */
       startRecitationKeepAlive();
+      setAudioSessionForCapture();
       /* Secure the microphone NOW, synchronously inside this tap
        * and before any speech: iOS Safari refuses getUserMedia
        * after the welcome/menu has played, even with the site
@@ -1821,6 +1855,7 @@
        * recorded command, so no second request is needed. */
       const micPromise = requestMicrophone();
       micPromise.catch(() => {});
+      window.TadabburTranslationVoice?.prime?.();
       tapAnywhereArmed = false;
       let returningUser = false;
       try {
@@ -1921,42 +1956,19 @@
     true
   );
 
-  /* Returning listener who already granted microphone permission:
-   * try to start listening on page load with no tap at all. Browsers
-   * may still refuse without a tap; then this fails silently and
-   * tap-anywhere takes over. No welcome speech is autoplayed (browsers
-   * block spoken audio before the first tap); the listener simply
-   * speaks a command, and the guide answers. */
-  async function tryAutoStartListening() {
-    let activated = false;
-    try {
-      activated = localStorage.getItem("tadabbur-voice-activated") === "true";
-    } catch (_) {}
-    if (!activated || guideOpen || recognition) return;
-    try {
-      const permission = await navigator.permissions?.query?.({
-        name: "microphone",
-      });
-      /* Only an explicit "granted" may auto-start. Without it —
-       * including Safari, where the Permissions API cannot answer
-       * for the microphone — requesting the mic with no tap is
-       * refused and used to poison the state (micBlocked) before
-       * the listener ever touched the switch. Wait for the tap. */
-      if (!permission || permission.state !== "granted") return;
-    } catch (_) {
-      return;
-    }
-    window.setTimeout(() => {
-      if (guideOpen || recognition || document.hidden) return;
-      guideOpen = true;
-      tapAnywhereArmed = false;
-      panel.classList.add("open");
-      button.setAttribute("aria-expanded", "true");
-      window.TadabburTranslationVoice?.enable?.();
-      startListening({ silentFail: true });
-    }, 900);
-  }
-  tryAutoStartListening();
+  /* NO auto-start on page load (Karem, 2026-12-26: «همین که اپ را
+   * باز می‌کنی سویچ روشن است، باید کس بالای آن فشار دهد بعد کار را
+   * شروع کند؛ دوم که باز کار نمی‌کند»). The old tryAutoStartListening
+   * set guideOpen=true ~900ms after load for returning users with
+   * granted mic permission, lit the switch, and listened WITHOUT
+   * the tap-started keep-alive — so (a) the listener's first real
+   * tap toggled that phantom session OFF instead of starting, and
+   * (b) a surah command from the auto session swapped src on a
+   * stopped #audio and iOS refused it (NotAllowedError), which is
+   * why PR #52's continuous file still failed while PR #50's
+   * tap-started swap had worked. The switch now stays OFF at load;
+   * one tap anywhere (tapAnywhereArmed starts true) or on the
+   * switch starts everything inside that gesture. */
 
   /* Dari names for the AI guide controls, so screen readers speak Dari. */
   function labelAssistantControls() {
