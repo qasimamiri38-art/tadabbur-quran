@@ -2935,7 +2935,19 @@ async function playAudio(number) {
 
     function handlePlaybackError(error) {
       if (runId !== playbackRunId) return;
-      stopQuranPlayback("خطا در پخش: " + (error?.message || "فایل صوتی در دسترس نیست."));
+      const name = error?.name || "Error";
+      stopQuranPlayback("خطای پخش: " + name + " — " +
+        (error?.message || "فایل صوتی در دسترس نیست."));
+      /* The voice guide speaks this honestly instead of claiming
+       * recitation started (Karem 2026-12-26: heard, answered,
+       * but «صرف پلی نمی کند»). */
+      window.dispatchEvent(new CustomEvent("tadabbur:playback-error", {
+        detail: { name, message: error?.message || "" }
+      }));
+    }
+    function notePlaybackStarted() {
+      if (runId !== playbackRunId) return;
+      window.dispatchEvent(new CustomEvent("tadabbur:playback-started"));
     }
 
     let audioAyahs = [];
@@ -3046,8 +3058,25 @@ async function playAudio(number) {
         playNext().catch(handlePlaybackError);
       };
       let triedEveryAyahBasmala = false;
+      let retriedBasmalaPlay = false;
       function retryBasmalaFromEveryAyah(error) {
         if (runId !== playbackRunId) return;
+        /* A refused play() (outside the tap gesture, or interrupted
+         * by the guide voice ending) is not a dead source: retry
+         * the same file once after a breath before falling back. */
+        if (!retriedBasmalaPlay &&
+            (error?.name === "NotAllowedError" || error?.name === "AbortError")) {
+          retriedBasmalaPlay = true;
+          window.setTimeout(() => {
+            if (runId !== playbackRunId) return;
+            try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_) {}
+            const again = a.play();
+            if (again && typeof again.then === "function") {
+              again.then(notePlaybackStarted).catch(retryBasmalaFromEveryAyah);
+            }
+          }, 600);
+          return;
+        }
         const folder = RECITER_AUDIO_FOLDERS[selectedReciter];
         const surahCode = String(Number(openingVerse.surah)).padStart(3, "0");
         const alternateBasmala = folder
@@ -3059,8 +3088,8 @@ async function playAudio(number) {
           a.onerror = () => handlePlaybackError(new Error("پخش بسم‌الله از هر دو منبع ناموفق بود"));
           a.src = alternateBasmala;
           const retry = a.play();
-          if (retry && typeof retry.catch === "function") {
-            retry.catch(handlePlaybackError);
+          if (retry && typeof retry.then === "function") {
+            retry.then(notePlaybackStarted).catch(handlePlaybackError);
           }
           return;
         }
@@ -3069,8 +3098,8 @@ async function playAudio(number) {
       a.onerror = () => retryBasmalaFromEveryAyah(new Error("پخش بسم‌الله ناموفق بود"));
       a.src = basmalaAudio;
       const startPlayback = a.play();
-      if (startPlayback && typeof startPlayback.catch === "function") {
-        startPlayback.catch(retryBasmalaFromEveryAyah);
+      if (startPlayback && typeof startPlayback.then === "function") {
+        startPlayback.then(notePlaybackStarted).catch(retryBasmalaFromEveryAyah);
       }
     }
 
@@ -3156,7 +3185,10 @@ async function playAudio(number) {
         if (runId !== playbackRunId) return;
         await a.play();
       }
-      if (runId === playbackRunId) status("در حال پخش آیه " + v.n);
+      if (runId === playbackRunId) {
+        status("در حال پخش آیه " + v.n);
+        notePlaybackStarted();
+      }
     }
 
     // Build the known CDN URLs synchronously so iOS receives play() during
@@ -3270,14 +3302,25 @@ window.addEventListener("tadabbur:play-surah", async event => {
  selector.value = String(number);
  status("فرمان صوتی دریافت شد؛ سوره برای تلاوت آماده می‌شود…");
  try {
-  await loadSurah();
+  /* Already-loaded surah plays at once: awaiting a fresh network
+   * loadSurah() here only delays play() further from any user
+   * activation and can hang on a slow provider. */
+  if (!(verses.length && Number(verses[0].surah) === number)) {
+   await loadSurah();
+  }
   if (verses.length && Number(verses[0].surah) === number) {
    await playAudio(verses[0].global);
   } else {
-   status("متن سوره بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
+   status("خطای پخش: متن سوره بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
+   window.dispatchEvent(new CustomEvent("tadabbur:playback-error", {
+     detail: { name: "SurahLoadError", message: "متن سوره بارگذاری نشد" }
+   }));
   }
  } catch (error) {
-  status("آغاز تلاوت ممکن نشد: " + (error?.message || "خطای نامشخص"));
+  status("خطای پخش: " + (error?.name || "Error") + " — " + (error?.message || "خطای نامشخص"));
+  window.dispatchEvent(new CustomEvent("tadabbur:playback-error", {
+    detail: { name: error?.name || "Error", message: error?.message || "" }
+  }));
   console.error("Voice surah command failed", error);
  }
 });
@@ -5474,7 +5517,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 </script>
 <script src="./tv-display.js?v=1"></script>
 <script src="./tv-cast-config.js?v=1"></script>
-<script src="./tv-connect.js?v=9"></script>
+<script src="./tv-connect.js?v=10"></script>
 <script src="./translation-library.js?v=8"></script>
 <script src="./quran-translation-voice.js?v=17"></script>
 <script src="./app-language.js?v=5"></script>
@@ -5483,7 +5526,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./presence-counter.js?v=4"></script>
 <script src="./surah-library-navigation.js?v=1"></script>
 <script src="./quran-display-repair.js?v=1"></script>
-<script src="./quran-assistant.js?v=29"></script>
+<script src="./quran-assistant.js?v=30"></script>
 <script src="./quran-realtime.js?v=17"></script>
 <style id="qv-top-overlay-fix-20261225">
 /* Quran videos top overlay cleanup (Karem's phone screenshot, 2026-12-25):
