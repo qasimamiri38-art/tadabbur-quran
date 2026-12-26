@@ -113,30 +113,38 @@
     try{
       if (!window.isSecureContext) throw new Error("برای استفاده از میکروفون، اپ را با آدرس امن HTTPS باز کن.");
       if (!("RTCPeerConnection" in window)) throw new Error("این مرورگر گفت‌وگوی صوتی را پشتیبانی نمی‌کند. اپ را در Safari به‌روز باز کن.");
-      await prepareNativeVoiceSession();
-      if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
-        localStream = await requestMicrophone();
-      } else if (typeof navigator.webkitGetUserMedia === "function") {
-        localStream = await new Promise((resolve, reject) => navigator.webkitGetUserMedia({ audio: true }, resolve, reject));
-      } else {
-        throw new Error("این مرورگر دسترسی میکروفون را پشتیبانی نمی‌کند. اپ را مستقیماً در Safari باز کن و اجازهٔ Microphone را فعال کن.");
+      // Microphone is best-effort: on iPhone the audio session often refuses
+      // capture. Never block the whole guide on it (Qasim, 2026-12-25):
+      // connect anyway so he can type and still hear the spoken reply.
+      let micReady=false;
+      try {
+        await prepareNativeVoiceSession();
+        if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
+          localStream = await requestMicrophone();
+        } else if (typeof navigator.webkitGetUserMedia === "function") {
+          localStream = await new Promise((resolve, reject) => navigator.webkitGetUserMedia({ audio: true }, resolve, reject));
+        }
+        micReady=Boolean(localStream);
+      } catch (micError) {
+        localStream=null;
+        status("میکروفون فعال نشد؛ بدون میکروفون وصل می‌شوم. پیام بنویسید، پاسخ را با صدا می‌شنوید.");
       }
       attemptStream=localStream;
       if(generation!==connectionGeneration){
-        attemptStream.getTracks().forEach(track=>track.stop());
+        attemptStream?.getTracks().forEach(track=>track.stop());
         if(localStream===attemptStream)localStream=null;
         return;
       }
       const tokenResponse=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({language:lang})});
       if(generation!==connectionGeneration){
-        attemptStream.getTracks().forEach(track=>track.stop());
+        attemptStream?.getTracks().forEach(track=>track.stop());
         if(localStream===attemptStream)localStream=null;
         return;
       }
       let tokenData;
       try { tokenData=await tokenResponse.json(); } catch (_) { throw new Error("خدمات گفت‌وگوی زنده پاسخ معتبر برنگرداند."); }
       if(generation!==connectionGeneration){
-        attemptStream.getTracks().forEach(track=>track.stop());
+        attemptStream?.getTracks().forEach(track=>track.stop());
         if(localStream===attemptStream)localStream=null;
         return;
       }
@@ -151,10 +159,11 @@
         const stream=e.streams?.[0]||(e.track?new MediaStream([e.track]):null);
         ensureRemoteAudioPlaying(stream);
       };
-      attemptStream.getTracks().forEach(track=>currentPc.addTrack(track,attemptStream));
+      if(attemptStream){attemptStream.getTracks().forEach(track=>currentPc.addTrack(track,attemptStream));}
+      else{currentPc.addTransceiver("audio",{direction:"recvonly"});}
       dc=currentPc.createDataChannel("oai-events");
       const currentDc=dc;
-      currentDc.onopen=()=>{if(dc!==currentDc||pc!==currentPc)return;connected=true;busy=false;$("tqLiveConnect").disabled=true;$("tqLiveStop").disabled=false;$("tqLiveOrb").classList.add("active");status("وصل شدی؛ صحبت کن، من گوش می‌دهم.");sendEvent({type:"session.update",session:{type:"realtime",instructions:instructions(),output_modalities:["audio"],audio:{output:{voice:"shimmer"}}}});};
+      currentDc.onopen=()=>{if(dc!==currentDc||pc!==currentPc)return;connected=true;busy=false;$("tqLiveConnect").disabled=true;$("tqLiveStop").disabled=false;$("tqLiveOrb").classList.add("active");status(micReady?"وصل شدی؛ صحبت کن، من گوش می‌دهم.":"وصل شدی؛ پیام بنویس، پاسخ را با صدا می‌شنوی.");sendEvent({type:"session.update",session:{type:"realtime",instructions:instructions(),output_modalities:["audio"],audio:{output:{voice:"shimmer"}}}});};
       currentDc.onmessage = e => {
   if (dc !== currentDc || pc !== currentPc) return;
 
@@ -225,14 +234,14 @@
       const offer=await currentPc.createOffer(); await currentPc.setLocalDescription(offer);
       if(generation!==connectionGeneration){
         currentPc.close();
-        attemptStream.getTracks().forEach(track=>track.stop());
+        attemptStream?.getTracks().forEach(track=>track.stop());
         if(localStream===attemptStream)localStream=null;
         return;
       }
       const sdpResponse=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{"Authorization":"Bearer "+tokenData.value,"Content-Type":"application/sdp"},body:offer.sdp});
       if(generation!==connectionGeneration){
         currentPc.close();
-        attemptStream.getTracks().forEach(track=>track.stop());
+        attemptStream?.getTracks().forEach(track=>track.stop());
         if(localStream===attemptStream)localStream=null;
         return;
       }
@@ -240,7 +249,7 @@
       await currentPc.setRemoteDescription({type:"answer",sdp:await sdpResponse.text()});
       if(generation!==connectionGeneration){
         currentPc.close();
-        attemptStream.getTracks().forEach(track=>track.stop());
+        attemptStream?.getTracks().forEach(track=>track.stop());
         if(localStream===attemptStream)localStream=null;
       }
     }catch(e){
