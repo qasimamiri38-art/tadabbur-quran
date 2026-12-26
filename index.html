@@ -3102,10 +3102,20 @@ async function playAudio(number) {
             // (Qasim, 2026-12-25: playback stood still after ayah 1).
             // If the voice service hangs or its quota is exhausted,
             // move on to the next ayah after a bounded wait.
+            let translationTimedOut = false;
             await Promise.race([
               window.TadabburTranslationVoice.speakAyah(Number(v.surah), Number(v.n)),
-              new Promise((resolve) => setTimeout(resolve, 25000)),
+              new Promise((resolve) => setTimeout(() => {
+                translationTimedOut = true;
+                resolve();
+              }, 15000)),
             ]);
+            if (translationTimedOut) {
+              // A stuck device-voice utterance can hold the iOS audio
+              // session and block the next ayah; cancel it outright.
+              try { window.TadabburTranslationVoice.cancel(); } catch (_) {}
+              try { window.speechSynthesis?.cancel?.(); } catch (_) {}
+            }
           }
         } catch (translationVoiceError) {
           console.warn("Dari translation voice unavailable:", translationVoiceError);
