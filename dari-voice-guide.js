@@ -57,6 +57,12 @@
       "ببخشید، فرمان را نفهمیدم. لطفاً دوباره بگویید، یا بگویید: راهنمایی کن.",
     unsupported:
       "فرمان صوتی در این مرورگر پشتیبانی نمی‌شود. می‌توانید از دکمه‌های راهنما و صفحه‌خوان تلفن استفاده کنید.",
+    openInSafari:
+      "فرمان صوتی در این مرورگر کار نمی‌کند. لطفاً آدرس اپ را کاپی کنید و اپ را مستقیم در سافاری یا کروم باز کنید، نه داخل یک اپ دیگر. پنج فرمان روی صفحه همچنان با لمس کار می‌کند.",
+    micDenied:
+      "اجازهٔ میکروفون داده نشد. لطفاً در تنظیمات مرورگر، اجازهٔ میکروفون را برای این اپ فعال کنید و دوباره سویچ را لمس کنید.",
+    recording: "ضبط می‌کنم. فرمان خود را به دری بگویید.",
+    transcribing: "فرمان شما را می‌شنوم…",
     playing: (name) => "چشم، سورهٔ " + name + " را پخش می‌کنم. بعد از هر آیه، ترجمهٔ دری آن را می‌شنوید.",
     paused: "تلاوت توقف داده شد. برای ادامه بگویید: ادامه بده.",
     resumed: "تلاوت ادامه پیدا کرد.",
@@ -113,6 +119,16 @@
   let tapAnywhereArmed = true;
   let noSpeechRestarts = 0;
   let networkRestarts = 0;
+  /* Recorder fallback state (see startRecorderFallback): used when the
+   * browser exposes no working SpeechRecognition — notably in-app
+   * WKWebView browsers on iOS, where webkitSpeechRecognition exists
+   * but answers "service-not-allowed" (WebKit bug 239816), and
+   * installed iOS PWAs. */
+  let recorder = null;
+  let recorderStream = null;
+  let recorderTimer = null;
+  let recorderCancelled = false;
+  let sttUnavailable = false;
 
   /* ---------- speech + announcements ---------- */
 
@@ -476,10 +492,151 @@
   }
 
   function stopListening() {
+    if (recorder) {
+      /* The guide is about to speak (say() calls stopListening): throw
+       * the half-recorded command away instead of transcribing the
+       * guide's own voice. */
+      recorderCancelled = true;
+      const current = recorder;
+      recorder = null;
+      if (recorderTimer) window.clearTimeout(recorderTimer);
+      recorderTimer = null;
+      try { current.stop(); } catch (_) {}
+    }
     if (!recognition) return;
     const current = recognition;
     recognition = null;
     try { current.stop(); } catch (_) {}
+  }
+
+  const STT_ENDPOINT =
+    "https://qwneuagotrskouuwikak.supabase.co/functions/v1/dari-stt";
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () =>
+        resolve(String(reader.result || "").split(",")[1] || "");
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  /* Voice input without SpeechRecognition: record a short command
+   * with MediaRecorder and let the dari-stt Supabase function (Gemini)
+   * transcribe it, then run the exact same command routing. This is
+   * what makes the switch work inside in-app browsers and installed
+   * iOS PWAs, where SpeechRecognition is absent or refuses with
+   * "service-not-allowed". If recording or the function is
+   * unavailable, the listener hears clear Dari guidance to open the
+   * app directly in Safari/Chrome instead of a bare "unsupported". */
+  async function startRecorderFallback(options = {}) {
+    if (recorder || recognition) return;
+    if (
+      sttUnavailable ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof window.MediaRecorder !== "function"
+    ) {
+      if (!options.silentFail) return say(TEXT.openInSafari);
+      return;
+    }
+    stopSpeaking();
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (_) {
+      if (!options.silentFail) return say(TEXT.micDenied);
+      return;
+    }
+    if (!guideOpen && !options.silentFail) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    const mimeType = [
+      "audio/mp4",
+      "audio/webm;codecs=opus",
+      "audio/webm",
+      "audio/ogg;codecs=opus",
+    ].find((type) => {
+      try { return MediaRecorder.isTypeSupported(type); } catch (_) { return false; }
+    });
+    let current;
+    try {
+      current = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+    } catch (_) {
+      stream.getTracks().forEach((track) => track.stop());
+      if (!options.silentFail) return say(TEXT.openInSafari);
+      return;
+    }
+    recorder = current;
+    recorderStream = stream;
+    recorderCancelled = false;
+    const chunks = [];
+    current.ondataavailable = (event) => {
+      if (event.data && event.data.size) chunks.push(event.data);
+    };
+    current.onstop = async () => {
+      if (recorder === current) recorder = null;
+      if (recorderTimer) window.clearTimeout(recorderTimer);
+      recorderTimer = null;
+      stream.getTracks().forEach((track) => track.stop());
+      if (recorderStream === stream) recorderStream = null;
+      if (recorderCancelled || !chunks.length) return;
+      announce(TEXT.transcribing);
+      setGuideStatus(TEXT.transcribing);
+      try {
+        const blob = new Blob(chunks, {
+          type: current.mimeType || mimeType || "audio/mp4",
+        });
+        const audio = await blobToBase64(blob);
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 25000);
+        let response;
+        try {
+          response = await fetch(STT_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ audio, mimeType: blob.type }),
+            signal: controller.signal,
+          });
+        } finally {
+          window.clearTimeout(timeout);
+        }
+        if (!response.ok) throw new Error("dari-stt " + response.status);
+        const data = await response.json().catch(() => null);
+        const transcript = String(data?.text || "").trim();
+        if (!transcript) return relistenAfterMiss();
+        noSpeechRestarts = 0;
+        networkRestarts = 0;
+        return handleCommand(transcript);
+      } catch (_) {
+        /* Function not deployed yet or unreachable: do not loop
+         * recording into a dead end — guide the listener to Safari,
+         * where SpeechRecognition works. A manual tap on the listen
+         * button retries the recorder path. */
+        sttUnavailable = true;
+        if (guideOpen) return say(TEXT.openInSafari);
+      }
+    };
+    announce(TEXT.recording);
+    setGuideStatus(TEXT.recording);
+    try {
+      current.start();
+    } catch (_) {
+      recorder = null;
+      stream.getTracks().forEach((track) => track.stop());
+      if (!options.silentFail) return say(TEXT.openInSafari);
+      return;
+    }
+    /* One short command window; tapping the listen button stops the
+     * recording early (listen() below). */
+    recorderTimer = window.setTimeout(() => {
+      if (recorder === current) {
+        try { current.stop(); } catch (_) {}
+      }
+    }, 6000);
   }
 
   /* Open the microphone. Recognition itself is single-shot, but the
@@ -491,10 +648,9 @@
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      if (!options.silentFail) return say(TEXT.unsupported);
-      return;
+      return startRecorderFallback(options);
     }
-    if (recognition) return; // already listening
+    if (recognition || recorder) return; // already listening
     stopSpeaking();
     const current = new SpeechRecognition();
     recognition = current;
@@ -516,16 +672,22 @@
     current.onerror = (event) => {
       if (recognition === current) recognition = null;
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        if (options.silentFail) {
+        if (options.silentFail && event.error === "not-allowed") {
           /* Auto-start on page load was refused (no tap yet): close
-           * quietly and fall back to tap-anywhere activation. */
+           * quietly and fall back to tap-anywhere activation.
+           * "service-not-allowed" (in-app browser / installed PWA)
+           * falls through to the recorder fallback below instead. */
           guideOpen = false;
           tapAnywhereArmed = true;
           document.getElementById("tadabburDariGuidePanel")
             ?.classList.remove("open");
           return;
         }
-        say(TEXT.unsupported);
+        /* "service-not-allowed" is what in-app WKWebView browsers and
+         * installed iOS PWAs answer even though the constructor
+         * exists; "not-allowed" can be a refused permission. Either
+         * way, try recording + cloud transcription before giving up. */
+        startRecorderFallback(options);
         return;
       }
       if (!guideOpen) return;
@@ -561,7 +723,7 @@
         current.start();
       } catch (_) {
         if (recognition === current) recognition = null;
-        if (!options.silentFail) say(TEXT.unsupported);
+        startRecorderFallback(options);
       }
     }, 900);
   }
@@ -570,10 +732,17 @@
    * behaviour for sighted helpers. */
   function listen() {
     window.TadabburTranslationVoice?.prime?.();
+    if (recorder) {
+      /* Second tap: finish the command now and transcribe it. */
+      const current = recorder;
+      try { current.stop(); } catch (_) {}
+      return;
+    }
     if (recognition) {
       stopListening();
       return;
     }
+    sttUnavailable = false; // a manual tap retries every voice path
     startListening();
   }
 
@@ -818,7 +987,7 @@
         toggleGuide(true);
         return;
       }
-      if (guideOpen && !recognition && !target.closest(INTERACTIVE)) {
+      if (guideOpen && !recognition && !recorder && !target.closest(INTERACTIVE)) {
         startListening();
       }
     },

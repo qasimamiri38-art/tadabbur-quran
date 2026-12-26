@@ -5,7 +5,7 @@
   const LANGS = {
     en:{name:"English",voice:"en-US",hello:"Assalamu alaikum. I am your Quran guide. How can I help?",placeholder:"Write your question…",send:"Send",listen:"Speak",title:"Quran Guide",working:"Thinking…",error:"The AI service is not connected yet. Please try again later.",unsupported:"Voice input is not available in this browser. You can type your question."},
     fa:{name:"فارسی",voice:"fa-IR",hello:"سلام! من راهنمای قرآن شما هستم. چطور می‌توانم کمک کنم؟",placeholder:"پرسش خود را بنویسید…",send:"ارسال",listen:"گفتار",title:"راهنمای هوشمند قرآن",working:"در حال فکر کردن…",error:"سرویس هوش مصنوعی هنوز آماده نشده است. لطفاً بعداً دوباره تلاش کنید.",unsupported:"ورودی صوتی در این مرورگر فعال نیست. می‌توانید پرسش خود را بنویسید."},
-    prs:{name:"دری",voice:"fa-AF",hello:"سلام! من راهنمای قرآن شما هستم. چطور کمک کرده می‌توانم؟",placeholder:"پرسش خود را بنویسید…",send:"فرستادن",listen:"صحبت کنید",title:"راهنمای هوشمند قرآن",working:"در حال بررسی…",error:"خدمات هوش مصنوعی هنوز وصل نشده است. لطفاً بعداً دوباره کوشش کنید.",unsupported:"ورودی صوتی در این مرورگر پشتیبانی نمی‌شود. می‌توانید پرسش خود را بنویسید."},
+    prs:{name:"دری",voice:"fa-AF",hello:"سلام! من راهنمای قرآن شما هستم. چطور کمک کرده می‌توانم؟",placeholder:"پرسش خود را بنویسید…",send:"فرستادن",listen:"صحبت کنید",title:"راهنمای هوشمند قرآن",working:"در حال بررسی…",error:"خدمات هوش مصنوعی هنوز وصل نشده است. لطفاً بعداً دوباره کوشش کنید.",unsupported:"ورودی صوتی در این مرورگر کار نمی‌کند. اپ را مستقیم در سافاری یا کروم باز کنید، نه داخل یک اپ دیگر؛ یا پرسش خود را بنویسید."},
     ar:{name:"العربية",voice:"ar-SA",hello:"السلام عليكم. أنا مساعدك القرآني. كيف يمكنني مساعدتك؟",placeholder:"اكتب سؤالك…",send:"إرسال",listen:"تحدث",title:"المرشد القرآني الذكي",working:"جارٍ التفكير…",error:"خدمة الذكاء الاصطناعي غير متصلة بعد. حاول لاحقاً.",unsupported:"الإدخال الصوتي غير متاح في هذا المتصفح. يمكنك كتابة سؤالك."},
     ru:{name:"Русский",voice:"ru-RU",hello:"Мир вам! Я ваш помощник по Корану. Чем могу помочь?",placeholder:"Напишите свой вопрос…",send:"Отправить",listen:"Говорить",title:"Умный помощник по Корану",working:"Думаю…",error:"Сервис ИИ ещё не подключён. Попробуйте позже.",unsupported:"Голосовой ввод недоступен в этом браузере. Вы можете написать вопрос."}
   };
@@ -184,8 +184,8 @@
     const guideScript = document.createElement("script");
     const currentSrc = document.currentScript?.src || "";
     guideScript.src = currentSrc
-      ? currentSrc.replace(/quran-assistant\.js(\?.*)?$/, "dari-voice-guide.js?v=6")
-      : "dari-voice-guide.js?v=6";
+      ? currentSrc.replace(/quran-assistant\.js(\?.*)?$/, "dari-voice-guide.js?v=7")
+      : "dari-voice-guide.js?v=7";
     guideScript.defer = true;
     document.body.appendChild(guideScript);
   }
