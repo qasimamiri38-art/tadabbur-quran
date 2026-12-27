@@ -9,13 +9,12 @@
   const KEY = "tadabburAppLanguage";
   const LANGS = {
     prs: {name:"دری",dir:"rtl",t:{
-      language:"زبان برنامه",home:"خانه",reader:"قرآن",reflection:"تدبّر",
+      language:"زبان برنامه",home:"خانه",reader:"قرآن",
       enter:"📖 ورود به قرآن کریم",homeLead:"به سوی فهم، اندیشه و زندگی با کلام الله مجید",
       install:"نصب برنامه",surah:"انتخاب سوره",translation:"ترجمه",font:"رسم‌الخط قرآن",
       tafsir:"تفسیر",noTafsir:"بدون تفسیر",reciter:"قاری تلاوت:",tv:"📺 نمایش تلویزیونی",
       tvHelp:"📡 راهنمای اتصال تلویزیون",search:"جست‌وجو در آیات این سوره…",resume:"ادامه مطالعه",
-      playSurah:"▶ پخش کامل سوره",loading:"در حال بارگذاری قرآن…",reflectionTitle:"پنجرهٔ تدبّر",
-      reflectionLead:"از خواندن آیه تا اندیشیدن در پیام آن",
+      playSurah:"▶ پخش کامل سوره",loading:"در حال بارگذاری قرآن…",
       chooseLanguage:"انتخاب زبان برنامه",homeNow:"هم‌اکنون در تدبر القرآن",connectingLive:"در حال وصل‌شدن به شمارندهٔ زنده…",activeConnection:"اتصال فعال",translationLanguage:"زبان ترجمه",quranScript:"رسم‌الخط قرآن",chooseSurah:"انتخاب سوره",duaSearch:"جست‌وجوی دعا یا موضوع آن…",duaEmpty:"دعایی با این جست‌وجو پیدا نشد.",prayerLocation:"برای محاسبهٔ اوقات نماز، موقعیت مکانی را فعال کن.",getPrayerTimes:"دریافت اوقات نماز",memorizeTitle:"حفظ قرآن کریم",savedEmpty:"هنوز آیه‌ای نشان نشده است.",feedbackIntro:"نظر، پیشنهاد، انتقاد یا گزارش مشکل خود را با مدیریت برنامه شریک بسازید."
     ,homeAirplay:"📺 انتقال به تلویزیون · AirPlay",reciterLibraryTitle:"🎙️ کتابخانهٔ قاریان قرآن",reciterLibraryLead:"از میان چهار قاری، تلاوت دلخواهت را انتخاب کن.",seeReciters:"دیدن قاریان"
     }}
@@ -26,7 +25,7 @@
   try { localStorage.setItem(KEY, current); } catch {}
 
   const NAV_LABELS = {
-    prs:["🏠 خانه","📖 قرآن کریم","✨ پنجرهٔ تدبّر","🤲 دعاها","🕌 نماز و قبله","🎙️ کتابخانهٔ قاریان","حفظ قرآن","☆ آیات نشان‌شده","درباره و منابع","💬 نظریات و پیشنهادها"]
+    prs:["🏠 خانه","📖 قرآن کریم","🤲 دعاها","🕌 نماز و قبله","🎙️ کتابخانهٔ قاریان","حفظ قرآن","☆ آیات نشان‌شده","درباره و منابع","💬 نظریات و پیشنهادها"]
   };
   const PAGE_HEADINGS = {
     prs:{duas:"کتابخانهٔ دعاها",prayer:"اوقات نماز و اذان",reciters:"کتابخانهٔ قاریان",memorize:"حفظ قرآن کریم",saved:"آیات نشان‌شده",about:"درباره و منابع",feedback:"نظریات و پیشنهادها"}
@@ -76,9 +75,6 @@
     if(font) font.setAttribute("aria-label",t.font);
     const tafsir = document.getElementById("tafsir");
     if(tafsir && tafsir.options.length && tafsir.options[0].value==="") tafsir.options[0].text=t.noTafsir;
-    const reflectionTitle = document.querySelector("#reflection .reflection-hero h2");
-    if(reflectionTitle) reflectionTitle.textContent=t.reflectionTitle;
-    setText("#reflection .reflection-hero p",t.reflectionLead);
     const status = document.getElementById("status");
     if(status && /در حال بارگذاری قرآن/.test(status.textContent)) status.textContent=t.loading;
     const navButtons = document.querySelectorAll("#tadabburNavigation [data-page]");
