@@ -492,15 +492,6 @@
       if (seen.has(key)) button.remove();
       else seen.add(key);
     });
-    if (!nav.querySelector('button[data-page="tafsir-library"]')) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.page = "tafsir-library";
-      button.textContent = "📚 کتابخانه تفاسیر";
-      const reciters = nav.querySelector('button[data-page="reciters"]');
-      if (reciters) reciters.after(button);
-      else nav.append(button);
-    }
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", repairTafsirNavigation, { once: true });
