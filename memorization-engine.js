@@ -1,5 +1,9 @@
 
-/* تدبر القرآن — سیستم پویا برای درس حفظ تمام سوره‌ها و ۳۰ سپاره */
+/* تدبر القرآن — سیستم پویا برای درس حفظ تمام سوره‌ها و ۳۰ سپاره
+   قسیم 2026-12-27: صدای بخش حفظ قرآن از سه قاری است
+   (العفاسی، عبدالباسط، الحصری)؛ در بقیهٔ برنامه تنها قاری
+   استاد برکت‌الله سلیم است و تلاوت ایشان با ترجمهٔ دری
+   به شکل فایل‌های سپاره‌ای در بخش خودشان پخش می‌شود. */
 (() => {
   "use strict";
   const root = document.getElementById("memorize");
@@ -7,25 +11,55 @@
 
   const API = "https://api.alquran.cloud/v1";
   const $ = id => document.getElementById(id);
+  const RECITERS = [
+    { edition: "ar.alafasy", name: "مشاری العفاسی" },
+    { edition: "ar.abdulbasitmurattal", name: "استاد عبدالباسط عبدالصمد" },
+    { edition: "ar.husary", name: "استاد محمود خلیل الحصری" }
+  ];
   let verses = [], counts = {}, hidden = new Set();
+  let queue = null;        // {audio, urls, index, onDone, highlight}
+  let lowerAudio = null;   // {surah, edition, urls} preloaded for lower card
+  let lessonKey = "";
+
+  function storedReciter() {
+    try {
+      const saved = localStorage.getItem("tadabbur-memorize-reciter");
+      if (RECITERS.some(r => r.edition === saved)) return saved;
+    } catch (_) {}
+    return RECITERS[0].edition;
+  }
+  function reciterName(edition) {
+    const found = RECITERS.find(r => r.edition === edition);
+    return found ? found.name : edition;
+  }
+  function reciterOptions(selected) {
+    return RECITERS.map(r =>
+      `<option value="${r.edition}"${r.edition === selected ? " selected" : ""}>${r.name}</option>`
+    ).join("");
+  }
 
   const allSurahPanel = document.getElementById("allSurahMemorize");
-if (allSurahPanel) allSurahPanel.remove();
-root.innerHTML = `
+  if (allSurahPanel) allSurahPanel.remove();
+  root.innerHTML = `
     <div class="panel">
       <h2 style="color:var(--gold)">🎓 استاد حفظ القرآن</h2>
       <p>تمام قرآن را از راه سوره‌ها یا ۳۰ سپاره انتخاب کن و درس حفظ بساز.</p>
+      <p class="muted">در بخش حفظ قرآن، صدا از سه قاری است: مشاری العفاسی، استاد عبدالباسط عبدالصمد و استاد محمود خلیل الحصری. تلاوت استاد برکت‌الله سلیم با ترجمهٔ دری به شکل فایل‌های سپاره‌ای در بخش خودشان پخش می‌شود.</p>
       <div class="selectors">
-        <select id="memMode"><option value="surah">انتخاب سوره</option><option value="juz">انتخاب سپاره</option></select>
-        <select id="memSource"></select>
+        <select id="memMode" aria-label="انتخاب سوره یا سپاره"><option value="surah">انتخاب سوره</option><option value="juz">انتخاب سپاره</option></select>
+        <select id="memSource" aria-label="سوره یا سپاره"></select>
         <input id="memStart" type="number" min="1" value="1" aria-label="از شماره آیه">
         <input id="memEnd" type="number" min="1" value="5" aria-label="تا شماره آیه">
+        <select id="memReciter" aria-label="قاری بخش حفظ">${reciterOptions(storedReciter())}</select>
       </div>
       <p id="memHint" class="muted">شماره آغاز و پایان آیه را وارد کن.</p>
       <div class="tools">
         <button id="memLoad" class="primary">ساخت درس</button>
+        <button id="memPlay" class="primary">پخش درس ▶</button>
+        <button id="memStop">توقف</button>
       </div>
-      <p id="memStatus" class="status">یک سوره یا سپاره را انتخاب کن.</p>
+      <audio id="memAudio" controls preload="none" playsinline hidden style="width:100%;margin-top:8px"></audio>
+      <p id="memStatus" class="status" role="status">در حال بارگذاری سوره‌ها…</p>
     </div>
     <div class="panel" id="memLesson" hidden>
       <div class="tools" style="justify-content:space-between">
@@ -44,8 +78,35 @@ root.innerHTML = `
         <p id="memSaved" class="status">پیشرفت پس از پایان تمرین در همین دستگاه ثبت می‌شود.</p>
       </div>
     </div>`;
-if (allSurahPanel) root.append(allSurahPanel);
-  const mode = $("memMode"), source = $("memSource");
+  if (allSurahPanel) root.append(allSurahPanel);
+
+  const mode = $("memMode"), source = $("memSource"), reciter = $("memReciter");
+  const memAudio = $("memAudio");
+
+  /* ---- lower «حفظ قرآن کریم» card: three-reciter surah playback ---- */
+  let lower = null;
+  if (allSurahPanel) {
+    const box = document.createElement("div");
+    box.innerHTML = `
+      <div class="selectors">
+        <select id="memLowerReciter" aria-label="قاری بخش حفظ">${reciterOptions(storedReciter())}</select>
+      </div>
+      <div class="tools">
+        <button id="memLowerPlay" class="primary" type="button">پخش سوره ▶</button>
+        <button id="memLowerStop" type="button">توقف</button>
+      </div>
+      <audio id="memLowerAudio" controls preload="none" playsinline hidden style="width:100%;margin-top:8px"></audio>
+      <p id="memLowerStatus" class="status" role="status"></p>`;
+    const ayahsBox = allSurahPanel.querySelector("#allSurahAyahs");
+    if (ayahsBox) allSurahPanel.insertBefore(box, ayahsBox);
+    else allSurahPanel.append(box);
+    lower = {
+      select: $("memorizeSurah"),
+      reciter: $("memLowerReciter"),
+      audio: $("memLowerAudio"),
+      status: $("memLowerStatus")
+    };
+  }
 
   async function getData(url) {
     const response = await fetch(url);
@@ -55,18 +116,82 @@ if (allSurahPanel) root.append(allSurahPanel);
     return json.data ?? json;
   }
 
+  function stopQueue(silent) {
+    if (queue) {
+      const audio = queue.audio;
+      queue = null;
+      try { audio.pause(); } catch (_) {}
+      clearHighlight();
+    }
+    if (!silent) $("memStatus").textContent = "پخش درس متوقف شد.";
+  }
+  function clearHighlight() {
+    root.querySelectorAll("#memVerses .ayah").forEach(card => {
+      card.style.outline = "";
+    });
+  }
+  function highlight(index) {
+    clearHighlight();
+    const card = root.querySelectorAll("#memVerses .ayah")[index];
+    if (card) card.style.outline = "2px solid var(--gold)";
+  }
+
+  /* Play a list of ayah audio URLs in order on one element.
+     Called synchronously from the tap so iOS allows playback. */
+  function playUrls(audio, urls, statusEl, label, highlightIndex) {
+    if (!urls.length) {
+      statusEl.textContent = "فایل صوتی این درس دریافت نشد؛ دوباره «ساخت درس» را لمس کن.";
+      return;
+    }
+    stopQueue(true);
+    if (lower && audio !== lower.audio) { try { lower.audio.pause(); } catch (_) {} }
+    if (audio !== memAudio) { try { memAudio.pause(); } catch (_) {} }
+    queue = { audio, urls, index: 0 };
+    audio.hidden = false;
+    const step = () => {
+      if (!queue || queue.audio !== audio) return;
+      if (queue.index >= urls.length) {
+        queue = null;
+        clearHighlight();
+        statusEl.textContent = label + " تمام شد.";
+        return;
+      }
+      if (highlightIndex) highlight(queue.index);
+      audio.src = urls[queue.index];
+      statusEl.textContent = label + " — آیهٔ " + (queue.index + 1) + " از " + urls.length +
+        " با صدای " + reciterName(reciter.value) + "…";
+      const played = audio.play();
+      if (played && played.catch) {
+        played.catch(() => {
+          if (queue && queue.audio === audio) queue = null;
+          statusEl.textContent = "پخش شروع نشد؛ دکمهٔ پخش را دوباره لمس کن.";
+        });
+      }
+    };
+    audio.onended = () => {
+      if (!queue || queue.audio !== audio) return;
+      queue.index += 1;
+      step();
+    };
+    audio.onerror = () => {
+      if (!queue || queue.audio !== audio) return;
+      queue.index += 1;
+      if (queue.index < urls.length) step();
+      else {
+        queue = null;
+        statusEl.textContent = "فایل صوتی دریافت نشد؛ اتصال اینترنت را بررسی کن.";
+      }
+    };
+    step();
+  }
+
   async function fillSources() {
     source.replaceChildren();
     const total = mode.value === "surah" ? 114 : 30;
     if (mode.value === "surah") {
       try {
         const surahs = await getData(API + "/surah");
-        surahs.forEach(s => {
-          const o = document.createElement("option");
-          o.value = s.number;
-          o.textContent = s.number + " ـ " + s.name;
-          source.append(o);
-        });
+        surahs.forEach(s => addOption(s.number, s.number + " ـ " + s.name));
       } catch {
         for (let i = 1; i <= total; i++) addOption(i, "سوره " + i);
       }
@@ -93,21 +218,31 @@ if (allSurahPanel) root.append(allSurahPanel);
     const number = Number(source.value);
     const first = Number($("memStart").value);
     const last = Number($("memEnd").value);
+    const edition = reciter.value;
 
     if (!number || !Number.isInteger(first) || !Number.isInteger(last) || first < 1 || last < first) {
       $("memStatus").textContent = "شماره آغاز و پایان را درست وارد کن.";
       return;
     }
 
+    const key = [mode.value, number, first, last, edition].join(":");
+    lessonKey = key;
     $("memLoad").disabled = true;
     $("memStatus").textContent = "در حال دریافت آیات...";
 
     try {
       const isSurah = mode.value === "surah";
-      const data = await getData(
-        API + (isSurah ? "/surah/" + number : "/juz/" + number) + "/quran-uthmani"
-      );
-      const all = data.ayahs || [];
+      const base = API + (isSurah ? "/surah/" + number : "/juz/" + number);
+      const [textData, audioData] = await Promise.all([
+        getData(base + "/quran-uthmani"),
+        getData(base + "/" + edition).catch(() => null)
+      ]);
+      if (lessonKey !== key) return; // a newer selection superseded this load
+      const all = textData.ayahs || [];
+      const audioByGlobal = new Map();
+      (audioData?.ayahs || []).forEach(a => {
+        if (a.audio) audioByGlobal.set(Number(a.number), a.audio);
+      });
 
       const chosen = all.filter((a, i) => {
         const position = isSurah ? Number(a.numberInSurah) : i + 1;
@@ -116,7 +251,6 @@ if (allSurahPanel) root.append(allSurahPanel);
 
       if (!chosen.length) throw new Error("در این محدوده آیه‌ای پیدا نشد.");
 
-
       verses = chosen.map(a => {
         const sn = Number(a.surah?.number || number);
         return {
@@ -124,7 +258,8 @@ if (allSurahPanel) root.append(allSurahPanel);
           n: Number(a.numberInSurah),
           surah: sn,
           surahName: a.surah?.name || "سوره " + sn,
-          arabic: a.text
+          arabic: a.text,
+          audio: audioByGlobal.get(Number(a.number)) || ""
         };
       });
 
@@ -133,11 +268,14 @@ if (allSurahPanel) root.append(allSurahPanel);
       render();
 
       $("memLesson").hidden = false;
-      $("memTitle").textContent = (isSurah ? "درس سوره " : "درس سپاره ") + number;
-      $("memStatus").textContent = "درس آماده است؛ " + verses.length + " آیه دریافت شد.";
-
+      $("memTitle").textContent = (isSurah ? "درس سوره " : "درس سپاره ") + number +
+        " · " + reciterName(edition);
+      $("memStatus").textContent = "درس آماده است؛ " + verses.length +
+        " آیه دریافت شد. برای شنیدن، «پخش درس» را لمس کن.";
     } catch (e) {
-      $("memStatus").textContent = "درس بارگذاری نشد: " + e.message;
+      if (lessonKey === key) {
+        $("memStatus").textContent = "درس بارگذاری نشد: " + e.message;
+      }
     } finally {
       $("memLoad").disabled = false;
     }
@@ -166,9 +304,19 @@ if (allSurahPanel) root.append(allSurahPanel);
       ar.textContent = v.arabic;
       ar.hidden = hidden.has(i);
 
-
       const actions = document.createElement("div");
       actions.className = "actions";
+
+      const playOne = document.createElement("button");
+      playOne.textContent = "▶ پخش آیه";
+      playOne.onclick = () => {
+        if (!v.audio) {
+          $("memStatus").textContent = "فایل صوتی این آیه دریافت نشد؛ «ساخت درس» را دوباره لمس کن.";
+          return;
+        }
+        playUrls(memAudio, [v.audio], $("memStatus"), "پخش آیه", false);
+        highlight(i);
+      };
 
       const repeat = document.createElement("button");
       repeat.className = "primary";
@@ -181,16 +329,14 @@ if (allSurahPanel) root.append(allSurahPanel);
 
       const toggle = document.createElement("button");
       toggle.textContent = hidden.has(i) ? "نمایش آیه" : "پنهان‌کردن آیه";
-
       toggle.onclick = () => {
         if (hidden.has(i)) hidden.delete(i);
         else hidden.add(i);
-
         ar.hidden = hidden.has(i);
         toggle.textContent = hidden.has(i) ? "نمایش آیه" : "پنهان‌کردن آیه";
       };
 
-      actions.append(repeat, toggle);
+      actions.append(playOne, repeat, toggle);
       card.append(top, ar, actions);
       box.append(card);
     });
@@ -206,13 +352,95 @@ if (allSurahPanel) root.append(allSurahPanel);
       " · آیات تمرین‌شده: " + Object.keys(counts).length;
   }
 
-  mode.addEventListener("change", fillSources);
+  /* ---- lower card audio preload (so the play tap starts at once) ---- */
+  async function preloadLower() {
+    if (!lower || !lower.select) return;
+    const surah = Number(lower.select.value);
+    const edition = lower.reciter.value;
+    if (!surah) return;
+    if (lowerAudio && lowerAudio.surah === surah && lowerAudio.edition === edition) return;
+    try {
+      const data = await getData(API + "/surah/" + surah + "/" + edition);
+      const urls = (data.ayahs || []).map(a => a.audio).filter(Boolean);
+      if (urls.length) lowerAudio = { surah, edition, urls };
+    } catch (_) { /* play tap will retry and report */ }
+  }
+
+  function syncReciter(edition, fromLower) {
+    reciter.value = edition;
+    if (lower) lower.reciter.value = edition;
+    try { localStorage.setItem("tadabbur-memorize-reciter", edition); } catch (_) {}
+    stopQueue(true);
+    lowerAudio = null;
+    loadLesson();
+    preloadLower();
+  }
+
+  mode.addEventListener("change", async () => {
+    stopQueue(true);
+    await fillSources();
+    loadLesson();
+  });
+  source.addEventListener("change", () => { stopQueue(true); loadLesson(); });
+  $("memStart").addEventListener("change", loadLesson);
+  $("memEnd").addEventListener("change", loadLesson);
+  reciter.addEventListener("change", () => syncReciter(reciter.value, false));
   $("memLoad").addEventListener("click", loadLesson);
+  $("memPlay").addEventListener("click", () => {
+    const urls = verses.map(v => v.audio).filter(Boolean);
+    if (!verses.length || !urls.length) {
+      $("memStatus").textContent = "درس در حال آماده‌شدن است؛ چند لحظه بعد «پخش درس» را دوباره لمس کن.";
+      loadLesson();
+      return;
+    }
+    playUrls(memAudio, urls, $("memStatus"), "پخش درس", true);
+  });
+  $("memStop").addEventListener("click", () => stopQueue(false));
+
+  if (lower) {
+    lower.reciter.addEventListener("change", () => syncReciter(lower.reciter.value, true));
+    if (lower.select) {
+      lower.select.addEventListener("change", () => { lowerAudio = null; preloadLower(); });
+    }
+    $("memLowerPlay").addEventListener("click", () => {
+      const surah = Number(lower.select?.value);
+      if (!surah) {
+        lower.status.textContent = "اول یک سوره انتخاب کن.";
+        return;
+      }
+      if (lowerAudio && lowerAudio.surah === surah && lowerAudio.edition === lower.reciter.value) {
+        playUrls(lower.audio, lowerAudio.urls, lower.status, "پخش سوره", false);
+        return;
+      }
+      lower.status.textContent = "در حال دریافت صدای سوره…";
+      preloadLower().then(() => {
+        if (lowerAudio && lowerAudio.surah === surah) {
+          playUrls(lower.audio, lowerAudio.urls, lower.status, "پخش سوره", false);
+        } else {
+          lower.status.textContent = "صدای سوره دریافت نشد؛ اتصال اینترنت را بررسی کن و دوباره لمس کن.";
+        }
+      });
+    });
+    $("memLowerStop").addEventListener("click", () => {
+      stopQueue(true);
+      try { lower.audio.pause(); } catch (_) {}
+      lower.status.textContent = "پخش سوره متوقف شد.";
+    });
+    /* The inline script populates #memorizeSurah after this file runs;
+       wait for its value, then preload that surah's audio. */
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      if ((lower.select && Number(lower.select.value)) || tries > 20) {
+        clearInterval(timer);
+        preloadLower();
+      }
+    }, 500);
+  }
 
   $("memQuiz").addEventListener("click", () => {
     if (hidden.size) hidden.clear();
     else verses.forEach((_, i) => hidden.add(i));
-
     render();
     $("memStatus").textContent = hidden.size
       ? "آیات پنهان شدند؛ آن‌ها را از حفظ بخوان."
@@ -227,24 +455,21 @@ if (allSurahPanel) root.append(allSurahPanel);
   $("memFinish").addEventListener("click", () => {
     const key = "tadabbur-memorize-" + mode.value + "-" +
       source.value + "-" + $("memStart").value + "-" + $("memEnd").value;
-
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
-
     const record = {
       date: new Date().toISOString(),
       repetitions: total,
       practicedAyahs: Object.keys(counts).length,
       totalAyahs: verses.length
     };
-
     localStorage.setItem(key, JSON.stringify(record));
-
     $("memSaved").textContent =
       "پیشرفت ثبت شد: " + record.practicedAyahs +
       " از " + record.totalAyahs + " آیه تمرین شد؛ " +
       total + " تکرار.";
   });
 
-  fillSources();
+  /* Auto-load the default lesson (الفاتحة، آیات ۱ تا ۵) so the
+     memorize page is never empty like قسیم's screenshot. */
+  fillSources().then(loadLesson);
 })();
-
