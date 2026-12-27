@@ -4514,11 +4514,19 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       if (!stage) return;
       const applyImage = image => {
         if (!image || !stage.isConnected) return;
+        // Every surah gets its own look (Qasim, 2026-12-26): its own
+        // picture from the pool, its own colour light, and its own
+        // framing, so no two surahs look the same on screen.
+        const hue = (surahNumber * 47) % 360;
         stage.style.setProperty(
           "background-image",
-          'linear-gradient(180deg,rgba(2,8,20,.08),rgba(4,10,15,.16)),url("' + image + '")',
+          "linear-gradient(180deg,hsla(" + hue + ",45%,12%,.18),rgba(4,10,15,.22))," +
+          "radial-gradient(ellipse at " + (20 + (surahNumber * 13) % 60) + "% 30%,hsla(" + hue + ",70%,55%,.22),transparent 65%)," +
+          'url("' + image + '")',
           "important"
         );
+        stage.style.setProperty("background-position",
+          "center " + (35 + (surahNumber * 11) % 40) + "%", "important");
         stage.dataset.activeSurahImage = String(surahNumber);
       };
       applyImage(qvImageForSurah(surahNumber));
