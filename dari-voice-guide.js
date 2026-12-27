@@ -69,7 +69,7 @@
     micInvalidState:
       "میکروفون باز نشد؛ این از اجازهٔ میکروفون نیست. لطفاً سویچ بزرگ را یک بار دیگر لمس کنید تا فرمان صوتی دوباره آغاز شود.",
     recording: "حالا فرمان را بگویید. گوش می‌کنم.",
-    nowSpeak: "حالا فرمان را بگویید.",
+    nowSpeak: "گوش می‌کنم. فرمان خود را به دری بگویید.",
     heardNothing: "صدایی شنیده نشد. دوباره سویچ را لمس کنید و بعد از «حالا بگویید» فرمان را بگویید.",
     transcribing: "فرمان شما را می‌شنوم…",
     /* Default voice play is one continuous complete-surah file
@@ -98,6 +98,8 @@
     awake: "بله، بفرمایید. فرمان خود را بگویید.",
     thinking: "فکر می‌کنم…",
     silenceAgain: "صدایی شنیده نشد. لطفاً دوباره بگویید.",
+    sttFailed:
+      "صدای شما را گرفتم، اما تبدیل صدا به متن انجام نشد. لطفاً دوباره بگویید.",
     silenceClose:
       "صدایی شنیده نشد، پس رهنما را می‌بندم. برای فرمان تازه، دکمهٔ سبز را دوباره لمس کنید.",
     aiUnavailable:
@@ -196,7 +198,7 @@
     window.setTimeout(() => { liveRegion.textContent = text; }, 50);
   }
 
-  async function say(text) {
+  async function say(text, spokenText) {
     /* The microphone must be fully closed while the guide speaks:
      * recognition running over the guide voice hears the guide
      * itself, restarts with beeps, and can re-trigger commands —
@@ -204,7 +206,7 @@
      * re-opened explicitly after each spoken answer. */
     stopListening();
     setMicTracksEnabled(false);
-    lastSpokenText = text;
+    lastSpokenText = spokenText || text;
     setGuideStatus(
       text.length > 140 ? text.slice(0, 140) + "…" : text
     );
@@ -215,7 +217,7 @@
        * the guide voice, and the two overlapping voices sound like
        * choppy stuttering. The live region is only for short status
        * notes and for when no spoken voice is available. */
-      return await window.TadabburTranslationVoice.speakText(text);
+      return await window.TadabburTranslationVoice.speakText(spokenText || text);
     }
     announce(text);
     await delay(Math.min(8000, Math.max(1200, text.length * 70)));
@@ -269,8 +271,12 @@
       await say(TEXT.silenceClose);
       return toggleGuide(false, { byVoice: true });
     }
-    await say(TEXT.silenceAgain);
-    if (guideOpen) startListening();
+    /* Status says no sound was heard; the spoken retry cue is the
+     * bundled listening clip, so it starts at once instead of
+     * waiting on cloud TTS while the listener speaks into disabled
+     * tracks (screenshot 2026-12-27: «صدا: ابری» + silence). */
+    await say(TEXT.silenceAgain, TEXT.nowSpeak);
+    if (guideOpen) startListening({ noCue: true });
   }
 
   /* Speak a message AND show it as the status line. Plain say()
@@ -290,11 +296,12 @@
   let micDiagnosticText = "";
   let unlockDiagnosticText = "";
   let modeDiagnosticText = "";
+  let captureDiagnosticText = "";
   function renderDiagnostics() {
     const el = document.getElementById("tadabburDariGuideMicError");
     if (el) {
-      el.textContent = [micDiagnosticText, unlockDiagnosticText, modeDiagnosticText]
-        .filter(Boolean).join(" · ");
+      el.textContent = [micDiagnosticText, unlockDiagnosticText, modeDiagnosticText,
+        captureDiagnosticText].filter(Boolean).join(" · ");
     }
   }
   function setModeDiagnostic(mode) {
@@ -323,6 +330,23 @@
   function setUnlockDiagnostic(text) {
     unlockDiagnosticText = text || "";
     renderDiagnostics();
+  }
+
+  /* Capture diagnostic (Karem, 2026-12-27: «صدا را نمی‌گیرد» with
+   * only «صدایی شنیده نشد» on screen): which path listened, the
+   * loudest mic level seen, recorded size/duration, track state and
+   * the transcription result — so one screenshot locates the step
+   * instead of every failure looking like silence. */
+  function setCaptureDiagnostic(text) {
+    captureDiagnosticText = text || "";
+    renderDiagnostics();
+  }
+  function trackStateText(stream) {
+    const track = stream?.getAudioTracks?.()[0] || stream?.getTracks?.()[0];
+    if (!track) return "ترک: نیست";
+    return "ترک: " + track.readyState +
+      (track.enabled ? "/روشن" : "/خاموش") +
+      (track.muted ? "/بی‌صدا" : "");
   }
 
   function setHeardDiagnostic(text) {
@@ -366,6 +390,20 @@
         name === "AbortError") return TEXT.micBusy;
     if (name === "InvalidStateError") return TEXT.micInvalidState;
     return TEXT.micDenied;
+  }
+
+  /* One shared AudioContext for the level meter, created/resumed
+   * inside a tap. A fresh context created after the spoken cue is
+   * outside the gesture on iOS and can stay suspended, so the
+   * analyser reads zero forever and speech is never detected. */
+  let levelContext = null;
+  function primeLevelContext() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!levelContext) levelContext = new AudioCtx();
+      levelContext.resume?.().catch?.(() => {});
+    } catch (_) {}
   }
 
   function micStreamAlive() {
@@ -683,7 +721,13 @@
      * WebKit reject capture with InvalidStateError. */
     setAudioSessionForCapture();
     micStreamPromise = navigator.mediaDevices
-      .getUserMedia({ audio: true })
+      .getUserMedia({
+        audio: {
+          echoCancellation: { ideal: true },
+          noiseSuppression: { ideal: true },
+          autoGainControl: { ideal: true },
+        },
+      })
       .then((stream) => {
         micStream = stream;
         micBlocked = false;
@@ -1312,6 +1356,34 @@
     if (!guideOpen && !options.silentFail) { stopMicStream(); return; }
     setAudioSessionForCapture();
     setMicTracksEnabled(true);
+    /* Verify the track really came back: tracks stay disabled while
+     * the guide speaks, and a track that is still disabled, muted
+     * or ended records pure silence that looks exactly like the
+     * listener saying nothing. Give a muted track a moment, then
+     * re-acquire the stream once before recording silence. */
+    let track = stream.getAudioTracks?.()[0] || stream.getTracks()[0];
+    if (track && track.readyState === "live" && track.muted) {
+      await delay(600);
+      if (!guideOpen && !options.silentFail) { stopMicStream(); return; }
+      setMicTracksEnabled(true);
+      track = stream.getAudioTracks?.()[0] || stream.getTracks()[0];
+    }
+    if (!track || track.readyState !== "live" || track.muted) {
+      setCaptureDiagnostic("ضبط · " + trackStateText(stream) + " · میکروفون دوباره");
+      stopMicStream();
+      try {
+        stream = await requestMicrophone();
+        setMicTracksEnabled(true);
+        track = stream.getAudioTracks?.()[0] || stream.getTracks()[0];
+      } catch (error) {
+        micBlocked = true;
+        setMicDiagnostic(error?.name || "Error", "میکروفون");
+        if (!options.silentFail) return sayStatus(micErrorText(error));
+        return;
+      }
+      if (!guideOpen && !options.silentFail) { stopMicStream(); return; }
+    }
+    setCaptureDiagnostic("ضبط · " + trackStateText(stream));
     const mimeType = [
       "audio/mp4",
       "audio/webm;codecs=opus",
@@ -1342,6 +1414,15 @@
     recorderStream = stream;
     recorderCancelled = false;
     const chunks = [];
+    let recordStartedAt = 0;
+    let peakRms = 0;
+    const captureSummary = (blobSize, sttText) =>
+      "ضبط · اوج: " + Math.min(100, Math.round(peakRms * 320)) + "%" +
+      " · حجم: " + Math.round((blobSize || 0) / 1024) + "KB" +
+      " · مدت: " + (recordStartedAt
+        ? ((Date.now() - recordStartedAt) / 1000).toFixed(1) : "0") + "s" +
+      " · " + trackStateText(stream) +
+      (sttText ? " · STT: " + sttText : "");
     current.ondataavailable = (event) => {
       if (event.data && event.data.size) chunks.push(event.data);
     };
@@ -1358,6 +1439,7 @@
       setListeningUI(false);
       if (recorderCancelled) return;
       if (!chunks.length) {
+        setCaptureDiagnostic(captureSummary(0, "بدون داده"));
         return handleSilence();
       }
       announce(TEXT.transcribing);
@@ -1367,6 +1449,7 @@
           type: current.mimeType || mimeType || "audio/mp4",
         });
         if (blob.size < 800) {
+          setCaptureDiagnostic(captureSummary(blob.size, "فایل بسیار کوچک"));
           return handleSilence();
         }
         const audio = await blobToBase64(blob);
@@ -1383,29 +1466,46 @@
         } finally {
           window.clearTimeout(timeout);
         }
-        if (!response.ok) throw new Error("dari-stt " + response.status);
+        if (!response.ok) {
+          const error = new Error("dari-stt " + response.status);
+          error.name = "SttHttp" + response.status;
+          throw error;
+        }
         const data = await response.json().catch(() => null);
         const transcript = String(data?.text || "").trim();
         if (!transcript) {
+          /* Speech-level sound reached the microphone but no words
+           * came back: that is not silence — say so and listen
+           * again instead of telling the listener nothing was
+           * heard. True quiet keeps the silence path. */
+          setCaptureDiagnostic(captureSummary(blob.size, "خالی"));
+          if (peakRms > 0.02) {
+            consecutiveSilences = 0;
+            await say(TEXT.notUnderstood);
+            if (guideOpen) startListening({ noCue: true });
+            return;
+          }
           return handleSilence();
         }
+        setCaptureDiagnostic(captureSummary(blob.size, "متن"));
+        consecutiveSilences = 0;
         setHeardDiagnostic("شنیدم: " + transcript);
         noSpeechRestarts = 0;
         networkRestarts = 0;
         return handleCommand(transcript);
-      } catch (_) {
-        /* Function not deployed yet or unreachable: do not loop
-         * recording into a dead end — guide the listener to Safari,
-         * where SpeechRecognition works. A manual tap on the listen
-         * button retries the recorder path. */
-        sttUnavailable = true;
-        /* Vice versa: if browser recognition exists but was not the
-         * path that failed, try it once before giving up. */
-        if (guideOpen && !options.fromRecognition &&
-            (window.SpeechRecognition || window.webkitSpeechRecognition)) {
-          return startListening({ fromRecorder: true });
-        }
-        if (guideOpen) return sayStatus(TEXT.openInSafari);
+      } catch (error) {
+        /* The voice was captured; transcription failed (network,
+         * quota, CORS). Never report that as silence and never
+         * disable the recorder for the rest of the session: name
+         * the error in the diagnostic, say it honestly in Dari,
+         * and listen once more. */
+        setCaptureDiagnostic(
+          captureSummary(chunks.reduce((sum, c) => sum + c.size, 0),
+            "خطا " + (error?.name || "Error")));
+        setMicDiagnostic(error?.name || "Error", "STT");
+        if (!guideOpen) return;
+        await say(TEXT.sttFailed);
+        if (guideOpen) startListening({ noCue: true });
       }
     };
     announce(TEXT.recording);
@@ -1417,7 +1517,8 @@
           name: "InvalidStateError",
         });
       }
-      current.start();
+      recordStartedAt = Date.now();
+      current.start(1000);
     } catch (error) {
       recorder = null;
       micBlocked = true;
@@ -1428,28 +1529,28 @@
       return;
     }
     setListeningUI(true);
-    /* 10-second command window (was 6s — easy to miss after the long
-     * menu), ending early after speech followed by ~1.8s of silence.
-     * An analyser also drives the visible level bar/pulse so a
-     * sighted user can see the microphone hearing. Analyser failure
-     * (some iOS versions) simply leaves the fixed 10s window. */
-    let levelCtx = null;
+    /* 15-second command window, ending early only after speech was
+     * actually heard, at least 5 seconds have passed, and ~1.8s of
+     * quiet followed — never silence-stop before speech, so a slow
+     * start cannot cut the command off. An analyser also drives
+     * the visible level bar/pulse and records the peak level for
+     * the diagnostic. Analyser failure leaves the fixed window. */
     let levelTimer = null;
+    let levelSource = null;
     const stopRecorder = () => {
       if (levelTimer) window.clearInterval(levelTimer);
-      if (levelCtx) levelCtx.close?.().catch?.(() => {});
+      try { levelSource?.disconnect?.(); } catch (_) {}
       if (recorder === current && current.state !== "inactive") {
         try { current.stop(); } catch (_) {}
       }
     };
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        levelCtx = new AudioCtx();
-        levelCtx.resume?.().catch?.(() => {});
-        const analyser = levelCtx.createAnalyser();
+      primeLevelContext();
+      if (levelContext) {
+        const analyser = levelContext.createAnalyser();
         analyser.fftSize = 512;
-        levelCtx.createMediaStreamSource(stream).connect(analyser);
+        levelSource = levelContext.createMediaStreamSource(stream);
+        levelSource.connect(analyser);
         const data = new Uint8Array(analyser.fftSize);
         const startedAt = Date.now();
         let heardSpeech = false;
@@ -1461,13 +1562,14 @@
           const rms = Math.sqrt(sum / data.length);
           const bar = document.getElementById("tadabburDariGuideLevelBar");
           if (bar) bar.style.width = Math.min(100, Math.round(rms * 320)) + "%";
-          if (rms > 0.035) { heardSpeech = true; lastLoudAt = Date.now(); }
+          if (rms > peakRms) peakRms = rms;
+          if (rms > 0.02) { heardSpeech = true; lastLoudAt = Date.now(); }
           if (heardSpeech && Date.now() - lastLoudAt > 1800 &&
-              Date.now() - startedAt > 1200) stopRecorder();
+              Date.now() - startedAt > 5000) stopRecorder();
         }, 120);
       }
     } catch (_) { /* level meter is best-effort only */ }
-    recorderTimer = window.setTimeout(stopRecorder, 10000);
+    recorderTimer = window.setTimeout(stopRecorder, 15000);
   }
 
   /* Open the microphone. Recognition itself is single-shot, but the
@@ -1503,6 +1605,7 @@
      * started (onstart); before that the mic may still be refused. */
     setGuideStatus("میکروفون را باز می‌کنم…");
     current.onstart = () => {
+      setCaptureDiagnostic("شناخت · گوش می‌کنم");
       micBlocked = false;
       setMicDiagnostic("");
       announce(TEXT.recording);
@@ -1514,11 +1617,13 @@
       noSpeechRestarts = 0;
       networkRestarts = 0;
       const transcript = event.results[0][0].transcript;
+      setCaptureDiagnostic("شناخت · متن");
       setListeningUI(false);
       setHeardDiagnostic("شنیدم: " + transcript);
       handleCommand(transcript);
     };
     current.onerror = (event) => {
+      setCaptureDiagnostic("شناخت · خطا " + (event.error || "Error"));
       if (recognition === current) recognition = null;
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         if (options.silentFail && event.error === "not-allowed") {
@@ -1602,6 +1707,7 @@
   /* The on-screen listen button keeps its tap-to-start / tap-to-stop
    * behaviour for sighted helpers. */
   function listen() {
+    primeLevelContext();
     if (guideOpen && !recorder && !recognition) startRecitationKeepAlive();
     window.TadabburTranslationVoice?.prime?.();
     if (recorder) {
@@ -1859,6 +1965,7 @@
        * paused during the conversation, so the later continuous-
        * surah src swap is a continuation iOS accepts. */
       startRecitationKeepAlive();
+      primeLevelContext();
       setAudioSessionForCapture();
       /* Secure the microphone NOW, synchronously inside this tap
        * and before any speech: iOS Safari refuses getUserMedia
