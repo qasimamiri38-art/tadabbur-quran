@@ -12,10 +12,10 @@
       language:"زبان برنامه",home:"خانه",reader:"قرآن",
       enter:"📖 ورود به قرآن کریم",homeLead:"به سوی فهم، اندیشه و زندگی با کلام الله مجید",
       install:"نصب برنامه",surah:"انتخاب سوره",translation:"ترجمه",font:"رسم‌الخط قرآن",
-      reciter:"قاری تلاوت:",search:"جست‌وجو در آیات این سوره…",resume:"ادامه مطالعه",
-      playSurah:"▶ پخش کامل سوره",loading:"در حال بارگذاری قرآن…",
+      search:"جست‌وجو در آیات این سوره…",resume:"ادامه مطالعه",
+      loading:"در حال بارگذاری قرآن…",
       chooseLanguage:"انتخاب زبان برنامه",homeNow:"هم‌اکنون در تدبر القرآن",connectingLive:"در حال وصل‌شدن به شمارندهٔ زنده…",activeConnection:"اتصال فعال",translationLanguage:"زبان ترجمه",quranScript:"رسم‌الخط قرآن",chooseSurah:"انتخاب سوره",duaSearch:"جست‌وجوی دعا یا موضوع آن…",duaEmpty:"دعایی با این جست‌وجو پیدا نشد.",prayerLocation:"برای محاسبهٔ اوقات نماز، موقعیت مکانی را فعال کن.",getPrayerTimes:"دریافت اوقات نماز",memorizeTitle:"حفظ قرآن کریم"
-    ,reciterLibraryTitle:"🎙️ کتابخانهٔ قاریان قرآن",reciterLibraryLead:"از میان چهار قاری، تلاوت دلخواهت را انتخاب کن.",seeReciters:"دیدن قاریان"
+    ,reciterLibraryTitle:"🎙️ استاد برکت‌الله سلیم",reciterLibraryLead:"تلاوت کامل قرآن با ترجمهٔ دری، در ۳۰ سپاره.",seeReciters:"شنیدن تلاوت"
     }}
   };
   const current = "prs";
@@ -56,9 +56,7 @@
     setText("#prayerLocate",t.getPrayerTimes);
     setText("#memorize #allSurahMemorize > h2",t.memorizeTitle);
     setText("#install",t.install);
-    setText(".reciter-picker label",t.reciter);
     setText("#resume",t.resume);
-    setText("#playSurah",t.playSurah);
     const search = document.getElementById("search");
     if(search) search.placeholder=t.search;
     const surah = document.getElementById("surah");

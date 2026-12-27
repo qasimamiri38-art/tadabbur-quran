@@ -34,7 +34,7 @@
       type: typeof global.type === "string" ? global.type :
         (typeof first.type === "string" ? first.type : "full"),
       sound: typeof global.sound === "string" ? global.sound :
-        (typeof first.sound === "string" ? first.sound : "mishary")
+        (typeof first.sound === "string" ? first.sound : "madinah")
     };
 
     const wrap = document.createElement("div");
@@ -55,7 +55,6 @@
       </select>
       <label for="adhan-global-sound">صدای مؤذن مشترک</label>
       <select id="adhan-global-sound">
-        <option value="mishary">مشاری العفاسی</option>
         <option value="madinah">مدینه</option>
         <option value="makkah">مکه</option>
         <option value="istanbul">استانبول</option>
@@ -69,7 +68,9 @@
 
     $("adhan-global-enabled").checked = initial.enabled;
     $("adhan-global-type").value = initial.type;
-    $("adhan-global-sound").value = initial.sound;
+    $("adhan-global-sound").value =
+      initial.sound === "mishary" ? "madinah" : initial.sound;
+    if (!$("adhan-global-sound").value) $("adhan-global-sound").value = "madinah";
 
     function saveAll(showStatus) {
       const next = {

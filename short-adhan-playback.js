@@ -2,7 +2,7 @@
  * Foreground prayer-alert playback for Tadabbur Al-Quran.
  * Supports all alert types while the app is open:
  * full = play the selected Adhan to completion;
- * beep = play the selected Adhan recording briefly (14-second default cutoff (16 seconds for Mishary));
+ * beep = play the selected Adhan recording briefly (14-second default cutoff);
  * vibration = vibrate when the browser/device supports it;
  * silent = show a quiet on-screen reminder;
  * none = do nothing.
@@ -19,11 +19,9 @@
   // First-pass short alert cutoff. Reciter pacing varies, so verify this
   // against the selected recordings before treating it as an exact two-Takbir clip.
   const SHORT_ADHAN_SECONDS = 14;
-  // Mishary's recording is paced more slowly; extend only this voice.
-  const SHORT_ADHAN_SECONDS_BY_SOUND = { mishary: 25 };
+  const SHORT_ADHAN_SECONDS_BY_SOUND = {};
 
   const audioFiles = {
-    mishary: "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Mishary_Al_Afasy_-_HQ_(مشاري_العفاسي).mp3",
     madinah: "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Adhan_Al_Haram_Al_Madani_-_Al_Madinah_1_(أذان_الحرم_المدني_-_المدينة_المنورة).mp3",
     makkah: "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Ali_Ibn_Ahmad_Mala_1_-_Al_Haram_Al_Maki_(علي_بن_أحمد_ملا_-_الحرم_المكي).mp3",
     istanbul: "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Adhan_Turkey_1_(أذان_تركيا).mp3",
@@ -33,7 +31,6 @@
   };
 
   const fajrFiles = {
-    mishary: "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Mishary_Rashid_Alafasy_3_-_Fajr_Kuwait_(مشاري_راشد_العفاسي_-_فجر_الكويت).mp3",
     madinah: "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Adhan_Fajr_Al_Haram_Al_Madani_(أذان_الفجر_الحرم_المدني).mp3",
     makkah: "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Adhan_Fajr_Al_Haram_Al_Maki_(أذان_الفجر_الحرم_المكي).mp3",
     istanbul: "https://konyacami.com/ses_dosya/saba-makamindasabah-ezan-abdulkadir-sehitoglu.mp3"
@@ -177,7 +174,7 @@
         try {
           const cache = await caches.open("tadabbur-quran-v86");
           const uniqueUrls = [...new Set(PRAYERS.map(prayer => {
-            const sound = document.getElementById("adhan-sound-" + prayer)?.value || "mishary";
+            const sound = document.getElementById("adhan-sound-" + prayer)?.value || "madinah";
             return selectedSource(prayer, sound);
           }))];
           for (let i = 0; i < uniqueUrls.length; i++) {
@@ -227,7 +224,7 @@
         const settings = read(SETTINGS_KEY);
         settings[prayer] = settings[prayer] || {};
         settings[prayer].type = type.value;
-        settings[prayer].sound = sound ? sound.value : "mishary";
+        settings[prayer].sound = sound ? sound.value : "madinah";
         const enabledControl = document.getElementById("adhan-enabled-" + prayer);
         settings[prayer].enabled = enabledControl
           ? enabledControl.checked
@@ -313,7 +310,7 @@
   function selectedSource(prayer, sound) {
     return prayer === "Fajr" && fajrFiles[sound]
       ? fajrFiles[sound]
-      : (audioFiles[sound] || audioFiles.mishary);
+      : (audioFiles[sound] || audioFiles.madinah);
   }
 
   function stopCurrentAudio() {
@@ -365,7 +362,7 @@
       return Promise.resolve(false);
     }
 
-    const sound = item.sound || "mishary";
+    const sound = item.sound && item.sound !== "mishary" ? item.sound : "madinah";
     pauseQuranPlayersForAdhan();
     stopCurrentAudio();
     // Full Adhan playback must never inherit a loop setting from the page.
