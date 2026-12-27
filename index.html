@@ -56,13 +56,13 @@ select {
 }
 </style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#09251c"><meta name="description" content="قرآن کریم با تلاوت و تفسیر برای تدبر"><link rel="preconnect" href="https://verses.quran.foundation" crossorigin><link rel="preload" href="https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#09251c"><meta name="description" content="قرآن کریم با تلاوت برای تدبر"><link rel="preconnect" href="https://verses.quran.foundation" crossorigin><link rel="preload" href="https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
 <title>تدبّر القرآن</title>
 <style>
-:root{color-scheme:dark;--bg:#0b100f;--page-bg:#0b100f;--panel:#17211b;--gold:#d8b66b;--ink:#f5eddd;--muted:#a9b3aa;--line:#51452d;--green:#164b36;--arabic-color:#fff4dd;--translation-color:#e6dcc8;--tafsir-color:#d6dccc}
+:root{color-scheme:dark;--bg:#0b100f;--page-bg:#0b100f;--panel:#17211b;--gold:#d8b66b;--ink:#f5eddd;--muted:#a9b3aa;--line:#51452d;--green:#164b36;--arabic-color:#fff4dd;--translation-color:#e6dcc8}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#14271e,#0b100f 48rem);color:var(--ink);font-family:"Noto Sans Arabic",Arial,sans-serif}
 header{text-align:center;padding:calc(20px + env(safe-area-inset-top)) 16px 18px;background:linear-gradient(135deg,#0e2b20,#142018);border-bottom:1px solid var(--gold)}
 .logo{width:88px;height:88px;margin:auto auto 8px;border:2px solid var(--gold);border-radius:24px;display:grid;place-items:center;background:#080b09;color:var(--gold);font-size:46px}
@@ -148,9 +148,8 @@ header h1{font-size:clamp(30px,7vw,40px);line-height:1.45;text-shadow:0 2px 10px
 /* فونت مصحف عثمانی برای متن آیات حفظ می‌شود؛ رابط کاربری از Noto Sans Arabic استفاده می‌کند. */
 #quranFont{flex:1 1 100%;width:100%;min-width:0}
 .translation{border-top:1px solid var(--line);padding-top:10px;line-height:2;font-size:17px;color:var(--translation-color)}
-.tafsir{margin-top:10px;padding:12px;background:#111a15;border-radius:10px;line-height:2;white-space:pre-wrap;color:var(--tafsir-color)}
 
-.tafsir[hidden],.hidden{display:none!important}
+.hidden{display:none!important}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0;line-height:2}
 .empty{text-align:center;color:var(--muted);padding:28px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
@@ -188,7 +187,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
   main { max-width: 1200px; padding: 28px; }
   .ayah { padding: 26px; margin: 18px 0; }
   .arabic { font-size: 38px; }
-  .translation, .tafsir { font-size: 19px; }
+  .translation { font-size: 19px; }
 }
 
 /* صفحهٔ بزرگ */
@@ -196,7 +195,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
   main { max-width: none; width: 100%; padding: 20px; }
   h1 { font-size: 42px; }
   .arabic { font-size: 46px; line-height: 2.3; }
-  .translation, .tafsir { font-size: 23px; }
+  .translation { font-size: 23px; }
   button, select, input { font-size: 20px; padding: 14px; }
 }
 
@@ -539,11 +538,6 @@ body.quran-glass-page #reader .translation{
   background:rgba(3,12,25,.30);
   -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
   line-height:2.05;
-}
-body.quran-glass-page #reader .tafsir{
-  border:1px solid rgba(231,198,131,.24);
-  background:rgba(3,12,25,.42);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
 }
 body.quran-glass-page #reader audio{
   width:100%;margin:12px 0;padding:8px;
@@ -925,9 +919,6 @@ setTimeout(() => {
 
 
   <select id="quranFont" aria-label="رسم‌الخط قرآن"><option value="uthmanic" selected>عثمانی (حفص)</option><option value="indopak">هندی ـ پاکستانی (حفص نستعلیق)</option><option value="tajweed">مصحف تجویدی (حفص)</option><option value="mushaf">مصحف مدینه (حفص)</option></select>
-  <select id="tafsir">
-    <option value="">بدون تفسیر</option>
-  </select>
 </div>
 <div class="tools">
   <div class="reciter-picker">
@@ -1070,8 +1061,8 @@ setTimeout(() => {
 
     <div class="about-trust">
       <h3>امانت علمی و شفافیت منابع</h3>
-      <p>متن عربی قرآن اصل است. ترجمه، برگردان انسانی معنا و تفسیر، شرح و توضیح آیات است. این سه را از یکدیگر جدا نگه می‌داریم و منابع را روشن معرفی می‌کنیم.</p>
-      <p>نام مترجم، مفسر، نسخهٔ داده و مجوز هر منبع باید همراه همان محتوا بررسی و معرفی شود. پیوندهای این صفحه برای دسترسی به منابع اصلی فراهم شده‌اند.</p>
+      <p>متن عربی قرآن اصل است و منابع آن روشن معرفی می‌شوند.</p>
+      <p>نسخهٔ داده و مجوز هر منبع باید همراه همان محتوا بررسی و معرفی شود. پیوندهای این صفحه برای دسترسی به منابع اصلی فراهم شده‌اند.</p>
       <p class="source-note">برای دریافت داده‌ها و پخش صوت از منابع بیرونی، اتصال اینترنت لازم است.</p>
     </div>
   </div>
@@ -1603,7 +1594,7 @@ function status(message){
   const el=$("status");
   if(el) el.textContent=message;
 }
-let surahs=[], verses=[], tafsirId="", fontSize=30, verseObserver=null;
+let surahs=[], verses=[], fontSize=30, verseObserver=null;
 let tajweedBundlePromise=null, tajweedBundle=null;
 const TAJWEED_BASE="https://raw.githubusercontent.com/quran-ws/quran-tajweed/v0.4.3/";
 async function loadTajweedBundle(){
@@ -1748,10 +1739,6 @@ document.querySelectorAll(".reciter-choice").forEach(button => {
     alert("قاری انتخاب شد: " + name);
   };
 });
-const localTafsir={
-1:"«المص»از حروف مقطعهٔ آغاز سوره است. مفسران دربارهٔ معنای آن دیدگاه‌های گوناگون دارند و علم کامل به مراد نهایی آن نزد خداوند است.",
-2:"این کتاب بر پیامبر نازل شده است. آیه پیامبر را به استواری در رساندن پیام وحی دعوت می‌کند. قرآن برای هشدار دادن به مردم و یادآوری برای مؤمنان نازل شده است. پیام آن مسئولیت، آگاهی و پایداری در راه حق است."
-};
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 async function api(path) {
@@ -1808,30 +1795,6 @@ async function loadAllSurahMemorize() {
 
 
 function option(sel,v,t){const o=document.createElement("option");o.value=v;o.textContent=t;sel.append(o)}
-async function initEditions() {
-  const tafsirSelect = $("tafsir");
-
-  const [tf] = await Promise.allSettled([
-    api("/edition?format=text&language=fa&type=tafsir")
-  ]);
-
-
-  if (tafsirSelect) {
-    tafsirSelect.replaceChildren();
-    option(tafsirSelect, "", "بدون نمایش تفسیر");
-
-    if (tf.status === "fulfilled" && tf.value.length) {
-      tf.value.forEach(e =>
-        option(tafsirSelect, e.identifier, e.name)
-      );
-    }
-
-    option(tafsirSelect, "local-araf-1-2", "تدبر اعراف ۱ و ۲");
-    tafsirSelect.value = "local-araf-1-2";
-  }
-
-  tafsirId = "local-araf-1-2";
-}
 let localQuranBundlePromise = null;
 async function loadLocalQuranBundle() {
   if (!localQuranBundlePromise) {
@@ -1895,17 +1858,14 @@ async function loadSurah() {
     ? "https://quran-json.risanb.com/text/" + scriptId + "/chapters/" + n + ".json"
     : null;
 
-  // Keep Arabic text independent from translation, tafsir, and optional font providers.
+  // Keep Arabic text independent from optional font providers.
   const requests = await Promise.allSettled([
     api("/surah/" + n + "/editions/quran-uthmani"),
     scriptUrl ? fetch(scriptUrl).then(response => {
       if (!response.ok) throw new Error("رسم‌الخط انتخاب‌شده دریافت نشد");
       return response.json();
     }) : Promise.resolve(null),
-    tajweedMode ? loadTajweedBundle() : Promise.resolve(null),
-    tafsirId && tafsirId !== "local-araf-1-2"
-      ? api("/surah/" + n + "/editions/" + encodeURIComponent(tafsirId))
-      : Promise.resolve(null)
+    tajweedMode ? loadTajweedBundle() : Promise.resolve(null)
   ]);
 
   let arabicAyahs = [];
@@ -1937,9 +1897,6 @@ async function loadSurah() {
 
   const scriptVerses = requests[1]?.status === "fulfilled" ? requests[1].value?.verses : null;
   const tajweedData = requests[2]?.status === "fulfilled" ? requests[2].value : null;
-  const tafsirValue = requests[3]?.status === "fulfilled" ? requests[3].value : null;
-  const tafsirEditions = Array.isArray(tafsirValue) ? tafsirValue : [tafsirValue];
-  const tf = tafsirEditions.find(x => x?.edition?.identifier === tafsirId) || tafsirEditions[0];
   const canUseScript = Boolean(scriptId && Array.isArray(scriptVerses) && scriptVerses.length === arabicAyahs.length);
   const canUseTajweed = Boolean(tajweedMode && tajweedData?.edition?.ayahs && tajweedData?.annotations?.spans);
 
@@ -1949,9 +1906,7 @@ async function loadSurah() {
       global: a.global, n: a.n, surah: n,
       arabic: canUseTajweed ? tajweedData.edition.ayahs[key]
         : canUseScript ? scriptVerses[a.n - 1].text : a.arabic,
-      tajweedSpans: canUseTajweed ? (tajweedData.annotations.spans[key] || []) : null,
-      tafsir: tf?.ayahs?.[a.n - 1]?.text ||
-        (n === 7 && tafsirId === "local-araf-1-2" ? localTafsir[String(a.n)] : "") || ""
+      tajweedSpans: canUseTajweed ? (tajweedData.annotations.spans[key] || []) : null
     };
   });
 
@@ -2040,7 +1995,6 @@ content.append(ar);
 
 
 card.append(top,content);
-  if(v.tafsir){const b=document.createElement("button");b.style.marginTop="10px";b.textContent="نمایش تفسیر";const t=document.createElement("div");t.className="tafsir";t.hidden=true;t.textContent=v.tafsir||"متن تفسیر برای این آیه در پاسخ منبع موجود نیست.";b.onclick=()=>{t.hidden=!t.hidden;b.textContent=t.hidden?"نمایش تفسیر":"بستن تفسیر"};card.append(b,t)}
   $("verses").append(card);
  });
  if(verseObserver)verseObserver.disconnect();
@@ -2710,13 +2664,6 @@ if(quranFontControl){
 }
 $("surah").onchange=()=>{if(activePlaybackGlobal!==null)stopQuranPlayback("با تغییر سوره، تلاوت قبلی متوقف شد.");$("search").value="";loadSurah()};
 
-const tafsirControl=$("tafsir");
-if(tafsirControl){
-  tafsirControl.onchange=()=>{
-    tafsirId=tafsirControl.value;
-    loadSurah();
-  };
-}
 $("search").oninput=render;$("larger").onclick=()=>{fontSize=Math.min(46,fontSize+2);document.querySelectorAll(".arabic").forEach(x=>x.style.fontSize=fontSize+"px")};
 $("smaller").onclick=()=>{fontSize=Math.max(22,fontSize-2);document.querySelectorAll(".arabic").forEach(x=>x.style.fontSize=fontSize+"px")};
 $("playSurah").onclick=async()=>{
@@ -2738,7 +2685,7 @@ $("playSurah").onclick=async()=>{
 $("resume").onclick=()=>{const x=read("tadabbur-last",null);if(x){$("surah").value=x.surah;loadSurah().then(()=>document.getElementById("ayah-"+x.surah+"-"+x.ayah)?.scrollIntoView({behavior:"smooth"}))}};
 let installEvent=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e;$("install").hidden=false});
 $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await installEvent.userChoice;installEvent=null;$("install").hidden=true}};
-(async()=>{try{await initEditions();await initSurahs();await initAllSurahMemorize();await loadSurah()}catch(e){status("اتصال به منبع قرآن برقرار نشد: "+e.message)}})();
+(async()=>{try{await initSurahs();await initAllSurahMemorize();await loadSurah()}catch(e){status("اتصال به منبع قرآن برقرار نشد: "+e.message)}})();
 // Service Worker registration is coordinated with OneSignal initialization above
 // to avoid concurrent registrations of the same worker and scope.
 // بازی تعاملی حفظ قرآن
@@ -3655,9 +3602,9 @@ delete audio.dataset.barakatJuz;
 </script>
 <!-- <script src="./qari-audio-fix.js"></script> -->
 <script src="./qari-audio-fix.js"></script>
-<script src="./qari-list-design.js?v=11"></script>
+<script src="./qari-list-design.js?v=12"></script>
 <script src="./qibla-compass-fix.js"></script>
-<script src="./reading-mode.js?v=2"></script>
+<script src="./reading-mode.js?v=3"></script>
 <script src="./memorization-engine.js?v=2"></script>
 <script src="./qari-lesson.js?v=2"></script>
 <script src="./prayer-auto-setup.js"></script>
@@ -3855,7 +3802,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 })();
 
 </script>
-<script src="./app-language.js?v=11"></script>
+<script src="./app-language.js?v=12"></script>
 <script src="./dua-language.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
 <script src="./presence-counter.js?v=5"></script>

@@ -12,7 +12,7 @@
       language:"زبان برنامه",home:"خانه",reader:"قرآن",
       enter:"📖 ورود به قرآن کریم",homeLead:"به سوی فهم، اندیشه و زندگی با کلام الله مجید",
       install:"نصب برنامه",surah:"انتخاب سوره",translation:"ترجمه",font:"رسم‌الخط قرآن",
-      tafsir:"تفسیر",noTafsir:"بدون تفسیر",reciter:"قاری تلاوت:",search:"جست‌وجو در آیات این سوره…",resume:"ادامه مطالعه",
+      reciter:"قاری تلاوت:",search:"جست‌وجو در آیات این سوره…",resume:"ادامه مطالعه",
       playSurah:"▶ پخش کامل سوره",loading:"در حال بارگذاری قرآن…",
       chooseLanguage:"انتخاب زبان برنامه",homeNow:"هم‌اکنون در تدبر القرآن",connectingLive:"در حال وصل‌شدن به شمارندهٔ زنده…",activeConnection:"اتصال فعال",translationLanguage:"زبان ترجمه",quranScript:"رسم‌الخط قرآن",chooseSurah:"انتخاب سوره",duaSearch:"جست‌وجوی دعا یا موضوع آن…",duaEmpty:"دعایی با این جست‌وجو پیدا نشد.",prayerLocation:"برای محاسبهٔ اوقات نماز، موقعیت مکانی را فعال کن.",getPrayerTimes:"دریافت اوقات نماز",memorizeTitle:"حفظ قرآن کریم"
     ,reciterLibraryTitle:"🎙️ کتابخانهٔ قاریان قرآن",reciterLibraryLead:"از میان چهار قاری، تلاوت دلخواهت را انتخاب کن.",seeReciters:"دیدن قاریان"
@@ -67,8 +67,6 @@
     if(translation && translation.options.length) translation.setAttribute("aria-label",t.translation);
     const font = document.getElementById("quranFont");
     if(font) font.setAttribute("aria-label",t.font);
-    const tafsir = document.getElementById("tafsir");
-    if(tafsir && tafsir.options.length && tafsir.options[0].value==="") tafsir.options[0].text=t.noTafsir;
     const status = document.getElementById("status");
     if(status && /در حال بارگذاری قرآن/.test(status.textContent)) status.textContent=t.loading;
     const navButtons = document.querySelectorAll("#tadabburNavigation [data-page]");
