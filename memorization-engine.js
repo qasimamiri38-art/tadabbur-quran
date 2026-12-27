@@ -6,7 +6,6 @@
   if (!root) return;
 
   const API = "https://api.alquran.cloud/v1";
-  const DARI = "https://quranenc.com/api/v1/translation/sura/dari_badkhashani/";
   const $ = id => document.getElementById(id);
   let verses = [], counts = {}, hidden = new Set(), playAll = false;
 
@@ -92,15 +91,6 @@ if (allSurahPanel) root.append(allSurahPanel);
       ? "شماره آیه آغاز و پایان را در همین سوره وارد کن."
       : "برای سپاره، شماره آیه آغاز و پایان همان سپاره را وارد کن.";
   }
-  async function getDari(surahNo) {
-    try {
-      const data = await getData(DARI + surahNo);
-      const rows = Array.isArray(data) ? data : (data.result || data.translations || []);
-      return new Map(rows.map(x => [Number(x.aya), x.translation || ""]));
-    } catch {
-      return new Map();
-    }
-  }
 
   async function loadLesson() {
     const number = Number(source.value);
@@ -113,7 +103,7 @@ if (allSurahPanel) root.append(allSurahPanel);
     }
 
     $("memLoad").disabled = true;
-    $("memStatus").textContent = "در حال دریافت آیات و ترجمه دری...";
+    $("memStatus").textContent = "در حال دریافت آیات...";
 
     try {
       const isSurah = mode.value === "surah";
@@ -129,12 +119,6 @@ if (allSurahPanel) root.append(allSurahPanel);
 
       if (!chosen.length) throw new Error("در این محدوده آیه‌ای پیدا نشد.");
 
-      const surahNumbers = [...new Set(chosen.map(a => Number(a.surah?.number || number)))];
-      const translations = new Map();
-
-      await Promise.all(
-        surahNumbers.map(async n => translations.set(n, await getDari(n)))
-      );
 
       verses = chosen.map(a => {
         const sn = Number(a.surah?.number || number);
@@ -143,8 +127,7 @@ if (allSurahPanel) root.append(allSurahPanel);
           n: Number(a.numberInSurah),
           surah: sn,
           surahName: a.surah?.name || "سوره " + sn,
-          arabic: a.text,
-          translation: translations.get(sn)?.get(Number(a.numberInSurah)) || ""
+          arabic: a.text
         };
       });
 
@@ -189,10 +172,6 @@ if (allSurahPanel) root.append(allSurahPanel);
       ar.textContent = v.arabic;
       ar.hidden = hidden.has(i);
 
-      const tr = document.createElement("p");
-      tr.className = "translation";
-      tr.textContent = v.translation || "ترجمه دری برای این آیه در دسترس نیست.";
-      tr.hidden = hidden.has(i);
 
       const actions = document.createElement("div");
       actions.className = "actions";
@@ -219,7 +198,7 @@ if (allSurahPanel) root.append(allSurahPanel);
       };
 
       actions.append(repeat, toggle);
-      card.append(top, ar, tr, actions);
+      card.append(top, ar, actions);
       box.append(card);
     });
 
