@@ -139,7 +139,7 @@
   $("tadabburAiForm").addEventListener("submit",async e=>{
     e.preventDefault(); const input=$("tadabburAiInput"); const message=input.value.trim(); if(!message)return;
     input.value=""; addMessage(message,"user");
-    const normalized = value => String(value||"").normalize("NFKD").replace(/[ً-ٰٟـ]/g,"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+    const normalized = value => String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").replace(/ـ/g,"").replace(/ٱ/g,"ا").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/ة/g,"ه").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
     const commandText = normalized(message);
     const asksToPlay = /(?:پخش|بخوان|تلاوت|play|recite|تشغيل)/i.test(commandText);
     const surahSelect = document.getElementById("surah");
@@ -184,8 +184,8 @@
     const guideScript = document.createElement("script");
     const currentSrc = document.currentScript?.src || "";
     guideScript.src = currentSrc
-      ? currentSrc.replace(/quran-assistant\.js(\?.*)?$/, "dari-voice-guide.js?v=23")
-      : "dari-voice-guide.js?v=23";
+      ? currentSrc.replace(/quran-assistant\.js(\?.*)?$/, "dari-voice-guide.js?v=24")
+      : "dari-voice-guide.js?v=24";
     guideScript.defer = true;
     document.body.appendChild(guideScript);
   }
