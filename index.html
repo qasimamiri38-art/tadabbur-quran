@@ -3432,7 +3432,7 @@ async function playAudio(number, options = {}) {
               new Promise((resolve) => setTimeout(() => {
                 translationTimedOut = true;
                 resolve();
-              }, 15000)),
+              }, 60000)),
             ]);
             if (translationTimedOut) {
               /* Skip the translation, never stall the recitation. */
@@ -3451,6 +3451,17 @@ async function playAudio(number, options = {}) {
       };
       schedulePreEndTransition(() => { advanceAfterAyah(); });
       a.onended = () => { advanceAfterAyah(); };
+      /* Warm this ayah's spoken translation (text + cloud audio)
+       * while the qari recites, and the next ayah's too, so the
+       * translation starts at once when the ayah ends. */
+      try {
+        window.TadabburTranslationVoice?.prefetchAyah?.(Number(v.surah), Number(v.n));
+        const nextVerse = verses[index + 1];
+        if (nextVerse) {
+          window.TadabburTranslationVoice?.prefetchAyah?.(
+            Number(nextVerse.surah), Number(nextVerse.n));
+        }
+      } catch (_) {}
       a.onerror = () => {
         if (failureHandled) return;
         failureHandled = true;
@@ -5888,7 +5899,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./tv-cast-config.js?v=1"></script>
 <script src="./tv-connect.js?v=13"></script>
 <script src="./translation-library.js?v=8"></script>
-<script src="./quran-translation-voice.js?v=17"></script>
+<script src="./quran-translation-voice.js?v=18"></script>
 <script src="./app-language.js?v=5"></script>
 <script src="./dua-language.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>

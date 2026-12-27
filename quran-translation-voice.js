@@ -318,9 +318,15 @@
         return blob;
       } catch (error) {
         lastError = error;
+        /* 429 = quota exhausted (free tier is ~10 requests/day):
+         * retrying twice more only burns quota and delays the
+         * device-voice fallback by ~6 s, so the spoken translation
+         * starts late and can be cut by the player's bounded wait
+         * (Qasim, 2026-12-27: «ترجمهٔ شنیدنی درست نیست»). Fail fast
+         * on 429; transient gateway errors still retry. */
         const retryable =
           error?.name === "AbortError" ||
-          [429, 500, 502, 503, 504].includes(error?.status);
+          [500, 502, 503, 504].includes(error?.status);
         if (!retryable) break;
       } finally {
         window.clearTimeout(timer);
@@ -465,12 +471,15 @@
       }
       if (played) noteVoicePath("cloud");
       return played;
-    } catch (_) {
+    } catch (error) {
       // Quota exhausted or network problem: fall back to the device
-      // voice for this utterance and retry the cloud in a minute
-      // (the Gemini quota window is per-minute, not five). Cached
-      // fixed texts still play from Cache Storage meanwhile.
-      cloudUnavailableUntil = Date.now() + 60 * 1000;
+      // voice for this utterance. A 429 means the daily quota is
+      // gone, so do not probe the cloud again for ten minutes —
+      // every probe is another failed request before the device
+      // voice can start. Cached fixed texts still play from Cache
+      // Storage meanwhile.
+      cloudUnavailableUntil = Date.now() +
+        (error?.status === 429 ? 10 * 60 * 1000 : 60 * 1000);
       return false;
     }
   }
@@ -583,6 +592,18 @@
 
   /* ---------- Dari translation for every ayah of all 114 surahs ---------- */
 
+  /* Written translations carry parenthetical explanations, e.g.
+   * «بسیار بخشنده (و) بسیار مهربان است». Read aloud, the brackets
+   * are pronounced as pauses/«پرانتز» and break the sentence for a
+   * blind listener. Keep the words, drop the bracket marks. */
+  function cleanForSpeech(text) {
+    return String(text || "")
+      .replace(/[()\[\]{}«»]/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/\s+([.!؟?؛،])/g, "$1")
+      .trim();
+  }
+
   async function translationFor(surah, ayah) {
     if (!translationCache.has(surah)) {
       const pending = (async () => {
@@ -623,8 +644,33 @@
     },
     async speakAyah(surah, ayah) {
       if (!enabled) return;
-      const text = await translationFor(Number(surah), Number(ayah));
-      await speak(text);
+      const text = cleanForSpeech(
+        await translationFor(Number(surah), Number(ayah)));
+      /* Long ayahs (e.g. Al-Baqarah 282, 1272 chars) exceed the
+       * cloud endpoint's 1200-char limit and used to fail straight
+       * to the device voice; speak them in sentence blocks so each
+       * block can use (and cache) the cloud Dari voice. */
+      if (text.length > 700) {
+        await speakSequence(splitForDeviceVoice(text, 650), 200);
+      } else {
+        await speak(text);
+      }
+    },
+    /* Warm the translation text (and, when the cloud is available,
+     * its audio) while the qari is still reciting, so the spoken
+     * translation starts the moment the ayah ends instead of after
+     * a network fetch (Qasim, 2026-12-27). Never speaks. */
+    prefetchAyah(surah, ayah) {
+      if (!enabled) return;
+      translationFor(Number(surah), Number(ayah))
+        .then((text) => {
+          const clean = cleanForSpeech(text);
+          if (endpoint && clean.length <= 700 &&
+              Date.now() >= cloudUnavailableUntil) {
+            fetchCloudAudio(clean).catch(() => {});
+          }
+        })
+        .catch(() => {});
     },
     async speakText(text) {
       return text ? speak(String(text), true) : false;
