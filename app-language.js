@@ -14,7 +14,7 @@
       install:"نصب برنامه",surah:"انتخاب سوره",translation:"ترجمه",font:"رسم‌الخط قرآن",
       tafsir:"تفسیر",noTafsir:"بدون تفسیر",reciter:"قاری تلاوت:",search:"جست‌وجو در آیات این سوره…",resume:"ادامه مطالعه",
       playSurah:"▶ پخش کامل سوره",loading:"در حال بارگذاری قرآن…",
-      chooseLanguage:"انتخاب زبان برنامه",homeNow:"هم‌اکنون در تدبر القرآن",connectingLive:"در حال وصل‌شدن به شمارندهٔ زنده…",activeConnection:"اتصال فعال",translationLanguage:"زبان ترجمه",quranScript:"رسم‌الخط قرآن",chooseSurah:"انتخاب سوره",duaSearch:"جست‌وجوی دعا یا موضوع آن…",duaEmpty:"دعایی با این جست‌وجو پیدا نشد.",prayerLocation:"برای محاسبهٔ اوقات نماز، موقعیت مکانی را فعال کن.",getPrayerTimes:"دریافت اوقات نماز",memorizeTitle:"حفظ قرآن کریم",savedEmpty:"هنوز آیه‌ای نشان نشده است.",feedbackIntro:"نظر، پیشنهاد، انتقاد یا گزارش مشکل خود را با مدیریت برنامه شریک بسازید."
+      chooseLanguage:"انتخاب زبان برنامه",homeNow:"هم‌اکنون در تدبر القرآن",connectingLive:"در حال وصل‌شدن به شمارندهٔ زنده…",activeConnection:"اتصال فعال",translationLanguage:"زبان ترجمه",quranScript:"رسم‌الخط قرآن",chooseSurah:"انتخاب سوره",duaSearch:"جست‌وجوی دعا یا موضوع آن…",duaEmpty:"دعایی با این جست‌وجو پیدا نشد.",prayerLocation:"برای محاسبهٔ اوقات نماز، موقعیت مکانی را فعال کن.",getPrayerTimes:"دریافت اوقات نماز",memorizeTitle:"حفظ قرآن کریم"
     ,reciterLibraryTitle:"🎙️ کتابخانهٔ قاریان قرآن",reciterLibraryLead:"از میان چهار قاری، تلاوت دلخواهت را انتخاب کن.",seeReciters:"دیدن قاریان"
     }}
   };
@@ -24,10 +24,10 @@
   try { localStorage.setItem(KEY, current); } catch {}
 
   const NAV_LABELS = {
-    prs:["🏠 خانه","📖 قرآن کریم","🤲 دعاها","🕌 نماز و قبله","🎙️ کتابخانهٔ قاریان","حفظ قرآن","☆ آیات نشان‌شده","درباره و منابع","💬 نظریات و پیشنهادها"]
+    prs:["🏠 خانه","📖 قرآن کریم","🤲 دعاها","🕌 نماز و قبله","🎙️ کتابخانهٔ قاریان","حفظ قرآن","درباره و منابع"]
   };
   const PAGE_HEADINGS = {
-    prs:{duas:"کتابخانهٔ دعاها",prayer:"اوقات نماز و اذان",reciters:"کتابخانهٔ قاریان",memorize:"حفظ قرآن کریم",saved:"آیات نشان‌شده",about:"درباره و منابع",feedback:"نظریات و پیشنهادها"}
+    prs:{duas:"کتابخانهٔ دعاها",prayer:"اوقات نماز و اذان",reciters:"کتابخانهٔ قاریان",memorize:"حفظ قرآن کریم",about:"دربارهومنابع"}
   };
   const setText = (selector, value) => {
     const el = document.querySelector(selector);
@@ -55,8 +55,6 @@
     setText("#prayer .panel p.muted",t.prayerLocation);
     setText("#prayerLocate",t.getPrayerTimes);
     setText("#memorize #allSurahMemorize > h2",t.memorizeTitle);
-    setText("#saved .empty",t.savedEmpty);
-    setText("#feedback .about-intro",t.feedbackIntro);
     setText("#install",t.install);
     setText(".reciter-picker label",t.reciter);
     setText("#resume",t.resume);
