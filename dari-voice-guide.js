@@ -1954,9 +1954,11 @@
       if (!target || typeof target.closest !== "function") return;
       if (target.closest("input,select,textarea")) return;
       if (!guideOpen && tapAnywhereArmed) {
-        if (target.closest("#tadabburDariGuidePanel,#tadabburDariGuideButton")) {
-          return; // the switch itself handles this tap
-        }
+        // Never hijack a real control (Qasim, 2026-12-26: tapping the
+        // top menu switches started Quran sound instead of opening
+        // that page). Tap-anywhere is only for empty areas; buttons
+        // and links always do their own job.
+        if (target.closest(INTERACTIVE)) return;
         event.preventDefault();
         event.stopPropagation();
         toggleGuide(true);
