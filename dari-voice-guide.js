@@ -1055,6 +1055,19 @@
     if (/(فرمان صوتی)/.test(command)) {
       return runMenuCommand(1);
     }
+    /* A listener who does not know surah names (Qasim, 2026-12-26):
+     * offer a few beloved surahs with their meaning, then listen.
+     * He only repeats the name he likes and it plays. */
+    if (/(نمی دانم|نمی‌دانم|کدام سوره|چه سوره|سوره دلخواه|پیشنهاد)/.test(command)) {
+      await say(
+        "اشکال ندارد. چند سورهٔ محبوب را می‌گویم؛ هر کدام را پسندیدید، نامش را بگویید تا پخش کنم. " +
+        "سورهٔ فاتحه، آغاز قرآن. سورهٔ یاسین، قلب قرآن. سورهٔ ملک، برای شب. " +
+        "سورهٔ کهف، برای روز جمعه. سورهٔ رحمن، با صدای زیبا. سورهٔ اخلاص، کوتاه و پرثواب. " +
+        "حالا نام سورهٔ دلخواه خود را بگویید، یا بگویید نام سوره‌ها را بگو تا همه را یکی‌یکی بشنوید."
+      );
+      if (guideOpen) startListening();
+      return;
+    }
 
     /* «روی تلویزیون پخش کن» — the same one-button TV action as
      * the compact TV block, for a blind listener. Checked before
