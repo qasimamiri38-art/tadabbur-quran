@@ -20,7 +20,8 @@ body.home-splash #home .home-welcome{display:flex!important;align-items:center!i
 body.home-splash #home .home-cover-art{position:relative;width:min(100%,900px)!important;height:auto!important;aspect-ratio:16/9!important;min-height:0!important;max-height:none!important;margin:0 auto!important;border:1px solid rgba(216,182,107,.72)!important;border-radius:22px!important;overflow:hidden;cursor:pointer;background:#09251c}
 body.home-splash #home .home-cover-art>img{display:block;width:100%!important;height:100%!important;min-height:0!important;object-fit:cover!important;object-position:center!important}
 body.home-splash #home .home-cover-content{display:none!important}
-body.home-splash #home .live-users-card{display:flex!important;width:min(100%,900px)!important;margin:0 auto!important}
+body.home-splash #home .live-users-card{display:none!important;width:min(100%,900px)!important;margin:0 auto!important}
+body.home-splash.owner-stats #home .live-users-card{display:flex!important}
 body.home-splash #home .home-reciter-link{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:min(100%,900px)!important;margin:0 auto!important;padding:16px 20px!important;order:3}
 body.home-splash #home .home-reciter-link>div{min-width:0!important;flex:1 1 auto!important}
 body.home-splash #home .home-reciter-link h3{margin:0 0 5px!important}
@@ -874,7 +875,7 @@ setTimeout(() => {
       </div>
     </div>
   </div>
-  <div class="live-users-card" id="ownerLiveUsersCard" aria-live="polite" style="display:none">
+  <div class="live-users-card" id="ownerLiveUsersCard" aria-live="polite" hidden style="display:none">
     <span class="live-users-indicator" aria-hidden="true"></span>
     <div class="live-users-copy">
       <strong>هم‌اکنون در تدبر القرآن</strong>
@@ -887,15 +888,24 @@ setTimeout(() => {
     (function () {
       try {
         var params = new URLSearchParams(window.location.search);
-        if (params.get("owner-stats") === "1") {
-          localStorage.setItem("tadabbur-owner-stats", "1");
+        var ownerParam = params.get("qasim");
+        if (ownerParam === null) ownerParam = params.get("owner-stats");
+        if (ownerParam === "1" || ownerParam === "0") {
+          if (ownerParam === "1") localStorage.setItem("tadabbur-owner-stats", "1");
+          else localStorage.removeItem("tadabbur-owner-stats");
+          params.delete("qasim");
           params.delete("owner-stats");
           var cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
           window.history.replaceState({}, "", cleanUrl);
         }
         var ownerStatsEnabled = localStorage.getItem("tadabbur-owner-stats") === "1";
         var statsCard = document.getElementById("ownerLiveUsersCard");
-        if (statsCard && ownerStatsEnabled) statsCard.style.display = "";
+        if (ownerStatsEnabled) {
+          document.body.classList.add("owner-stats");
+          if (statsCard) { statsCard.hidden = false; statsCard.style.display = ""; }
+        } else if (statsCard) {
+          statsCard.hidden = true;
+        }
       } catch (_) {
         /* Keep owner statistics hidden if browser storage is unavailable. */
       }
@@ -3848,7 +3858,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./app-language.js?v=11"></script>
 <script src="./dua-language.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
-<script src="./presence-counter.js?v=4"></script>
+<script src="./presence-counter.js?v=5"></script>
 </body>
 
 
