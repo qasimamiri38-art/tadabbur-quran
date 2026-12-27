@@ -24,10 +24,10 @@
   try { localStorage.setItem(KEY, current); } catch {}
 
   const NAV_LABELS = {
-    prs:["🏠 خانه","📖 قرآن کریم","🤲 دعاها","🕌 نماز و قبله","🎙️ کتابخانهٔ قاریان","حفظ قرآن","درباره و منابع"]
+    prs:["🏠 خانه","📖 قرآن کریم","🤲 دعاها","🕌 نماز و قبله","🎙️ کتابخانهٔ قاریان","حفظ قرآن"]
   };
   const PAGE_HEADINGS = {
-    prs:{duas:"کتابخانهٔ دعاها",prayer:"اوقات نماز و اذان",reciters:"کتابخانهٔ قاریان",memorize:"حفظ قرآن کریم",about:"دربارهومنابع"}
+    prs:{duas:"کتابخانهٔ دعاها",prayer:"اوقات نماز و اذان",reciters:"کتابخانهٔ قاریان",memorize:"حفظ قرآن کریم"}
   };
   const setText = (selector, value) => {
     const el = document.querySelector(selector);
