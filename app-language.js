@@ -12,11 +12,10 @@
       language:"زبان برنامه",home:"خانه",reader:"قرآن",
       enter:"📖 ورود به قرآن کریم",homeLead:"به سوی فهم، اندیشه و زندگی با کلام الله مجید",
       install:"نصب برنامه",surah:"انتخاب سوره",translation:"ترجمه",font:"رسم‌الخط قرآن",
-      tafsir:"تفسیر",noTafsir:"بدون تفسیر",reciter:"قاری تلاوت:",tv:"📺 نمایش تلویزیونی",
-      tvHelp:"📡 راهنمای اتصال تلویزیون",search:"جست‌وجو در آیات این سوره…",resume:"ادامه مطالعه",
+      tafsir:"تفسیر",noTafsir:"بدون تفسیر",reciter:"قاری تلاوت:",search:"جست‌وجو در آیات این سوره…",resume:"ادامه مطالعه",
       playSurah:"▶ پخش کامل سوره",loading:"در حال بارگذاری قرآن…",
       chooseLanguage:"انتخاب زبان برنامه",homeNow:"هم‌اکنون در تدبر القرآن",connectingLive:"در حال وصل‌شدن به شمارندهٔ زنده…",activeConnection:"اتصال فعال",translationLanguage:"زبان ترجمه",quranScript:"رسم‌الخط قرآن",chooseSurah:"انتخاب سوره",duaSearch:"جست‌وجوی دعا یا موضوع آن…",duaEmpty:"دعایی با این جست‌وجو پیدا نشد.",prayerLocation:"برای محاسبهٔ اوقات نماز، موقعیت مکانی را فعال کن.",getPrayerTimes:"دریافت اوقات نماز",memorizeTitle:"حفظ قرآن کریم",savedEmpty:"هنوز آیه‌ای نشان نشده است.",feedbackIntro:"نظر، پیشنهاد، انتقاد یا گزارش مشکل خود را با مدیریت برنامه شریک بسازید."
-    ,homeAirplay:"📺 انتقال به تلویزیون · AirPlay",reciterLibraryTitle:"🎙️ کتابخانهٔ قاریان قرآن",reciterLibraryLead:"از میان چهار قاری، تلاوت دلخواهت را انتخاب کن.",seeReciters:"دیدن قاریان"
+    ,reciterLibraryTitle:"🎙️ کتابخانهٔ قاریان قرآن",reciterLibraryLead:"از میان چهار قاری، تلاوت دلخواهت را انتخاب کن.",seeReciters:"دیدن قاریان"
     }}
   };
   const current = "prs";
@@ -45,7 +44,6 @@
     setText("#liveUsersStatus",t.connectingLive);
     setText("#home .live-users-caption",t.activeConnection);
     setText("#homeEnterReader",t.enter);
-    setText("#homeAirPlay",t.homeAirplay);
     setText("#home .home-reciter-link h3",t.reciterLibraryTitle);
     setText("#home .home-reciter-link p",t.reciterLibraryLead);
     setText("#home .home-reciter-link button",t.seeReciters);
@@ -61,8 +59,6 @@
     setText("#feedback .about-intro",t.feedbackIntro);
     setText("#install",t.install);
     setText(".reciter-picker label",t.reciter);
-    setText("#tvModeToggle",t.tv);
-    setText("#tvConnectHelp",t.tvHelp);
     setText("#resume",t.resume);
     setText("#playSurah",t.playSurah);
     const search = document.getElementById("search");

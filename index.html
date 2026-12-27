@@ -21,7 +21,6 @@ body.home-splash #home .home-cover-art{position:relative;width:min(100%,900px)!i
 body.home-splash #home .home-cover-art>img{display:block;width:100%!important;height:100%!important;min-height:0!important;object-fit:cover!important;object-position:center!important}
 body.home-splash #home .home-cover-content{display:none!important}
 body.home-splash #home .live-users-card{display:flex!important;width:min(100%,900px)!important;margin:0 auto!important}
-body.home-splash #home #homeAirPlay{display:block!important;width:min(100%,900px)!important;margin:0 auto!important;order:2}
 body.home-splash #home .home-reciter-link{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:min(100%,900px)!important;margin:0 auto!important;padding:16px 20px!important;order:3}
 body.home-splash #home .home-reciter-link>div{min-width:0!important;flex:1 1 auto!important}
 body.home-splash #home .home-reciter-link h3{margin:0 0 5px!important}
@@ -33,7 +32,6 @@ body.home-splash #home .home-cover-art:focus-visible{outline:4px solid #d8b66b;o
  body.home-splash #home .home-cover-art{aspect-ratio:4/3!important;border-radius:16px!important}
  body.home-splash #home .home-reciter-link{flex-direction:column!important;align-items:stretch!important;text-align:center!important;padding:14px!important}
  body.home-splash #home .home-reciter-link button{width:100%!important}
- body.home-splash #home #homeAirPlay{font-size:16px!important;padding:14px!important}
 }
 </style>
 <style>
@@ -90,13 +88,11 @@ select{flex:1;min-width:0}input{flex:2;min-width:170px}
   flex:1 1 220px;min-width:180px;line-height:1.7;
   white-space:normal;text-align:right
 }
-.reciter-picker #tvModeToggle{flex:0 0 auto}
 @media(max-width:650px){
  .reciter-picker{align-items:stretch}
  .reciter-picker label{flex-basis:100%}
  .reciter-picker #quranReciter{flex:1 1 100%;width:100%;min-width:0}
  .reciter-picker #readerReciterStatus{flex:1 1 100%;min-width:0}
- .reciter-picker #tvModeToggle{width:100%}
 }
 .status{text-align:center;color:var(--gold);padding:12px;min-height:35px}
 /* Playback status/error is an in-flow banner in the reader, never
@@ -157,72 +153,12 @@ header h1{font-size:clamp(30px,7vw,40px);line-height:1.45;text-shadow:0 2px 10px
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0;line-height:2}
 .empty{text-align:center;color:var(--muted);padding:28px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
-/* نمایش تلویزیونی: تصویر قرآن به‌عنوان زیر‌بنا + متن عثمانی خوانا */
 .istiadhah{
   direction:rtl;text-align:center;color:#d8b66b;
   font-family:"UthmanicHafs","Noto Sans Arabic",serif;
   font-size:clamp(20px,2.3vw,34px);line-height:1.9;
   padding:10px 12px 2px;
 }
-body.tv-mode{
-  background:#08150e url("./hero-quran.png") center center / cover fixed no-repeat;
-  overflow-x:hidden;min-height:100vh;position:relative
-}
-body.tv-mode:before{
-  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(4,15,9,.62),rgba(5,17,11,.78) 48%,rgba(4,13,8,.7));
-}
-body.tv-mode main,body.tv-mode #tvModeExit{position:relative;z-index:1}
-body.tv-mode header,body.tv-mode nav,body.tv-mode .selectors,
-body.tv-mode .tools,body.tv-mode #status,body.tv-mode footer,
-body.tv-mode .ayah-top,body.tv-mode .translation,body.tv-mode .tafsir,
-body.tv-mode #audio{display:none!important}
-body.tv-mode main{max-width:1800px;width:100%;padding:2vh 4vw}
-body.tv-mode #reader{display:block!important}
-body.tv-mode #heading{margin:0 auto 1.2vh;text-shadow:0 2px 14px #000}
-body.tv-mode #heading h2{font-size:clamp(30px,3.1vw,52px);color:#f0d58e}
-body.tv-mode #heading p{font-size:clamp(13px,1.15vw,19px);color:#f2e7ce}
-body.tv-mode #verses{
-  max-width:1600px;margin:auto;padding:1vh 2.2vw;
-  border:1px solid rgba(216,182,107,.65);border-radius:24px;
-  background:linear-gradient(145deg,rgba(11,29,19,.58),rgba(5,18,11,.68));
-  box-shadow:0 12px 60px rgba(0,0,0,.32);position:relative;
-  backdrop-filter:blur(2px)
-}
-body.tv-mode #verses:before{
-  content:"";position:absolute;inset:9px;border:1px solid rgba(216,182,107,.25);
-  border-radius:17px;pointer-events:none
-}
-body.tv-mode .basmala{font-family:"UthmanicHafs","Noto Sans Arabic",serif;
-  font-size:clamp(27px,2.7vw,44px);color:#f7dda0;padding:.7vh 0 1vh;margin:0}
-body.tv-mode .istiadhah{font-size:clamp(18px,1.7vw,27px);padding:.4vh 0;color:#e1c47e}
-body.tv-mode .ayah{
-  background:transparent;border:0;border-bottom:1px solid rgba(216,182,107,.2);
-  border-radius:0;margin:0;padding:.25vh .7vw;min-height:0;break-inside:avoid
-}
-body.tv-mode .ayah-content{display:block!important;margin:0;padding:0}
-body.tv-mode .arabic,body.tv-mode .arabic.mushaf,body.tv-mode .arabic.tajweed{
-  font-family:"UthmanicHafs","Noto Sans Arabic",serif!important;
-  font-size:clamp(25px,2.45vw,43px)!important;line-height:1.62;
-  text-align:center;color:#fff2d7;margin:0;padding:.35vh 0
-}
-#tvModeExit{display:none}
-body.tv-mode #tvModeExit{
-  display:block;position:fixed;z-index:99999;top:14px;left:14px;
-  padding:9px 16px;background:rgba(8,20,13,.9);color:#f0d58e;
-  border:1px solid #c9a653;border-radius:999px;font-size:15px
-}
-@media(min-width:1000px){
- body.tv-mode #verses{max-width:92vw}
- body.tv-mode .arabic,body.tv-mode .arabic.mushaf,body.tv-mode .arabic.tajweed{font-size:clamp(32px,2.7vw,48px)!important}
-}
-@media(max-width:700px){
- body.tv-mode main{padding:7vh 3vw 2vh}
- body.tv-mode #verses{padding:1vh 2vw}
- body.tv-mode .arabic,body.tv-mode .arabic.mushaf,body.tv-mode .arabic.tajweed{font-size:clamp(25px,5vw,34px)!important}
-}
-@media(prefers-reduced-motion:no-preference){body.tv-mode #verses{animation:tvFadeIn .45s ease-out}}
-@keyframes tvFadeIn{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(min-width:720px){main{padding:22px}.selectors{display:grid;grid-template-columns:1fr 1fr 1fr}.arabic{font-size:34px}.ayah{padding:22px}}
 .basmala{
   direction:rtl;
@@ -254,7 +190,7 @@ body.tv-mode #tvModeExit{
   .translation, .tafsir { font-size: 19px; }
 }
 
-/* تلویزیون */
+/* صفحهٔ بزرگ */
 @media (min-width: 1400px) {
   main { max-width: none; width: 100%; padding: 20px; }
   h1 { font-size: 42px; }
@@ -999,8 +935,6 @@ setTimeout(() => {
       <option value="ar.husary">استاد محمود خلیل الحصری</option>
     </select>
     <span id="readerReciterStatus" class="muted" aria-live="polite">قاری انتخاب‌شده: مشاری العفاسی</span>
-    <button id="tvModeToggle" type="button" class="primary">📺 نمایش تلویزیونی</button>
-    <button id="tvConnectHelp" type="button">📡 راهنمای اتصال واقعی تلویزیون</button>
   </div>
   <input id="search" type="search" placeholder="جست‌وجو در آیات این سوره…"><button id="smaller">A−</button><button id="larger">A+</button><button id="resume">ادامه مطالعه</button><button id="playSurah" class="primary">▶ پخش کامل سوره</button>
 </div>
@@ -2805,49 +2739,6 @@ async function playAudio(number, options = {}) {
   }
 }
 
-// TV display mode: force the verified Uthmanic Hafs font and remove controls.
-const tvModeButton = $("tvModeToggle");
-const tvConnectHelp = $("tvConnectHelp");
-if (tvConnectHelp) {
-  tvConnectHelp.addEventListener("click", () => {
-    let panel = document.getElementById("tvConnectGuide");
-    if (!panel) {
-      panel = document.createElement("section");
-      panel.id = "tvConnectGuide";
-      panel.setAttribute("role", "dialog");
-      panel.setAttribute("aria-modal", "true");
-      panel.style.cssText = "position:fixed;z-index:100000;inset:0;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:20px";
-      panel.innerHTML = '<div dir="rtl" style="max-width:560px;width:100%;background:#14271c;border:1px solid #c9a653;border-radius:20px;padding:24px;color:#f7efd9;line-height:2.1;box-shadow:0 18px 60px #0008"><h2 style="color:#e2c77e;margin-top:0">اتصال واقعی به تلویزیون</h2><p><b>برای Apple TV یا تلویزیون دارای AirPlay:</b></p><ol><li>آیپد و تلویزیون را به یک شبکهٔ Wi‑Fi وصل کن.</li><li>در آیپد از گوشهٔ بالای صفحه به پایین بکش تا Control Center باز شود.</li><li>گزینهٔ Screen Mirroring / انعکاس صفحه را بزن.</li><li>نام تلویزیون را انتخاب کن؛ سپس همین صفحهٔ قرآن را در حالت نمایش تلویزیونی باز کن.</li></ol><p><b>اگر تلویزیون Chromecast دارد:</b> از برنامهٔ Google Home یا قابلیت Cast دستگاه/مرورگر استفاده کن. این صفحهٔ وب به‌تنهایی نمی‌تواند بدون گیرندهٔ ثبت‌شدهٔ Google Cast مستقیماً تلویزیون را جفت کند.</p><p style="color:#d9c58f">نکته: دکمهٔ «نمایش تلویزیونی» ظاهر قرآن را آماده می‌کند؛ اتصال بی‌سیم از منوی دستگاه انجام می‌شود.</p><button id="closeTvGuide" type="button" style="width:100%;padding:12px;border-radius:12px;background:#176044;color:white;border:1px solid #c9a653">متوجه شدم</button></div>';
-      document.body.appendChild(panel);
-      panel.addEventListener("click", event => { if (event.target === panel) panel.remove(); });
-      panel.querySelector("#closeTvGuide").addEventListener("click", () => panel.remove());
-    }
-  });
-}
-const tvModeExit = document.createElement("button");
-tvModeExit.id = "tvModeExit";
-tvModeExit.type = "button";
-tvModeExit.textContent = "✕ خروج از نمایش تلویزیونی";
-document.body.appendChild(tvModeExit);
-function setTvMode(enabled) {
-  document.body.classList.toggle("tv-mode", enabled);
-  if (enabled) {
-    const fontControl = $("quranFont");
-    if (fontControl && fontControl.value !== "uthmanic") {
-      fontControl.value = "uthmanic";
-      $("search").value = "";
-      loadSurah();
-    }
-    // CSS-only immersive TV layout. Avoid the browser Fullscreen API:
-    // iOS displays a system banner containing the site's domain when it is called.
-  }
-}
-if (tvModeButton) tvModeButton.addEventListener("click", () => setTvMode(true));
-tvModeExit.addEventListener("click", () => setTvMode(false));
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && document.body.classList.contains("tv-mode")) setTvMode(false);
-});
-
 // انتخاب‌گر رسم‌الخط؛ فقط گزینه‌ای فعال است که متن و فونت آن با هم تأیید شده‌اند.
 const quranFontControl=$("quranFont");
 if(quranFontControl){
@@ -3507,33 +3398,6 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       }
     });
   }
-if (home && !home.querySelector("#homeAirPlay")) {
-  const tvButton = document.createElement("button");
-  tvButton.id = "homeAirPlay";
-  tvButton.type = "button";
-  tvButton.textContent = "📺 انتقال به تلویزیون · AirPlay";
-
-  tvButton.style.cssText =
-    "display:block;width:100%;padding:17px;margin:16px 0;" +
-    "background:#174b36;color:#e5c477;border:2px solid #c9a653;" +
-    "border-radius:16px;font-size:18px;font-weight:bold;";
-
-  /* Same TV system as the قرآن کریم page (tv-connect.js): one tap
-   * loads/plays the current surah and opens the AirPlay picker,
-   * with Cast / independent-receiver fallback and honest status
-   * under the bar. No Screen Mirroring alert any more; mirroring
-   * guidance stays in the TV options/guide on page two. */
-  tvButton.onclick = () => {
-    if (window.TadabburTv && typeof window.TadabburTv.playOnTv === "function") {
-      window.TadabburTv.playOnTv();
-    } else {
-      tvButton.textContent = "📺 سیستم تلویزیون در حال آماده‌سازی است؛ چند لحظه بعد دوباره بزنید";
-    }
-  };
-
-  home.appendChild(tvButton);
-}
-
   if (home && !home.querySelector(".home-reciter-link")) {
     const shortcut = document.createElement("div");
     shortcut.className = "home-reciter-link";
@@ -3618,7 +3482,7 @@ if (home && !home.querySelector("#homeAirPlay")) {
       <div class="reciter-status" id="reciterStatus" role="status">هنوز قاری انتخاب نشده است. برای آغاز، یکی از چهار کارت را لمس کن.</div>
       <div class="reciter-player">
         <h3>🔊 پخش تلاوت</h3>
-        <audio id="reciterAudio" controls preload="auto" playsinline x-webkit-airplay="allow"></audio>
+        <audio id="reciterAudio" controls preload="auto" playsinline></audio>
         <p class="reciter-library-note">سه قاری نخست، فایل کامل سورهٔ انتخاب‌شده را پخش می‌کنند. استاد برکت‌الله سلیم سی فایل MP3 به تفکیک سپاره/جزء همراه ترجمهٔ دری دارد؛ با لمس کارت او تلاوت سپاره آغاز می‌شود و سپارهٔ دلخواه را از دکمه‌های شماره‌دار انتخاب کن.</p>
       </div>
 
@@ -4072,10 +3936,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 })();
 
 </script>
-<script src="./tv-display.js?v=1"></script>
-<script src="./tv-cast-config.js?v=1"></script>
-<script src="./tv-connect.js?v=13"></script>
-<script src="./app-language.js?v=9"></script>
+<script src="./app-language.js?v=10"></script>
 <script src="./dua-language.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
 <script src="./presence-counter.js?v=4"></script>
@@ -4193,8 +4054,7 @@ header > h1 {
   text-align:center!important;
 }
 /* Bismillah must use the real Uthmanic Hafs face, not the interface font. */
-.basmala,
-body.tv-mode .basmala {
+.basmala {
   display:block!important;
   width:100%!important;
   max-width:100%!important;
