@@ -19,12 +19,10 @@
 
     style.textContent = `
       #reader.arabic-only-mode .translation,
-      #reader.arabic-only-mode .tafsir,
       #reader.arabic-only-mode .ayah-top,
       #reader.arabic-only-mode .ayah > button,
       #reader.arabic-only-mode #language,
       #reader.arabic-only-mode #translation,
-      #reader.arabic-only-mode #tafsir,
       #reader.arabic-only-mode #search,
       #reader.arabic-only-mode #smaller,
       #reader.arabic-only-mode #larger {

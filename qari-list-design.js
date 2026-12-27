@@ -483,7 +483,7 @@
 
 
   // Final navigation safeguard: keep one working button for each page.
-  function repairTafsirNavigation() {
+  function repairNavigation() {
     const nav = document.getElementById("tadabburNavigation");
     if (!nav) return;
     const seen = new Set();
@@ -494,8 +494,8 @@
     });
   }
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", repairTafsirNavigation, { once: true });
+    document.addEventListener("DOMContentLoaded", repairNavigation, { once: true });
   } else {
-    repairTafsirNavigation();
+    repairNavigation();
   }
 })();
