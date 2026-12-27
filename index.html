@@ -1925,9 +1925,9 @@ async function loadSurah() {
     }
   }
 
-  const scriptVerses = requests[1].status === "fulfilled" ? requests[2].value?.verses : null;
-  const tajweedData = requests[2].status === "fulfilled" ? requests[3].value : null;
-  const tafsirValue = requests[3].status === "fulfilled" ? requests[4].value : null;
+  const scriptVerses = requests[1]?.status === "fulfilled" ? requests[1].value?.verses : null;
+  const tajweedData = requests[2]?.status === "fulfilled" ? requests[2].value : null;
+  const tafsirValue = requests[3]?.status === "fulfilled" ? requests[3].value : null;
   const tafsirEditions = Array.isArray(tafsirValue) ? tafsirValue : [tafsirValue];
   const tf = tafsirEditions.find(x => x?.edition?.identifier === tafsirId) || tafsirEditions[0];
   const canUseScript = Boolean(scriptId && Array.isArray(scriptVerses) && scriptVerses.length === arabicAyahs.length);
@@ -3647,7 +3647,7 @@ delete audio.dataset.barakatJuz;
 <script src="./qari-audio-fix.js"></script>
 <script src="./qari-list-design.js?v=11"></script>
 <script src="./qibla-compass-fix.js"></script>
-<script src="./reading-mode.js"></script>
+<script src="./reading-mode.js?v=2"></script>
 <script src="./memorization-engine.js?v=2"></script>
 <script src="./qari-lesson.js?v=2"></script>
 <script src="./prayer-auto-setup.js"></script>
