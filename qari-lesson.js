@@ -2,7 +2,6 @@
 (function () {
   "use strict";
   const API = "https://api.alquran.cloud/v1";
-  const DARI = "https://quranenc.com/api/v1/translation/sura/dari_badkhashani/";
   const RECITERS = [
     ["ar.abdulbasit", "استاد عبدالباسط عبدالصمد"],
     ["ar.alafasy", "استاد مشاری بن راشد العفاسی"],
@@ -22,11 +21,6 @@
     return json && Object.prototype.hasOwnProperty.call(json, "data") ? json.data : json;
   }
 
-  async function getDari(surah) {
-    const raw = await getData(DARI + surah);
-    const rows = Array.isArray(raw) ? raw : (raw.result || raw.translations || raw.data || []);
-    return new Map((Array.isArray(rows) ? rows : []).map(row => [Number(row.aya), row.translation || ""]));
-  }
 
   function init() {
     const root = $("memorize");
@@ -47,7 +41,6 @@
       "#qariLessonVerses .ql-ayah.current{border:2px solid #269b69;background:#183426}",
       "#qariLessonVerses .ql-top{display:flex;justify-content:space-between;color:var(--gold);font-size:13px;gap:8px}",
       "#qariLessonVerses .arabic{text-align:center;font-size:30px;line-height:2.2}",
-      "#qariLessonVerses .translation{line-height:2}",
       "@media(max-width:520px){#qariLessonPanel .ql-grid{grid-template-columns:1fr}#qariLessonVerses .arabic{font-size:27px}}"
     ].join("");
     document.head.appendChild(style);
@@ -64,7 +57,6 @@
       '<label>از آیه<input id="qlStart" type="number" min="1" value="1" inputmode="numeric"></label>',
       '<label>تا آیه<input id="qlEnd" type="number" min="1" value="7" inputmode="numeric"></label>',
       '<label>تکرار هر آیه<select id="qlRepeat"><option value="1">یک بار</option><option value="3" selected>۳ بار</option><option value="5">۵ بار</option><option value="10">۱۰ بار</option></select></label>',
-      '<label>نمایش ترجمهٔ دری<input id="qlShowTranslation" type="checkbox" checked style="width:22px;height:22px"></label>',
       '</div>',
       '<div class="ql-actions"><button id="qlLoad" type="button" class="primary">آماده‌کردن درس</button><button id="qlPlay" type="button" class="primary" disabled>▶ شروع درس</button><button id="qlStop" type="button" disabled>توقف</button></div>',
       '<audio id="qlAudio" controls preload="none"></audio>',
@@ -90,7 +82,6 @@
     $("qlLoad").addEventListener("click", loadLesson);
     $("qlPlay").addEventListener("click", startAll);
     $("qlStop").addEventListener("click", stop);
-    $("qlShowTranslation").addEventListener("change", toggleTranslation);
 
     $("qlSurah").addEventListener("change", () => {
       stop();
@@ -137,21 +128,13 @@
 
     $("qlLoad").disabled = true;
     $("qlPlay").disabled = true;
-    status.textContent = "در حال دریافت متن قرآن و ترجمهٔ دری...";
+    status.textContent = "در حال دریافت متن قرآن...";
 
     try {
       const quran = await getData(API + "/surah/" + surah + "/quran-uthmani");
       if (!quran || !Array.isArray(quran.ayahs)) throw new Error("متن سوره دریافت نشد.");
       if (end > quran.ayahs.length) throw new Error("این سوره " + quran.ayahs.length + " آیه دارد.");
 
-      let dari = new Map();
-      if ($("qlShowTranslation").checked) {
-        try {
-          dari = await getDari(surah);
-        } catch (_) {
-          status.textContent = "متن قرآن دریافت شد؛ ترجمهٔ دری فعلاً در دسترس نیست.";
-        }
-      }
 
       verses = quran.ayahs
         .filter(a => Number(a.numberInSurah) >= start && Number(a.numberInSurah) <= end)
@@ -159,7 +142,6 @@
           global: Number(a.number),
           number: Number(a.numberInSurah),
           arabic: a.text,
-          translation: dari.get(Number(a.numberInSurah)) || "",
           audioUrl: ""
         }));
 
@@ -201,10 +183,6 @@
       arabic.className = "arabic";
       arabic.textContent = verse.arabic;
 
-      const translation = document.createElement("p");
-      translation.className = "translation";
-      translation.textContent = verse.translation || "ترجمهٔ دری این آیه دریافت نشد.";
-      translation.hidden = !$("qlShowTranslation").checked;
 
       const button = document.createElement("button");
       button.type = "button";
@@ -212,17 +190,11 @@
       button.textContent = "▶ شنیدن و تکرار این آیه";
       button.addEventListener("click", () => startOne(i));
 
-      card.append(top, arabic, translation, button);
+      card.append(top, arabic, button);
       box.appendChild(card);
     });
   }
 
-  function toggleTranslation() {
-    const show = $("qlShowTranslation").checked;
-    document.querySelectorAll("#qariLessonVerses .translation").forEach(el => {
-      el.hidden = !show;
-    });
-  }
 
   function highlight() {
     document.querySelectorAll("#qariLessonVerses .ql-ayah").forEach(el => {
