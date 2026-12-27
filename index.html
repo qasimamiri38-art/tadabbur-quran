@@ -2957,7 +2957,17 @@ async function playAudio(number, options = {}) {
 
     const runId = ++playbackRunId;
     let index = verses.findIndex(v => Number(v.global) === requestedNumber);
-    if (index < 0) throw Error("آیه پیدا نشد");
+    /* Continuous voice play must not wait for the surah text to
+     * load (network) before play(): every await between the tap
+     * and play() risks the keep-alive being interrupted. The
+     * full-surah file needs only the surah number; the reader
+     * text loads in parallel for display. */
+    const continuousFirst = (index < 0 && options.mode === "continuous" &&
+        Number(options.surahNumber) >= 1)
+      ? { global: requestedNumber, n: 1, surah: Number(options.surahNumber) }
+      : null;
+    if (index < 0 && !continuousFirst) throw Error("آیه پیدا نشد");
+    if (index < 0) index = 0;
 
     /* Voice command path: the guide left this element PLAYING a
      * silent loop from the original tap (keep-alive), because a
@@ -3000,7 +3010,9 @@ async function playAudio(number, options = {}) {
        * recitation started (Karem 2026-12-26: heard, answered,
        * but «صرف پلی نمی کند»). */
       window.dispatchEvent(new CustomEvent("tadabbur:playback-error", {
-        detail: { name, message: error?.message || "" }
+        detail: { name, message: error?.message || "",
+          playerState: (a.paused ? "ایستاده" : "در حال پخش") +
+            " · آماده:" + a.readyState + " · حجم:" + a.volume }
       }));
     }
     function notePlaybackStarted() {
@@ -3179,7 +3191,7 @@ async function playAudio(number, options = {}) {
       }[selectedReciter] || [islamic(audioEdition)];
     }
     async function playContinuousSurah() {
-      const first = verses[index];
+      const first = continuousFirst || verses[index];
       const sources = fullSurahSources(first.surah);
       setActive(first);
       document.getElementById("ayah-" + first.surah + "-" + first.n)
@@ -3507,7 +3519,8 @@ async function playAudio(number, options = {}) {
 
     // Build the known CDN URLs synchronously so iOS receives play() during
     // the user's tap instead of after an awaited API request.
-    audioAyahs = buildFallbackAyahAudioRows(Number(verses[index].surah), audioEdition);
+    audioAyahs = buildFallbackAyahAudioRows(
+      Number((continuousFirst || verses[index]).surah), audioEdition);
     if (!audioAyahs.length) {
       handlePlaybackError(new Error("فهرست فایل‌های صوتی این قاری آماده نیست."));
       return;
@@ -3633,13 +3646,30 @@ window.addEventListener("tadabbur:play-surah", async event => {
  selector.value = String(number);
  status("فرمان صوتی دریافت شد؛ سوره برای تلاوت آماده می‌شود…");
  try {
-  /* Already-loaded surah plays at once: awaiting a fresh network
-   * loadSurah() here only delays play() further from any user
-   * activation and can hang on a slow provider. */
-  if (!(verses.length && Number(verses[0].surah) === number)) {
+  const loaded = verses.length && Number(verses[0].surah) === number;
+  if (mode === "continuous" && !loaded) {
+   /* Play the continuous file NOW; load the reader text in
+    * parallel. Awaiting loadSurah() (network) before play()
+    * left the silent keep-alive exposed to interruption and
+    * moved play() far from the tap (NotAllowedError,
+    * Qasim 2026-12-27). First global ayah from surah metadata. */
+   const firstGlobal = (Array.isArray(surahs) && surahs.length >= number)
+     ? surahs.slice(0, number - 1).reduce(
+         (sum, item) => sum + Number(item.numberOfAyahs || 0), 0) + 1
+     : number;
+   loadSurah().catch(() => {});
+   await playAudio(firstGlobal, { mode, surahNumber: number });
+  } else if (!loaded) {
    await loadSurah();
-  }
-  if (verses.length && Number(verses[0].surah) === number) {
+   if (verses.length && Number(verses[0].surah) === number) {
+    await playAudio(verses[0].global, { mode });
+   } else {
+    status("خطای پخش: متن سوره بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
+    window.dispatchEvent(new CustomEvent("tadabbur:playback-error", {
+      detail: { name: "SurahLoadError", message: "متن سوره بارگذاری نشد" }
+    }));
+   }
+  } else if (verses.length && Number(verses[0].surah) === number) {
    await playAudio(verses[0].global, { mode });
   } else {
    status("خطای پخش: متن سوره بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.");
@@ -5856,7 +5886,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 </script>
 <script src="./tv-display.js?v=1"></script>
 <script src="./tv-cast-config.js?v=1"></script>
-<script src="./tv-connect.js?v=12"></script>
+<script src="./tv-connect.js?v=13"></script>
 <script src="./translation-library.js?v=8"></script>
 <script src="./quran-translation-voice.js?v=17"></script>
 <script src="./app-language.js?v=5"></script>
@@ -5865,7 +5895,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./presence-counter.js?v=4"></script>
 <script src="./surah-library-navigation.js?v=1"></script>
 <script src="./quran-display-repair.js?v=1"></script>
-<script src="./quran-assistant.js?v=38"></script>
+<script src="./quran-assistant.js?v=39"></script>
 <script src="./quran-realtime.js?v=17"></script>
 <style id="qv-top-overlay-fix-20261225">
 /* Quran videos top overlay cleanup (Karem's phone screenshot, 2026-12-25):

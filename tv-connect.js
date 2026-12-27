@@ -425,21 +425,14 @@
       airPlayQueue = urls;
       airPlayQueueKey = key;
       airPlayIndex = 0;
-      const audio = $("audio");
-      if (audio && audio.dataset.tadabburKeepAlive === "yes") {
-        /* Voice conversation open: #audio is the playing silent
-         * keep-alive. Preparing the AirPlay queue here (surah /
-         * reciter change) used to pause() it and load ayah 1,
-         * killing the unlock before the surah swap. Leave it
-         * playing; the queue rebuilds on the next TV tap. */
-        return urls;
-      }
-      if (audio) {
-        audio.pause();
-        audio.src = urls[0];
-        audio.dataset.tvSource = key;
-        audio.load();
-      }
+      /* Queue prep NEVER touches #audio. It used to pause() it and
+       * load ayah 1 here (install, surah/reciter change): that left
+       * a paused real src on the element, so the voice guide's
+       * keep-alive saw «paused mid-recitation», never started its
+       * silent loop, and the voice-command surah swap was refused
+       * with NotAllowedError (Qasim, 2026-12-27, in-app browser;
+       * this status line was visible in his screenshot). The TV
+       * tap paths load + play inside their own tap. */
       setStatus("فایل‌های صوتی معتبر آماده شد. اکنون AirPlay را بزن و تلویزیون را انتخاب کن.");
       return urls;
     })().catch(error => {
