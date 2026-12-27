@@ -179,7 +179,7 @@
         typeof item.type === "string" ? item.type : "silent";
 
       tags["prayer_sound_" + suffix] =
-        typeof item.sound === "string" ? item.sound : "mishary";
+        typeof item.sound === "string" && item.sound !== "mishary" ? item.sound : "madinah";
     });
 
     await OneSignalInstance.login(getDeviceId());
@@ -226,7 +226,7 @@
       // Preserve explicit choices; only brand-new users default to quiet mode.
       enabled.checked = typeof saved.enabled === "boolean" ? saved.enabled : true;
       type.value = typeof saved.type === "string" ? saved.type : "silent";
-      sound.value = typeof saved.sound === "string" ? saved.sound : (sound.value || "mishary");
+      sound.value = typeof saved.sound === "string" && saved.sound !== "mishary" ? saved.sound : (sound.value || "madinah");
 
       settings[prayer] = {
         enabled: enabled.checked,

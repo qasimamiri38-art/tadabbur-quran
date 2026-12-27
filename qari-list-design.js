@@ -425,11 +425,11 @@
     const heading = section.querySelector(".reciter-library-head h2");
     const intro = section.querySelector(".reciter-library-head p");
 
-    if (heading) heading.textContent = "کتابخانه تلاوت";
+    if (heading) heading.textContent = "🎙️ استاد برکت‌الله سلیم";
 
     if (intro) {
       intro.textContent =
-        "قرآن کریم در مرکز این مجموعه؛ تصویر استاد مورد نظر را انتخاب کن تا تلاوت آغاز شود.";
+        "تصویر استاد برکت‌الله سلیم را لمس کن تا تلاوت سپارهٔ انتخاب‌شده همراه ترجمهٔ دری آغاز شود.";
     }
 
     const library = section.querySelector(".reciter-library");
@@ -444,7 +444,7 @@
           alt="قرآن کریم روی رحل">
         <div>
           <h3>قرآن کریم</h3>
-          <p>کلام الله، محور و سرچشمهٔ این کتابخانهٔ تلاوت</p>
+          <p>کلام الله، محور و سرچشمهٔ این تلاوت</p>
         </div>
       `;
 

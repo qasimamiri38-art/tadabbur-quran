@@ -7,7 +7,7 @@
 
   const API = "https://api.alquran.cloud/v1";
   const $ = id => document.getElementById(id);
-  let verses = [], counts = {}, hidden = new Set(), playAll = false;
+  let verses = [], counts = {}, hidden = new Set();
 
   const allSurahPanel = document.getElementById("allSurahMemorize");
 if (allSurahPanel) allSurahPanel.remove();
@@ -24,10 +24,7 @@ root.innerHTML = `
       <p id="memHint" class="muted">شماره آغاز و پایان آیه را وارد کن.</p>
       <div class="tools">
         <button id="memLoad" class="primary">ساخت درس</button>
-        <button id="memPlay" class="primary" disabled>▶ پخش درس</button>
-        <button id="memStop" disabled>توقف</button>
       </div>
-      <audio id="memAudio" controls preload="none" style="width:100%;margin:12px 0"></audio>
       <p id="memStatus" class="status">یک سوره یا سپاره را انتخاب کن.</p>
     </div>
     <div class="panel" id="memLesson" hidden>
@@ -48,7 +45,7 @@ root.innerHTML = `
       </div>
     </div>`;
 if (allSurahPanel) root.append(allSurahPanel);
-  const mode = $("memMode"), source = $("memSource"), audio = $("memAudio");
+  const mode = $("memMode"), source = $("memSource");
 
   async function getData(url) {
     const response = await fetch(url);
@@ -133,12 +130,9 @@ if (allSurahPanel) root.append(allSurahPanel);
 
       counts = {};
       hidden.clear();
-      playAll = false;
       render();
 
       $("memLesson").hidden = false;
-      $("memPlay").disabled = false;
-      $("memStop").disabled = false;
       $("memTitle").textContent = (isSurah ? "درس سوره " : "درس سپاره ") + number;
       $("memStatus").textContent = "درس آماده است؛ " + verses.length + " آیه دریافت شد.";
 
@@ -183,7 +177,6 @@ if (allSurahPanel) root.append(allSurahPanel);
         counts[i] = (counts[i] || 0) + 1;
         count.textContent = "تکرار: " + counts[i];
         updateScore();
-        playVerse(i, 3);
       };
 
       const toggle = document.createElement("button");
@@ -193,7 +186,7 @@ if (allSurahPanel) root.append(allSurahPanel);
         if (hidden.has(i)) hidden.delete(i);
         else hidden.add(i);
 
-        ar.hidden = tr.hidden = hidden.has(i);
+        ar.hidden = hidden.has(i);
         toggle.textContent = hidden.has(i) ? "نمایش آیه" : "پنهان‌کردن آیه";
       };
 
@@ -213,55 +206,8 @@ if (allSurahPanel) root.append(allSurahPanel);
       " · آیات تمرین‌شده: " + Object.keys(counts).length;
   }
 
-  async function playVerse(index, repeats) {
-    if (index >= verses.length) {
-      $("memStatus").textContent = "تلاوت درس پایان یافت.";
-      return;
-    }
-
-    const v = verses[index];
-    $("memStatus").textContent = "در حال پخش آیه " + v.n + " از " + v.surahName;
-
-    document.querySelectorAll("#memVerses .ayah")[index]?.scrollIntoView({
-      behavior: "smooth",
-      block: "center"
-    });
-
-    try {
-      const data = await getData(API + "/ayah/" + v.global + "/ar.alafasy");
-      if (!data.audio) throw new Error("فایل صوتی موجود نیست.");
-
-      audio.pause();
-      audio.src = data.audio;
-
-      audio.onended = () => {
-        if (repeats > 1) playVerse(index, repeats - 1);
-        else if (playAll) playVerse(index + 1, 3);
-        else $("memStatus").textContent = "تلاوت آیه پایان یافت.";
-      };
-
-      await audio.play();
-    } catch (e) {
-      $("memStatus").textContent = "پخش صوت ممکن نشد: " + e.message;
-    }
-  }
-
   mode.addEventListener("change", fillSources);
   $("memLoad").addEventListener("click", loadLesson);
-
-  $("memPlay").addEventListener("click", () => {
-    if (verses.length) {
-      playAll = true;
-      playVerse(0, 3);
-    }
-  });
-
-  $("memStop").addEventListener("click", () => {
-    playAll = false;
-    audio.pause();
-    audio.onended = null;
-    $("memStatus").textContent = "تلاوت متوقف شد.";
-  });
 
   $("memQuiz").addEventListener("click", () => {
     if (hidden.size) hidden.clear();

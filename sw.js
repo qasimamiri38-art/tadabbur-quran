@@ -1,9 +1,9 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v164";
+const CACHE = "tadabbur-quran-v165";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./app-language.js?v=13",
+  "./app-language.js?v=14",
   "./manifest.webmanifest",
   "./icon-512.png",
   "./hero-quran.png",
@@ -12,9 +12,9 @@ const APP_SHELL = [
   "./tadabbur-home.webp?v=20261213-greenbelt",
   "./presence-counter.js?v=5",
   "./qari-audio-fix.js",
-  "./prayer-auto-setup.js",
-  "./qari-list-design.js",
-  "./short-adhan-playback.js?v=20261212-adhan-fix-1",
+  "./prayer-auto-setup.js?v=2",
+  "./qari-list-design.js?v=13",
+  "./short-adhan-playback.js?v=20261213-fajr-single-play-2",
 ];
 
 self.addEventListener("install", event => {
@@ -44,10 +44,7 @@ self.addEventListener("fetch", event => {
   const isAudioFile = (
     url.hostname === "raw.githubusercontent.com" ||
     url.hostname === "konyacami.com" ||
-    url.hostname === "cdn.islamic.network" ||
-    url.hostname === "cdn.mp3quran.net" ||
-    url.hostname.endsWith(".mp3quran.net") ||
-    url.hostname === "everyayah.com"
+    url.hostname === "cdn.islamic.network"
     // bayyinat.org is deliberately NOT intercepted: it sends no CORS
     // headers, so service-worker range responses for its Juz MP3s are
     // opaque and iOS Safari refuses to play them ("Error"). Letting the
