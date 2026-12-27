@@ -1,37 +1,13 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v154";
+const CACHE = "tadabbur-quran-v155";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./app-language.js?v=6",
-  "./quran-assistant.js?v=40",
-  "./quran-realtime.js?v=16",
-  "./quran-translation-voice.js?v=18",
-  "./dari-voice-guide.js?v=27",
   "./tv-display.js",
   "./tv-connect.js?v=13",
   "./tv-receiver.html",
   "./tv-cast-config.js",
-  "./audio/guide/welcome-menu.b64",
-  "./audio/guide/help-menu-1.b64",
-  "./audio/guide/help-menu-2.b64",
-  "./audio/guide/awake.b64",
-  "./audio/guide/listening.b64",
-  "./audio/guide/not-understood.b64",
-  "./audio/guide/reciter-alafasy.b64",
-  "./audio/guide/reciter-abdulbasit.b64",
-  "./audio/guide/reciter-husary.b64",
-  "./audio/guide/paused.b64",
-  "./audio/guide/resumed.b64",
-  "./audio/guide/next-ayah.b64",
-  "./audio/guide/previous-ayah.b64",
-  "./audio/guide/unsupported.b64",
-  "./audio/guide/no-surah-list.b64",
-  "./audio/guide/reciter-missing.b64",
-  "./audio/guide/assistant-opened.b64",
-  "./audio/guide/translation-not-ready.b64",
-  "./audio/guide/mic-denied.b64",
-  "./audio/guide/open-in-safari.b64",
   "./manifest.webmanifest",
   "./icon-512.png",
   "./hero-quran.png",
@@ -56,10 +32,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      /* Keep the persistent Dari voice audio cache: deleting it on
-       * every SW update (the old behaviour) emptied the prewarmed
-       * guide clips, one reason PR #33 did not help on the phone. */
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE && key !== "tadabbur-dari-voice-audio-v1").map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
