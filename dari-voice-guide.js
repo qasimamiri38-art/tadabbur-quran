@@ -126,10 +126,20 @@
     { edition: "ar.husary", name: "استاد محمود خلیل الحصری", pattern: /(الحصری|حصری|محمود خلیل)/ },
   ];
 
+  /* Strip EVERY combining mark, not only the vowel signs: the surah
+   * labels from the API carry Quranic annotation marks too, e.g.
+   * «سُورَةُ آلِ عِمۡرَانَ» — the ۡ (U+06E1) survived the old
+   * [ً-ٟ] range, was then turned into a space, and the label became
+   * «عم ران», which never matches the spoken «عمران» (Qasim,
+   * 2026-12-27: heard correctly, re-listened, آل عمران never
+   * played). ٱ (U+0671, «ٱلْفَاتِحَةِ») likewise never matched the
+   * spoken «الفاتحه». */
   const normalize = (value) =>
     String(value || "")
       .normalize("NFKD")
-      .replace(/[ً-ٰٟـ]/g, "")
+      .replace(/\p{M}/gu, "")
+      .replace(/ـ/g, "")
+      .replace(/ٱ/g, "ا")
       .replace(/[يى]/g, "ی")
       .replace(/ك/g, "ک")
       .replace(/ۀ/g, "ه")
@@ -297,12 +307,22 @@
   let unlockDiagnosticText = "";
   let modeDiagnosticText = "";
   let captureDiagnosticText = "";
+  /* Last command decision («فرمان: پخش آل عمران» / «فرمان: سوره
+   * شناخته نشد» / «فرمان: خطای پخش …»): capture and STT can both
+   * succeed while routing silently drops the command into the AI
+   * fallback and re-listens (2026-12-27) — this field makes one
+   * screenshot show which decision was taken. */
+  let commandDiagnosticText = "";
   function renderDiagnostics() {
     const el = document.getElementById("tadabburDariGuideMicError");
     if (el) {
       el.textContent = [micDiagnosticText, unlockDiagnosticText, modeDiagnosticText,
-        captureDiagnosticText].filter(Boolean).join(" · ");
+        commandDiagnosticText, captureDiagnosticText].filter(Boolean).join(" · ");
     }
+  }
+  function setCommandDiagnostic(text) {
+    commandDiagnosticText = text || "";
+    renderDiagnostics();
   }
   function setModeDiagnostic(mode) {
     modeDiagnosticText = mode ? "حالت: " + mode : "";
@@ -616,6 +636,9 @@
     lastVoiceSurah = surah;
     lastVoiceMode = withTranslation ? "translation" : "continuous";
     setModeDiagnostic(withTranslation ? "با ترجمه" : "پیوسته");
+    setCommandDiagnostic("فرمان: پخش " +
+      String(surah.arabicName || "").replace(/^سور[هة]\s*/, "") +
+      (withTranslation ? " با ترجمه" : ""));
     await sayBounded(TEXT.playing(surah.arabicName, withTranslation));
     /* Microphone tracks stopped and playback session restored
      * BEFORE the player is asked to play (orange indicator off);
@@ -681,6 +704,7 @@
       "خطای پخش: " + name +
       ". یک بار صفحه را لمس کنید تا تلاوت پخش شود.";
     setMicDiagnostic(name, "پخش");
+    setCommandDiagnostic("فرمان: خطای پخش " + name);
     setGuideStatus(message);
     armPendingPlay();
     say(message).catch(() => {});
@@ -689,6 +713,7 @@
     pendingPlayArmed = false;
     keepAliveActive = false;
     setMicDiagnostic("");
+    setCommandDiagnostic("فرمان: تلاوت شروع شد");
     setGuideStatus(TEXT.recitationListeningClosed);
     /* Recitation is really playing and the microphone stays
      * closed. Only now may a deliberate tap anywhere reopen the
@@ -836,16 +861,31 @@
       .filter((row) => row.value >= 1 && row.value <= 114 && row.arabicName);
   }
 
+  /* Spoken names that differ from the API label: «یاسین» for يسٓ,
+   * «طاها» for طه, «صاد»/«قاف» for the single-letter surahs, and
+   * the Dari final-ا forms شورا/اعلا/ضحا/زلزال. Without these the
+   * command fell through to the AI fallback and re-listened. */
+  const SURAH_ALIASES = {
+    3: ["عمران"], 20: ["طاها"], 36: ["یاسین"], 38: ["صاد"],
+    42: ["شورا"], 50: ["قاف"], 87: ["اعلا"], 93: ["ضحا"],
+    99: ["زلزال"],
+  };
+
   function findSurah(commandText) {
     let best = null;
     for (const row of surahOptions()) {
       /* Labels look like «سورة البقرة», but people say «سورهٔ بقره»: also
-       * match without the leading سوره and without the article ال. */
-      const names = [normalize(row.arabicName), normalize(row.englishName)]
+       * match without the leading سوره and without the article ال.
+       * Variants are trimmed: the article-stripped « عمران» used to
+       * keep its leading space, so a command starting with the name
+       * itself never matched. */
+      const names = [normalize(row.arabicName), normalize(row.englishName),
+        ...(SURAH_ALIASES[row.value] || []).map(normalize)]
         .flatMap((name) => {
           const bare = name.replace(/^سور[هة] /, "");
           return [name, bare, bare.replace(/(^| )ال/g, "$1")];
         })
+        .map((name) => name.trim())
         .filter((name) => name.length >= 2);
       for (const name of names) {
         if (commandText.includes(name) && (!best || name.length > best.nameLength)) {
@@ -1004,6 +1044,7 @@
    * their spoken voice share the Gemini quota; on failure the
    * listener hears a clear Dari fallback with examples instead. */
   async function answerWithAi(question) {
+    setCommandDiagnostic("فرمان: پرسش");
     setGuideStatus(TEXT.thinking);
     announce(TEXT.thinking);
     try {
@@ -1049,6 +1090,7 @@
     }
     consecutiveSilences = 0;
     if (isEchoOfGuide(rawText)) {
+      setCommandDiagnostic("فرمان: صدای رهنما");
       /* The guide heard itself, not the user: listen again without
        * counting it as silence or a missed command. */
       if (guideOpen) startListening({ noCue: true });
@@ -1203,6 +1245,15 @@
         await playSurahByVoice(surahWithTranslation, true);
         return;
       }
+      if (/(سوره)/.test(command)) {
+        /* A play command whose surah name was not recognized must
+         * say so and listen again — never fall through to the AI
+         * fallback or the translation message (2026-12-27). */
+        setCommandDiagnostic("فرمان: سوره شناخته نشد");
+        await say("نام سوره را نشناختم. لطفاً دوباره بگویید؛ مثلاً: سورهٔ آل عمران را با ترجمه پخش کن.");
+        if (guideOpen) startListening();
+        return;
+      }
     }
     if (/(ترجمه)/.test(command)) {
       const { surah, ayah } = currentSurahAyah();
@@ -1224,7 +1275,7 @@
       if (guideOpen) startListening();
       return;
     }
-    if (/(ادامه|دوباره پخش|پخش کن|بخوان|تلاوت)/.test(command)) {
+    if (/(ادامه|دوباره پخش|پخش کن|پخش کنید|پلی کن|پلی کنید|بخوان|تلاوت)/.test(command)) {
       const surah = findSurah(command);
       if (surah) {
         /* Mic fully closed during recitation so the qari's voice
@@ -1234,9 +1285,16 @@
         return;
       }
       if (/(ادامه|دوباره)/.test(command)) {
+        setCommandDiagnostic("فرمان: ادامه");
         await sayBounded(TEXT.resumed, 4000);
         endConversationForRecitation(TEXT.recitationListeningClosed);
         clickPlayerButton("qvPlayPause");
+        return;
+      }
+      if (/(سوره)/.test(command)) {
+        setCommandDiagnostic("فرمان: سوره شناخته نشد");
+        await say("نام سوره را نشناختم. لطفاً دوباره بگویید؛ مثلاً: سورهٔ آل عمران را پخش کن.");
+        if (guideOpen) startListening();
         return;
       }
     }
