@@ -313,11 +313,12 @@
    * fallback and re-listens (2026-12-27) — this field makes one
    * screenshot show which decision was taken. */
   let commandDiagnosticText = "";
+  let playerDiagnosticText = "";
   function renderDiagnostics() {
     const el = document.getElementById("tadabburDariGuideMicError");
     if (el) {
       el.textContent = [micDiagnosticText, unlockDiagnosticText, modeDiagnosticText,
-        commandDiagnosticText, captureDiagnosticText].filter(Boolean).join(" · ");
+        commandDiagnosticText, playerDiagnosticText, captureDiagnosticText].filter(Boolean).join(" · ");
     }
   }
   function setCommandDiagnostic(text) {
@@ -467,6 +468,8 @@
   let keepAliveActive = false;
   let keepAliveFailed = false;
   let keepAliveSrc = "";
+  let keepAlivePrevSrc = "";
+  let keepAlivePrevTime = 0;
   function silentClipUrl() {
     if (keepAliveSrc) return keepAliveSrc;
     const rate = 8000;
@@ -512,11 +515,17 @@
       setUnlockDiagnostic("باز: بله · مرحله: لمس");
       return;
     }
-    if (src && src !== keepAliveSrc && !audio.ended) {
-      /* Paused mid-recitation: it played inside an earlier
-       * gesture; do not destroy the listener's place. */
-      setUnlockDiagnostic("باز: آماده · مرحله: لمس");
-      return;
+    /* A paused element with a real src is NOT unlocked in the
+     * in-app WKWebView (Qasim, 2026-12-27: diagnostic «باز: آماده»,
+     * then «خطای پخش: NotAllowedError» — the TV queue prep had
+     * loaded ayah 1 into #audio paused, this branch assumed an
+     * earlier gesture still counted, and the surah swap landed on
+     * a stopped element outside any tap). Always start the silent
+     * loop; remember the previous src/place and restore it if the
+     * guide closes with no recitation command. */
+    if (src && src !== keepAliveSrc) {
+      keepAlivePrevSrc = src;
+      keepAlivePrevTime = audio.currentTime || 0;
     }
     try {
       audio.loop = true;
@@ -574,7 +583,14 @@
       audio.muted = false;
       audio.volume = 1;
       delete audio.dataset.tadabburKeepAlive;
-      if (audio.src === keepAliveSrc) audio.removeAttribute("src");
+      if (keepAlivePrevSrc) {
+        audio.src = keepAlivePrevSrc;
+        try { audio.currentTime = keepAlivePrevTime; } catch (_) {}
+        keepAlivePrevSrc = "";
+        keepAlivePrevTime = 0;
+      } else if (audio.src === keepAliveSrc) {
+        audio.removeAttribute("src");
+      }
     } catch (_) {}
   }
 
@@ -639,11 +655,23 @@
     setCommandDiagnostic("فرمان: پخش " +
       String(surah.arabicName || "").replace(/^سور[هة]\s*/, "") +
       (withTranslation ? " با ترجمه" : ""));
-    await sayBounded(TEXT.playing(surah.arabicName, withTranslation));
-    /* Microphone tracks stopped and playback session restored
+    /* Dispatch FIRST, no awaited spoken confirmation: the
+     * confirmation text contains the surah name, so it is not a
+     * bundled clip and went to cloud TTS (bounded at 6 s, but the
+     * guide voice element playing in between can interrupt the
+     * silent keep-alive in WKWebView, and every second of delay
+     * moves play() further from the tap). The recitation itself
+     * is the confirmation; the status line still shows the words.
+     * Microphone tracks stopped and playback session restored
      * BEFORE the player is asked to play (orange indicator off);
      * the keep-alive element is left playing for the src swap. */
-    endConversationForRecitation(TEXT.recitationListeningClosed);
+    const playerEl = document.getElementById("audio");
+    playerDiagnosticText = playerEl
+      ? "پخش‌کننده: " + (playerEl.paused ? "ایستاده" : "در حال پخش") +
+        " · آماده:" + playerEl.readyState
+      : "پخش‌کننده: نیست";
+    renderDiagnostic();
+    endConversationForRecitation(TEXT.playing(surah.arabicName, withTranslation));
     window.dispatchEvent(new CustomEvent("tadabbur:play-surah", {
       detail: { surah: surah.value, mode: lastVoiceMode }
     }));
@@ -654,14 +682,21 @@
    * small button) starts the recitation inside that tap. The
    * primary path above needs no extra tap at all. */
   let pendingPlayArmed = false;
+  let pendingPlayTapHandler = null;
+  function disarmPendingPlay() {
+    pendingPlayArmed = false;
+    if (pendingPlayTapHandler) {
+      document.removeEventListener("click", pendingPlayTapHandler, true);
+      pendingPlayTapHandler = null;
+    }
+  }
   function armPendingPlay() {
     if (pendingPlayArmed) return;
     pendingPlayArmed = true;
     const onTap = (event) => {
       if (!event.isTrusted) return; // synthetic clicks are not the listener
       if (event.target?.closest?.("input,select,textarea")) return;
-      pendingPlayArmed = false;
-      document.removeEventListener("click", onTap, true);
+      disarmPendingPlay();
       event.preventDefault();
       event.stopPropagation();
       stopSpeaking();
@@ -692,6 +727,7 @@
         }));
       }
     };
+    pendingPlayTapHandler = onTap;
     document.addEventListener("click", onTap, true);
   }
 
@@ -705,12 +741,16 @@
       ". یک بار صفحه را لمس کنید تا تلاوت پخش شود.";
     setMicDiagnostic(name, "پخش");
     setCommandDiagnostic("فرمان: خطای پخش " + name);
+    if (event.detail?.playerState) {
+      playerDiagnosticText = "پخش‌کننده: " + event.detail.playerState;
+      renderDiagnostic();
+    }
     setGuideStatus(message);
     armPendingPlay();
     say(message).catch(() => {});
   });
   window.addEventListener("tadabbur:playback-started", () => {
-    pendingPlayArmed = false;
+    disarmPendingPlay();
     keepAliveActive = false;
     setMicDiagnostic("");
     setCommandDiagnostic("فرمان: تلاوت شروع شد");
