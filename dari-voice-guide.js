@@ -40,14 +40,13 @@
     close: "بستن راهنما",
     welcome:
       "سلام و خوش آمدید به تدبر قرآن. من راهنمای صوتی دری شما هستم. " +
-      "با من می‌توانید هر سوره را بشنوید، ترجمهٔ دری هر آیه را بعد از تلاوت قاری بشنوید، " +
+      "با من می‌توانید هر سوره را با تلاوت عربی بشنوید، " +
       "و از راهنمای هوشمند قرآن پرسش کنید.",
     helpScript:
       "راهنمایی کامل. برای شنیدن یک سوره بگویید: سورهٔ بقره را پخش کن، یا نام هر سورهٔ دیگر را بگویید. " +
       "برای توقف موقت بگویید: توقف کن. برای ادامه بگویید: ادامه بده. " +
       "برای آیهٔ بعدی بگویید: آیهٔ بعدی. برای آیهٔ قبلی بگویید: آیهٔ قبلی. " +
-      "برای شنیدن ترجمهٔ دری بگویید: ترجمه را بخوان. " +
-      "برای تلاوت با ترجمهٔ دری هر آیه بگویید: سورهٔ بقره را با ترجمه پخش کن. " +
+      "ترجمهٔ شنیدنی سه قاری حذف شده است؛ فقط تلاوت عربی پخش می‌شود و ترجمهٔ نوشته‌شده در صفحه هست. " +
       "برای شنیدن نام سوره‌ها بگویید: نام سوره‌ها را بگو. " +
       "برای انتخاب قاری، نام او را بگویید: قاری العفاسی، قاری عبدالباسط، یا قاری الحصری. " +
       "برای پرسش از راهنمای هوشمند بگویید: راهنمای هوشمند. " +
@@ -72,13 +71,13 @@
     nowSpeak: "گوش می‌کنم. فرمان خود را به دری بگویید.",
     heardNothing: "صدایی شنیده نشد. دوباره سویچ را لمس کنید و بعد از «حالا بگویید» فرمان را بگویید.",
     transcribing: "فرمان شما را می‌شنوم…",
-    /* Default voice play is one continuous complete-surah file
-     * (no ayah boundaries for iOS to refuse); only promise the
-     * per-ayah Dari translation when it was actually requested
-     * with «با ترجمه پخش کن». */
+    /* Spoken Dari translation for the three reciters was removed
+     * (قسیم, 2026-12-27: «ترجمهٔ دری شنیدنی سه قاری حذف شود»):
+     * only Arabic recitation plays. Barakatullah Salim's juz
+     * files keep their own Dari translation. */
     playing: (name, withTranslation) => "چشم، سورهٔ " +
       String(name || "").replace(/^سورهٔ?\s*/, "") + " را پخش می‌کنم." +
-      (withTranslation ? " بعد از هر آیه، ترجمهٔ دری آن را می‌شنوید." : ""),
+      (withTranslation ? " ترجمهٔ شنیدنی حذف شده است؛ فقط تلاوت عربی را می‌شنوید." : ""),
     paused: "تلاوت توقف داده شد. برای ادامه بگویید: ادامه بده.",
     resumed: "تلاوت ادامه پیدا کرد.",
     next: "آیهٔ بعدی.",
@@ -650,11 +649,13 @@
   let lastVoiceMode = "continuous";
   async function playSurahByVoice(surah, withTranslation = false) {
     lastVoiceSurah = surah;
-    lastVoiceMode = withTranslation ? "translation" : "continuous";
-    setModeDiagnostic(withTranslation ? "با ترجمه" : "پیوسته");
+    /* «با ترجمه» no longer speaks a translation: always the
+     * continuous Arabic recitation. */
+    lastVoiceMode = "continuous";
+    setModeDiagnostic("پیوسته");
     setCommandDiagnostic("فرمان: پخش " +
       String(surah.arabicName || "").replace(/^سور[هة]\s*/, "") +
-      (withTranslation ? " با ترجمه" : ""));
+      (withTranslation ? " (ترجمهٔ شنیدنی حذف شده)" : ""));
     /* Dispatch FIRST, no awaited spoken confirmation: the
      * confirmation text contains the surah name, so it is not a
      * bundled clip and went to cloud TTS (bounded at 6 s, but the
@@ -1290,22 +1291,14 @@
          * say so and listen again — never fall through to the AI
          * fallback or the translation message (2026-12-27). */
         setCommandDiagnostic("فرمان: سوره شناخته نشد");
-        await say("نام سوره را نشناختم. لطفاً دوباره بگویید؛ مثلاً: سورهٔ آل عمران را با ترجمه پخش کن.");
+        await say("نام سوره را نشناختم. لطفاً دوباره بگویید؛ مثلاً: سورهٔ آل عمران را پخش کن.");
         if (guideOpen) startListening();
         return;
       }
     }
     if (/(ترجمه)/.test(command)) {
-      const { surah, ayah } = currentSurahAyah();
-      if (Number.isFinite(surah) && window.TadabburTranslationVoice?.speakAyah) {
-        window.TadabburTranslationVoice.enable();
-        try {
-          await window.TadabburTranslationVoice.speakAyah(surah, ayah);
-          if (guideOpen) startListening();
-          return;
-        } catch (_) { /* fall through to the message below */ }
-      }
-      await say("ترجمهٔ دری این آیه هنوز آماده نیست. لطفاً اول یک سوره را پخش کنید.");
+      setCommandDiagnostic("فرمان: ترجمهٔ شنیدنی حذف شده");
+      await say("ترجمهٔ شنیدنی سه قاری حذف شده است؛ فقط تلاوت عربی پخش می‌شود. ترجمهٔ نوشته‌شده در صفحه هست.");
       if (guideOpen) startListening();
       return;
     }

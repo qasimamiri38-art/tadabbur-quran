@@ -3,16 +3,11 @@
   if (document.getElementById("tadabburAiLauncher")) return;
   const API = "https://qwneuagotrskouuwikak.supabase.co/functions/v1/quran-guide";
   const LANGS = {
-    en:{name:"English",voice:"en-US",hello:"Assalamu alaikum. I am your Quran guide. How can I help?",placeholder:"Write your question…",send:"Send",listen:"Speak",title:"Quran Guide",working:"Thinking…",error:"The AI service is not connected yet. Please try again later.",unsupported:"Voice input is not available in this browser. You can type your question."},
-    fa:{name:"فارسی",voice:"fa-IR",hello:"سلام! من راهنمای قرآن شما هستم. چطور می‌توانم کمک کنم؟",placeholder:"پرسش خود را بنویسید…",send:"ارسال",listen:"گفتار",title:"راهنمای هوشمند قرآن",working:"در حال فکر کردن…",error:"سرویس هوش مصنوعی هنوز آماده نشده است. لطفاً بعداً دوباره تلاش کنید.",unsupported:"ورودی صوتی در این مرورگر فعال نیست. می‌توانید پرسش خود را بنویسید."},
-    prs:{name:"دری",voice:"fa-AF",hello:"سلام! من راهنمای قرآن شما هستم. چطور کمک کرده می‌توانم؟",placeholder:"پرسش خود را بنویسید…",send:"فرستادن",listen:"صحبت کنید",title:"راهنمای هوشمند قرآن",working:"در حال بررسی…",error:"خدمات هوش مصنوعی هنوز وصل نشده است. لطفاً بعداً دوباره کوشش کنید.",unsupported:"ورودی صوتی در این مرورگر کار نمی‌کند. اپ را مستقیم در سافاری یا کروم باز کنید، نه داخل یک اپ دیگر؛ یا پرسش خود را بنویسید."},
-    ar:{name:"العربية",voice:"ar-SA",hello:"السلام عليكم. أنا مساعدك القرآني. كيف يمكنني مساعدتك؟",placeholder:"اكتب سؤالك…",send:"إرسال",listen:"تحدث",title:"المرشد القرآني الذكي",working:"جارٍ التفكير…",error:"خدمة الذكاء الاصطناعي غير متصلة بعد. حاول لاحقاً.",unsupported:"الإدخال الصوتي غير متاح في هذا المتصفح. يمكنك كتابة سؤالك."},
-    ru:{name:"Русский",voice:"ru-RU",hello:"Мир вам! Я ваш помощник по Корану. Чем могу помочь?",placeholder:"Напишите свой вопрос…",send:"Отправить",listen:"Говорить",title:"Умный помощник по Корану",working:"Думаю…",error:"Сервис ИИ ещё не подключён. Попробуйте позже.",unsupported:"Голосовой ввод недоступен в этом браузере. Вы можете написать вопрос."}
+    prs:{name:"دری",voice:"fa-AF",hello:"سلام! من راهنمای قرآن شما هستم. چطور کمک کرده می‌توانم؟",placeholder:"پرسش خود را بنویسید…",send:"فرستادن",listen:"صحبت کنید",title:"راهنمای هوشمند قرآن",working:"در حال بررسی…",error:"خدمات هوش مصنوعی هنوز وصل نشده است. لطفاً بعداً دوباره کوشش کنید.",unsupported:"ورودی صوتی در این مرورگر کار نمی‌کند. اپ را مستقیم در سافاری یا کروم باز کنید، نه داخل یک اپ دیگر؛ یا پرسش خود را بنویسید."}
   };
-  const getLang = () => {
-    const current = window.TadabburAppLanguage?.get?.();
-    return LANGS[current] ? current : (document.documentElement.dataset.appLanguage || "prs");
-  };
+  /* Dari only (قسیم, 2026-12-27): the assistant always answers in
+     Dari, whatever language was stored before. */
+  const getLang = () => "prs";
   let language = getLang(), history = [], recognition = null, voiceEnabled = false, assistantSpeechGeneration = 0;
   const style = document.createElement("style");
   style.textContent = `
@@ -22,7 +17,6 @@
   #tadabburAiHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;background:#183b29;border-bottom:1px solid #9d8048}
   #tadabburAiHeader strong{font-size:17px;color:#f1d48f}
   #tadabburAiHeader button{border:1px solid #b99b60;border-radius:10px;background:#10251b;color:#fff;padding:7px 11px;font-size:18px}
-  #tadabburAiLang{margin:10px 14px 0;padding:9px;border-radius:10px;background:#f5f0e5;color:#15251b;font-size:15px}
   #tadabburAiMessages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
   .tadabburAiMsg{max-width:92%;padding:11px 13px;border-radius:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
   .tadabburAiMsg.bot{align-self:flex-start;background:#254333;border:1px solid #6e805d}
@@ -41,7 +35,7 @@
   launcher.lang = "fa-AF";
   launcher.setAttribute("aria-label","راهنمای هوشمند قرآن را باز کنید");
   const panel = document.createElement("section"); panel.id = "tadabburAiPanel"; panel.setAttribute("aria-label","راهنمای هوشمند قرآن");
-  panel.innerHTML = '<div id="tadabburAiHeader"><strong id="tadabburAiTitle"></strong><div style="display:flex;gap:6px"><button type="button" id="tadabburAiAudio" aria-label="صدای دری راهنمای هوشمند را فعال کنید">🔊 صدا</button><button type="button" id="tadabburAiClose" aria-label="راهنمای هوشمند را ببندید">×</button></div></div><select id="tadabburAiLang" aria-label="زبان راهنمای هوشمند"><option value="en">English</option><option value="fa">فارسی</option><option value="prs">دری</option><option value="ar">العربية</option><option value="ru">Русский</option></select><div id="tadabburAiMessages" role="log" aria-live="polite"></div><form id="tadabburAiForm"><textarea id="tadabburAiInput" rows="2" aria-label="پرسش خود را بنویسید"></textarea><div id="tadabburAiActions"><button type="button" id="tadabburAiVoice"></button><button type="submit" id="tadabburAiSend"></button></div></form><div id="tadabburAiNote">Answers are educational guidance, not a replacement for a qualified scholar. Exact Quran text should be checked in the Quran reader.</div>';
+  panel.innerHTML = '<div id="tadabburAiHeader"><strong id="tadabburAiTitle"></strong><div style="display:flex;gap:6px"><button type="button" id="tadabburAiAudio" aria-label="صدای دری راهنمای هوشمند را فعال کنید">🔊 صدا</button><button type="button" id="tadabburAiClose" aria-label="راهنمای هوشمند را ببندید">×</button></div></div><div id="tadabburAiMessages" role="log" aria-live="polite"></div><form id="tadabburAiForm"><textarea id="tadabburAiInput" rows="2" aria-label="پرسش خود را بنویسید"></textarea><div id="tadabburAiActions"><button type="button" id="tadabburAiVoice"></button><button type="submit" id="tadabburAiSend"></button></div></form><div id="tadabburAiNote">پاسخ‌ها رهنمایی آموزشی است و جای عالم دین را نمی‌گیرد. متن دقیق قرآن را در بخش قرآن کریم ببینید.</div>';
   document.body.append(launcher,panel);
   const $ = id => document.getElementById(id);
   const messages = $("tadabburAiMessages");
@@ -95,8 +89,8 @@
     }
   }
   function renderLanguage(reset=false) {
-    const cfg=LANGS[language]; $("tadabburAiTitle").textContent=cfg.title; $("tadabburAiInput").placeholder=cfg.placeholder; $("tadabburAiSend").textContent=cfg.send; $("tadabburAiVoice").textContent="🎙 "+cfg.listen; $("tadabburAiLang").value=language;
-    panel.dir=(language==="ar"||language==="fa"||language==="prs")?"rtl":"ltr";
+    const cfg=LANGS[language]; $("tadabburAiTitle").textContent=cfg.title; $("tadabburAiInput").placeholder=cfg.placeholder; $("tadabburAiSend").textContent=cfg.send; $("tadabburAiVoice").textContent="🎙 "+cfg.listen; 
+    panel.dir="rtl";
     if(reset){messages.innerHTML="";addMessage(cfg.hello,"bot");}
   }
   launcher.addEventListener("click",()=>{panel.classList.add("open");renderLanguage(!messages.children.length);enableVoice();$("tadabburAiInput").focus();});
@@ -108,23 +102,11 @@
     window.speechSynthesis?.cancel?.();
     panel.classList.remove("open");
   });
-  $("tadabburAiLang").addEventListener("change",e=>{language=e.target.value;history=[];renderLanguage(true);if(voiceEnabled)speak(LANGS[language].hello);});
-  document.addEventListener("tadabbur:languagechange",e=>{
-    if(LANGS[e.detail?.language]){
-      language=e.detail.language;
-      history=[];
-      assistantSpeechGeneration++;
-      window.TadabburTranslationVoice?.cancel?.();
-      window.speechSynthesis?.cancel?.();
-      renderLanguage(true);
-      if(voiceEnabled)speak(LANGS[language].hello);
-    }
-  });
   $("tadabburAiVoice").addEventListener("click",()=>{
     const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SpeechRecognition){addMessage(LANGS[language].unsupported,"bot");return;}
     if(recognition){recognition.stop();recognition=null;return;}
-    recognition=new SpeechRecognition(); recognition.lang=language==="prs"?"fa-IR":LANGS[language].voice; recognition.interimResults=false; recognition.maxAlternatives=1; recognition.continuous=false;
+    recognition=new SpeechRecognition(); recognition.lang="fa-IR"; recognition.interimResults=false; recognition.maxAlternatives=1; recognition.continuous=false;
     recognition.onresult=e=>{
       if(!panel.classList.contains("open"))return;
       $("tadabburAiInput").value=e.results[0][0].transcript;
@@ -159,10 +141,7 @@
     if (requestedSurah) {
       const chosenOption = Array.from(surahSelect.options).find(option => Number(option.value) === requestedSurah);
       const chosenName = chosenOption?.textContent.replace(/^\d+\s*ـ\s*/,"").split("(")[0].trim() || "سوره";
-      const reply = language==="prs" ? "چشم، سورهٔ "+chosenName+" را پخش می‌کنم." :
-        language==="fa" ? "حتماً، تلاوت سوره را آغاز می‌کنم." :
-        language==="ar" ? "حسنًا، سأبدأ بتلاوة السورة." :
-        language==="ru" ? "Хорошо, начинаю чтение суры." : "Certainly. Starting the surah.";
+      const reply = "چشم، سورهٔ "+chosenName+" را پخش می‌کنم.";
       addMessage(reply,"bot"); speak(reply);
       window.dispatchEvent(new CustomEvent("tadabbur:play-surah",{detail:{surah:requestedSurah}}));
       return;
@@ -184,8 +163,8 @@
     const guideScript = document.createElement("script");
     const currentSrc = document.currentScript?.src || "";
     guideScript.src = currentSrc
-      ? currentSrc.replace(/quran-assistant\.js(\?.*)?$/, "dari-voice-guide.js?v=25")
-      : "dari-voice-guide.js?v=25";
+      ? currentSrc.replace(/quran-assistant\.js(\?.*)?$/, "dari-voice-guide.js?v=26")
+      : "dari-voice-guide.js?v=26";
     guideScript.defer = true;
     document.body.appendChild(guideScript);
   }

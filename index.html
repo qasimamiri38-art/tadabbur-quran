@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa-AF" dir="rtl">
 <head>
 <style id="reciter-photos-neat">
 .reciter-card{max-width:520px!important;margin:14px auto!important}
@@ -994,13 +994,7 @@ setTimeout(() => {
     <option>در حال دریافت فهرست سوره‌ها…</option>
   </select>
 
-  <select id="language" aria-label="زبان ترجمه">
-    <option value="">در حال دریافت زبان‌ها…</option>
-  </select>
 
-  <select id="translation" disabled>
-  <option value="dari_badkhashani">ترجمه دری بدخشیانی</option>
-</select>
 
   <select id="quranFont" aria-label="رسم‌الخط قرآن"><option value="uthmanic" selected>عثمانی (حفص)</option><option value="indopak">هندی ـ پاکستانی (حفص نستعلیق)</option><option value="tajweed">مصحف تجویدی (حفص)</option><option value="mushaf">مصحف مدینه (حفص)</option></select>
   <select id="tafsir">
@@ -3171,9 +3165,9 @@ async function playAudio(number, options = {}) {
      * the same verified ones the reciter library already uses;
      * range-tested live 2026-12-26 (206 audio/mpeg) for surahs
      * 2, 36 and 114 for all three reciters, primary + fallback.
-     * Per-ayah Dari translation remains available on request
-     * («با ترجمه پخش کن») and for manual tap play, with the
-     * pre-end transition below. */
+     * Spoken Dari translation for the three reciters was
+     * removed 2026-12-27; ayah-by-ayah manual play below is
+     * Arabic recitation only, with the pre-end transition. */
     function fullSurahSources(surahNumber) {
       const code = String(Number(surahNumber)).padStart(3, "0");
       const islamic = (edition) =>
@@ -3420,48 +3414,17 @@ async function playAudio(number, options = {}) {
          * Karem's iPad 2026-12-26). */
         startTransitionKeepAlive();
         preloadNextAyah();
-        try {
-          if (window.TadabburTranslationVoice) {
-            // Never let the Dari translation stall the recitation
-            // (Qasim, 2026-12-25: playback stood still after ayah 1).
-            // If the voice service hangs or its quota is exhausted,
-            // move on to the next ayah after a bounded wait.
-            let translationTimedOut = false;
-            await Promise.race([
-              window.TadabburTranslationVoice.speakAyah(Number(v.surah), Number(v.n)),
-              new Promise((resolve) => setTimeout(() => {
-                translationTimedOut = true;
-                resolve();
-              }, 60000)),
-            ]);
-            if (translationTimedOut) {
-              /* Skip the translation, never stall the recitation. */
-              // A stuck device-voice utterance can hold the iOS audio
-              // session and block the next ayah; cancel it outright.
-              try { window.TadabburTranslationVoice.cancel(); } catch (_) {}
-              try { window.speechSynthesis?.cancel?.(); } catch (_) {}
-            }
-          }
-        } catch (translationVoiceError) {
-          console.warn("Dari translation voice unavailable:", translationVoiceError);
-        }
+        /* Spoken Dari translation removed (قسیم, 2026-12-27):
+         * ayah-by-ayah play for العفاسی/عبدالباسط/الحصری is
+         * Arabic recitation only; written Dari text stays.
+         * Barakatullah Salim's juz files are a separate flow
+         * and keep their Dari translation. */
         if (runId !== playbackRunId) return;
         index++;
         playNext().catch(handlePlaybackError);
       };
       schedulePreEndTransition(() => { advanceAfterAyah(); });
       a.onended = () => { advanceAfterAyah(); };
-      /* Warm this ayah's spoken translation (text + cloud audio)
-       * while the qari recites, and the next ayah's too, so the
-       * translation starts at once when the ayah ends. */
-      try {
-        window.TadabburTranslationVoice?.prefetchAyah?.(Number(v.surah), Number(v.n));
-        const nextVerse = verses[index + 1];
-        if (nextVerse) {
-          window.TadabburTranslationVoice?.prefetchAyah?.(
-            Number(nextVerse.surah), Number(nextVerse.n));
-        }
-      } catch (_) {}
       a.onerror = () => {
         if (failureHandled) return;
         failureHandled = true;
@@ -3642,7 +3605,8 @@ $("playSurah").onclick=async()=>{
 };
 window.addEventListener("tadabbur:play-surah", async event => {
  const number = Number(event.detail?.surah);
-  const mode = event.detail?.mode === "translation" ? "translation" : "continuous";
+  /* Spoken translation removed: voice play is always continuous. */
+  const mode = "continuous";
  if (!Number.isInteger(number) || number < 1 || number > 114) return;
  const readerButton = document.querySelector('#tadabburNavigation button[data-page="reader"]');
  /* Only navigate when the reader page is not already showing.
@@ -4383,12 +4347,11 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
           "important"
         );
         // The large Uthmani verse above is the primary Arabic display.
-        // Keep only Dari and English in the optional CC translation row.
+        // Dari only (قسیم, 2026-12-27): the CC translation row is Dari.
 
         const rowTranslations = {};
         [
-          { key: "dari_badkhashani", label: "دری", className: "qv-dari", dir: "rtl" },
-          { key: "english_saheeh", label: "English", className: "qv-english", dir: "ltr" }
+          { key: "dari_badkhashani", label: "دری", className: "qv-dari", dir: "rtl" }
         ].forEach(source => {
           const group = document.createElement("div");
           group.className = "qv-translation-group";
@@ -4411,8 +4374,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       highlightAyah(1);
 
       const translationSources = [
-        { key: "dari_badkhashani", label: "دری" },
-        { key: "english_saheeh", label: "English" }
+        { key: "dari_badkhashani", label: "دری" }
       ];
       const translationResults = await Promise.allSettled(translationSources.map(async source => {
         const response = await fetch("https://quranenc.com/api/v1/translation/sura/" + source.key + "/" + number);
@@ -4433,14 +4395,6 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       translationNodes.forEach(({ verse, rowTranslations }) => {
         translationSources.forEach(source => {
           let translationText = translations[source.key].get(Number(verse.ayah)) || "";
-          // QuranEnc English entries may append editorial footnote markers such as [8] -.
-          // Keep the translated wording while removing those display-only citation artifacts.
-          if (source.key === "english_saheeh") {
-            translationText = translationText
-              .replace(/\\s*\\[\\d+\\]/g, "")
-              .replace(/\\s*[-–—]\\s*$/, "")
-              .trim();
-          }
           rowTranslations[source.key].textContent =
             translationText || "ترجمهٔ این آیه فعلاً در دسترس نیست.";
         });
@@ -5900,13 +5854,13 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./tv-connect.js?v=13"></script>
 <script src="./translation-library.js?v=8"></script>
 <script src="./quran-translation-voice.js?v=18"></script>
-<script src="./app-language.js?v=5"></script>
+<script src="./app-language.js?v=6"></script>
 <script src="./dua-language.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
 <script src="./presence-counter.js?v=4"></script>
 <script src="./surah-library-navigation.js?v=1"></script>
 <script src="./quran-display-repair.js?v=1"></script>
-<script src="./quran-assistant.js?v=39"></script>
+<script src="./quran-assistant.js?v=40"></script>
 <script src="./quran-realtime.js?v=17"></script>
 <style id="qv-top-overlay-fix-20261225">
 /* Quran videos top overlay cleanup (Karem's phone screenshot, 2026-12-25):
