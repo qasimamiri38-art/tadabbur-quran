@@ -890,7 +890,7 @@ setTimeout(() => {
 <section id="memorize" class="hidden">
 <div class="panel"><div class="panel" id="allSurahMemorize">
   <h2 style="color:var(--gold)">📖 حفظ تمام سوره‌های قرآن</h2>
-  <p>سوره مورد نظر را انتخاب کن تا متن عربی آن نمایش داده شود. تلاوت با ترجمهٔ دری در بخش استاد برکت‌الله سلیم است.</p>
+  <p>سوره مورد نظر را انتخاب کن تا متن عربی آن نمایش داده شود. صدای بخش حفظ از سه قاری است؛ تلاوت استاد برکت‌الله سلیم با ترجمهٔ دری در بخش ایشان است.</p>
 
   <select id="memorizeSurah">
     <option value="">انتخاب سوره</option>
@@ -1624,6 +1624,7 @@ function initAllSurahMemorize() {
 
   select.value = "1";
   select.onchange = loadAllSurahMemorize;
+  loadAllSurahMemorize();
 }
 async function loadSurah() {
   const n = Number($("surah").value);
@@ -2608,7 +2609,7 @@ if (edition === "barakatullah") {
 <script src="./qari-list-design.js?v=13"></script>
 <script src="./qibla-compass-fix.js"></script>
 <script src="./reading-mode.js?v=3"></script>
-<script src="./memorization-engine.js?v=3"></script>
+<script src="./memorization-engine.js?v=4"></script>
 <script src="./prayer-auto-setup.js?v=2"></script>
 <script src="./smart-adhan-location.js"></script>
 <script src="./short-adhan-playback.js?v=20261213-fajr-single-play-2"></script>
