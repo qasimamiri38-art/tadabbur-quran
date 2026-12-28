@@ -893,6 +893,10 @@ setTimeout(() => {
   <button type="button" class="primary reader-reciter" data-name="استاد عبدالباسط عبدالصمد" data-src="https://server7.mp3quran.net/basit/">🎧 استاد عبدالباسط عبدالصمد</button>
   <button type="button" class="primary reader-reciter" data-name="استاد مشاری العفاسی" data-src="https://server8.mp3quran.net/afs/">🎧 استاد مشاری العفاسی</button>
   <button type="button" class="primary reader-reciter" data-name="استاد محمود خلیل الحصری" data-src="https://server13.mp3quran.net/husr/">🎧 استاد محمود خلیل الحصری</button>
+  <div class="dari-translation-tools" style="flex-basis:100%">
+    <label class="dari-toggle"><input type="checkbox" id="showDariTranslation" class="dari-translation-toggle" checked> نمایش ترجمهٔ دری</label>
+    <span class="muted">ترجمهٔ دری بدخشانی — QuranEnc</span>
+  </div>
   <div id="readerReciterBar" hidden style="flex-basis:100%;display:none;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px">
     <div id="readerReciterStatus" role="status" style="flex-basis:100%;font-size:18px;line-height:1.9"></div>
     <button type="button" id="readerReciterPause" class="primary" style="min-height:56px;min-width:170px;font-size:20px;padding:12px 22px">⏸ توقف موقت</button>
@@ -913,15 +917,27 @@ setTimeout(() => {
       audio.__lastIdx=-1;
     }
     function setControls(active){
+      /* Stop/pause exist only while a recitation is playing or paused.
+         After a surah change, stop, end or error they hide completely,
+         so no dead buttons stay on screen. */
+      pauseBtn.hidden=!active;
+      stopBtn.hidden=!active;
+      pauseBtn.style.display=active?"":"none";
+      stopBtn.style.display=active?"":"none";
       pauseBtn.disabled=!active;
       stopBtn.disabled=!active;
       pauseBtn.textContent=audio.paused&&active?"▶ ادامهٔ تلاوت":"⏸ توقف موقت";
+    }
+    function showStatus(message){
+      bar.hidden=false;bar.style.display="flex";
+      statusEl.textContent=message;
     }
     function stopReader(message){
       try{audio.pause();}catch(e){}
       try{audio.currentTime=0;}catch(e){}
       clearHighlight();
-      if(message){bar.hidden=false;bar.style.display="flex";statusEl.textContent=message;}
+      currentLabel="";
+      if(message)showStatus(message);
       setControls(false);
     }
     window.__readerStopRecitation=function(){stopReader(currentLabel?"تلاوت متوقف شد: "+currentLabel:"تلاوت متوقف شد.");};
@@ -931,7 +947,8 @@ setTimeout(() => {
           statusEl.textContent="در حال پخش: "+currentLabel;
           setControls(true);
         }).catch(function(err){
-          statusEl.textContent="تلاوت پخش نشد ("+(err&&err.name?err.name:"خطا")+"). دوباره دکمهٔ قاری را لمس کنید.";
+          showStatus("تلاوت پخش نشد ("+(err&&err.name?err.name:"خطا")+"). دوباره دکمهٔ قاری را لمس کنید.");
+          currentLabel="";
           setControls(false);
         });
       }else{
@@ -952,13 +969,15 @@ setTimeout(() => {
     });
     audio.addEventListener("ended",function(){
       clearHighlight();
-      statusEl.textContent="تلاوت پایان یافت: "+currentLabel;
+      showStatus("تلاوت پایان یافت: "+currentLabel+"؛ برای شنیدن دوباره، نام قاری را لمس کنید.");
+      currentLabel="";
       setControls(false);
     });
     audio.addEventListener("error",function(){
       if(!audio.src)return;
       clearHighlight();
-      statusEl.textContent="تلاوت پخش نشد؛ اتصال اینترنت را بررسی کنید و دوباره دکمهٔ قاری را لمس کنید.";
+      showStatus("تلاوت پخش نشد؛ اتصال اینترنت را بررسی کنید و دوباره دکمهٔ قاری را لمس کنید.");
+      currentLabel="";
       setControls(false);
     });
     /* Starting Barakatullah / memorize (any other page player) stops reader recitation. */
@@ -970,9 +989,12 @@ setTimeout(() => {
     var surahSelect=document.getElementById("surah");
     if(surahSelect){
       surahSelect.addEventListener("change",function(){
-        if(audio.src&&(!audio.paused||audio.currentTime>0)){
-          stopReader("سوره تغییر کرد؛ تلاوت قبلی متوقف شد.");
-        }
+        var name="";
+        if(surahSelect.selectedOptions&&surahSelect.selectedOptions[0])name=surahSelect.selectedOptions[0].textContent.trim();
+        /* Previous recitation stops, its stop/pause buttons hide, the
+           highlight clears, and the new surah is announced as ready.
+           Tapping any reciter (even the same one) then plays this surah. */
+        stopReader((name?name+" آماده است":"سورهٔ تازه آماده است")+"؛ برای شنیدن، نام قاری را لمس کنید.");
       });
     }
     document.querySelectorAll(".reader-reciter").forEach(function(btn){
@@ -988,16 +1010,17 @@ setTimeout(() => {
           if(other!==audio&&!other.paused){try{other.pause();}catch(e){}}
         });
         clearHighlight();
+        try{audio.pause();}catch(e){}
         currentLabel=(btn.dataset.name||"قاری")+(surahName?" — "+surahName:"");
-        bar.hidden=false;bar.style.display="flex";
-        statusEl.textContent="در حال پخش: "+currentLabel;
+        showStatus("در حال پخش: "+currentLabel);
         audio.src=url;
         try{audio.currentTime=0;}catch(e){}
         audio.__lastIdx=-1;
         setControls(true);
         audio.play().catch(function(err){
           clearHighlight();
-          statusEl.textContent="تلاوت پخش نشد ("+(err&&err.name?err.name:"خطا")+"). دوباره دکمهٔ قاری را لمس کنید.";
+          showStatus("تلاوت پخش نشد ("+(err&&err.name?err.name:"خطا")+"). دوباره دکمهٔ قاری را لمس کنید.");
+          currentLabel="";
           setControls(false);
         });
       });
@@ -1005,10 +1028,6 @@ setTimeout(() => {
   })();
   </script>
   <input id="search" type="search" placeholder="جست‌وجو در آیات این سوره…"><button id="smaller">A−</button><button id="larger">A+</button><button id="resume">ادامه مطالعه</button>
-</div>
-<div class="dari-translation-tools">
-  <label class="dari-toggle"><input type="checkbox" id="showDariTranslation" class="dari-translation-toggle" checked> نمایش ترجمهٔ دری</label>
-  <span class="muted">ترجمهٔ دری بدخشانی — QuranEnc</span>
 </div>
 <div id="status" class="status" role="status">در حال بارگذاری قرآن…</div><div id="heading" class="heading"></div><div id="verses"></div>
 </section>
@@ -2879,7 +2898,7 @@ if (edition === "barakatullah") {
 <script src="./qari-audio-fix.js"></script>
 <script src="./qari-list-design.js?v=13"></script>
 <script src="./qibla-compass-fix.js"></script>
-<script src="./reading-mode.js?v=3"></script>
+<script src="./reading-mode.js?v=4"></script>
 <script src="./memorization-engine.js?v=5"></script>
 <script src="./prayer-auto-setup.js?v=3"></script>
 <script src="./smart-adhan-location.js"></script>
