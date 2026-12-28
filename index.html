@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fa-AF" dir="rtl">
 <head>
+<style>.reciter-card:not([data-edition="barakatullah"]){display:none!important}</style>
 <style id="reciter-photos-neat">
 .reciter-card{max-width:520px!important;margin:14px auto!important}
 .reciter-photo{display:block!important;height:300px!important;overflow:hidden!important;border-radius:18px 18px 0 0!important;background:#0a1f16!important}
@@ -879,7 +880,20 @@ setTimeout(() => {
   <select id="quranFont" aria-label="رسم‌الخط قرآن"><option value="uthmanic" selected>عثمانی (حفص)</option><option value="indopak">هندی ـ پاکستانی (حفص نستعلیق)</option><option value="tajweed">مصحف تجویدی (حفص)</option><option value="mushaf">مصحف مدینه (حفص)</option></select>
 </div>
 <div class="tools">
-  <button id="barakatReaderPlay" type="button" class="primary">🎧 تلاوت استاد برکت‌الله سلیم با ترجمهٔ دری</button>
+  <button type="button" class="primary reader-reciter" data-src="https://server7.mp3quran.net/basit/">🎧 استاد عبدالباسط عبدالصمد</button>
+  <button type="button" class="primary reader-reciter" data-src="https://server8.mp3quran.net/afs/">🎧 استاد مشاری العفاسی</button>
+  <button type="button" class="primary reader-reciter" data-src="https://server13.mp3quran.net/husr/">🎧 استاد محمود خلیل الحصری</button>
+  <script>
+  document.querySelectorAll(".reader-reciter").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var surah=Number(document.getElementById("surah")?.value)||1;
+      var url=btn.dataset.src+String(surah).padStart(3,"0")+".mp3";
+      if(window.__readerReciterAudio){window.__readerReciterAudio.pause();}
+      window.__readerReciterAudio=new Audio(url);
+      window.__readerReciterAudio.play().catch(function(){});
+    });
+  });
+  </script>
   <input id="search" type="search" placeholder="جست‌وجو در آیات این سوره…"><button id="smaller">A−</button><button id="larger">A+</button><button id="resume">ادامه مطالعه</button>
 </div>
 <div id="status" class="status" role="status">در حال بارگذاری قرآن…</div><div id="heading" class="heading"></div><div id="verses"></div>
