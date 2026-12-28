@@ -1,5 +1,7 @@
 
 /* تدبر القرآن — سیستم پویا برای درس حفظ تمام سوره‌ها و ۳۰ سپاره
+   ترجمهٔ نوشته‌شدهٔ دری بدخشانی (QuranEnc) زیر هر آیه؛
+   در حالت آزمون/پنهان‌کردن، ترجمه هم پنهان می‌شود.
    قسیم 2026-12-27: صدای بخش حفظ قرآن از سه قاری است
    (العفاسی، عبدالباسط، الحصری)؛ در بقیهٔ برنامه تنها قاری
    استاد برکت‌الله سلیم است و تلاوت ایشان با ترجمهٔ دری
@@ -38,6 +40,12 @@
     ).join("");
   }
 
+  function showDari() {
+    if (window.tadabburDariTranslation) return window.tadabburDariTranslation.isShown();
+    const box = $("memShowDari");
+    return box ? box.checked : true;
+  }
+
   const allSurahPanel = document.getElementById("allSurahMemorize");
   if (allSurahPanel) allSurahPanel.remove();
   root.innerHTML = `
@@ -53,6 +61,10 @@
         <select id="memReciter" aria-label="قاری بخش حفظ">${reciterOptions(storedReciter())}</select>
       </div>
       <p id="memHint" class="muted">شماره آغاز و پایان آیه را وارد کن.</p>
+      <div class="dari-translation-tools">
+        <label class="dari-toggle"><input type="checkbox" id="memShowDari" class="dari-translation-toggle" checked> نمایش ترجمهٔ دری</label>
+        <span class="muted">ترجمهٔ دری بدخشانی — QuranEnc</span>
+      </div>
       <div class="tools">
         <button id="memLoad" class="primary">ساخت درس</button>
         <button id="memPlay" class="primary">پخش درس ▶</button>
@@ -251,6 +263,23 @@
 
       if (!chosen.length) throw new Error("در این محدوده آیه‌ای پیدا نشد.");
 
+      /* Written Dari translation (Badakhshani, QuranEnc) for every
+         surah in the lesson — a سپاره lesson can span several surahs.
+         Failure never breaks the Arabic lesson. */
+      const dariMaps = new Map();
+      let dariNote = "";
+      const surahNumbers = [...new Set(chosen.map(a => Number(a.surah?.number || number)))];
+      const dariResults = await Promise.allSettled(surahNumbers.map(sn =>
+        window.tadabburDariTranslation
+          ? window.tadabburDariTranslation.fetchSurah(sn)
+          : Promise.reject(new Error("ترجمه در دسترس نیست"))
+      ));
+      if (lessonKey !== key) return;
+      dariResults.forEach((result, i) => {
+        if (result.status === "fulfilled") dariMaps.set(surahNumbers[i], result.value);
+        else dariNote = " ترجمهٔ دری دریافت نشد؛ متن عربی نمایش داده شد.";
+      });
+
       verses = chosen.map(a => {
         const sn = Number(a.surah?.number || number);
         return {
@@ -259,6 +288,7 @@
           surah: sn,
           surahName: a.surah?.name || "سوره " + sn,
           arabic: a.text,
+          translation: dariMaps.get(sn)?.get(Number(a.numberInSurah)) || "",
           audio: audioByGlobal.get(Number(a.number)) || ""
         };
       });
@@ -271,7 +301,7 @@
       $("memTitle").textContent = (isSurah ? "درس سوره " : "درس سپاره ") + number +
         " · " + reciterName(edition);
       $("memStatus").textContent = "درس آماده است؛ " + verses.length +
-        " آیه دریافت شد. برای شنیدن، «پخش درس» را لمس کن.";
+        " آیه دریافت شد. برای شنیدن، «پخش درس» را لمس کن." + dariNote;
     } catch (e) {
       if (lessonKey === key) {
         $("memStatus").textContent = "درس بارگذاری نشد: " + e.message;
@@ -304,6 +334,12 @@
       ar.textContent = v.arabic;
       ar.hidden = hidden.has(i);
 
+      const tr = document.createElement("p");
+      tr.className = "translation";
+      tr.textContent = v.translation || "";
+      /* Quiz/hide mode must hide the translation too, or the answer leaks. */
+      tr.hidden = hidden.has(i) || !showDari() || !v.translation;
+
       const actions = document.createElement("div");
       actions.className = "actions";
 
@@ -333,11 +369,12 @@
         if (hidden.has(i)) hidden.delete(i);
         else hidden.add(i);
         ar.hidden = hidden.has(i);
+        tr.hidden = hidden.has(i) || !showDari() || !v.translation;
         toggle.textContent = hidden.has(i) ? "نمایش آیه" : "پنهان‌کردن آیه";
       };
 
       actions.append(playOne, repeat, toggle);
-      card.append(top, ar, actions);
+      card.append(top, ar, tr, actions);
       box.append(card);
     });
 
@@ -467,6 +504,21 @@
       "پیشرفت ثبت شد: " + record.practicedAyahs +
       " از " + record.totalAyahs + " آیه تمرین شد؛ " +
       total + " تکرار.";
+  });
+
+  const memShowDari = $("memShowDari");
+  if (memShowDari) {
+    memShowDari.checked = showDari();
+    memShowDari.addEventListener("change", () => {
+      if (window.tadabburDariTranslation) {
+        window.tadabburDariTranslation.setShown(memShowDari.checked);
+      }
+      render();
+    });
+  }
+  document.addEventListener("tadabbur-dari-translation-toggle", () => {
+    if (memShowDari) memShowDari.checked = showDari();
+    if (verses.length) render();
   });
 
   /* Auto-load the default lesson (الفاتحة، آیات ۱ تا ۵) so the

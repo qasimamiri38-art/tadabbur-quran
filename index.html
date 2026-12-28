@@ -124,6 +124,11 @@ header h1{font-size:clamp(30px,7vw,40px);line-height:1.45;text-shadow:0 2px 10px
 /* فونت مصحف عثمانی برای متن آیات حفظ می‌شود؛ رابط کاربری از Noto Sans Arabic استفاده می‌کند. */
 #quranFont{flex:1 1 100%;width:100%;min-width:0}
 .translation{border-top:1px solid var(--line);padding-top:10px;line-height:2;font-size:17px;color:var(--translation-color)}
+.dari-translation-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.dari-toggle{display:inline-flex;gap:8px;align-items:center;font-size:18px;cursor:pointer;padding:8px 4px}
+.dari-toggle input{width:24px;height:24px;accent-color:#1f7a4d}
+.ayah-content.no-translation{grid-template-columns:1fr}
+@media(max-width:719px){.ayah-content{grid-template-columns:1fr}.ayah-content .translation{border-right:0;border-top:1px solid var(--line);padding:10px 0 0}}
 
 .hidden{display:none!important}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0;line-height:2}
@@ -1001,6 +1006,10 @@ setTimeout(() => {
   </script>
   <input id="search" type="search" placeholder="جست‌وجو در آیات این سوره…"><button id="smaller">A−</button><button id="larger">A+</button><button id="resume">ادامه مطالعه</button>
 </div>
+<div class="dari-translation-tools">
+  <label class="dari-toggle"><input type="checkbox" id="showDariTranslation" class="dari-translation-toggle" checked> نمایش ترجمهٔ دری</label>
+  <span class="muted">ترجمهٔ دری بدخشانی — QuranEnc</span>
+</div>
 <div id="status" class="status" role="status">در حال بارگذاری قرآن…</div><div id="heading" class="heading"></div><div id="verses"></div>
 </section>
 
@@ -1014,6 +1023,10 @@ setTimeout(() => {
   <select id="memorizeSurah">
     <option value="">انتخاب سوره</option>
   </select>
+  <div class="dari-translation-tools">
+    <label class="dari-toggle"><input type="checkbox" id="showDariTranslationLower" class="dari-translation-toggle" checked> نمایش ترجمهٔ دری</label>
+    <span class="muted">ترجمهٔ دری بدخشانی — QuranEnc</span>
+  </div>
 
 
   <div id="allSurahAyahs"></div>
@@ -1672,6 +1685,64 @@ async function api(path) {
   return j.data;
 }
 
+/* ترجمهٔ معتبر دری بدخشانی از QuranEnc (همان منبعی که پیش‌تر در
+   برنامه بود؛ قسیم 2026-12-28 خواست در قرآن کریم و حفظ قرآن
+   اضافه شود). فقط نوشته‌شده است؛ ترجمهٔ شنیدنی/صدای راهنما نیست. */
+const DARI_TRANSLATION_ID = "dari_badkhashani";
+const dariTranslationCache = new Map();
+let showDariTranslation = read("tadabbur-show-dari-translation", true) !== false;
+let dariTranslationFailed = false;
+function fetchDariTranslation(suraNumber) {
+  const n = Number(suraNumber);
+  if (!dariTranslationCache.has(n)) {
+    dariTranslationCache.set(n, (async () => {
+      const response = await fetch(
+        "https://quranenc.com/api/v1/translation/sura/" + DARI_TRANSLATION_ID + "/" + n
+      );
+      if (!response.ok) throw new Error("ترجمهٔ دری دریافت نشد: " + response.status);
+      const data = await response.json();
+      const rows = Array.isArray(data)
+        ? data
+        : (data.result || data.translations || data.data?.result || data.data || []);
+      if (!Array.isArray(rows) || !rows.length) throw new Error("ترجمهٔ دری پیدا نشد");
+      return new Map(rows.map(row => [Number(row.aya), row.translation || ""]));
+    })().catch(error => {
+      dariTranslationCache.delete(n); // allow a later retry
+      throw error;
+    }));
+  }
+  return dariTranslationCache.get(n);
+}
+function syncDariTranslationToggles() {
+  document.querySelectorAll(".dari-translation-toggle").forEach(box => {
+    box.checked = showDariTranslation;
+  });
+  document.querySelectorAll("#allSurahAyahs .translation").forEach(el => {
+    el.hidden = !showDariTranslation;
+  });
+}
+function setShowDariTranslation(value) {
+  showDariTranslation = Boolean(value);
+  write("tadabbur-show-dari-translation", showDariTranslation);
+  syncDariTranslationToggles();
+  document.dispatchEvent(new CustomEvent("tadabbur-dari-translation-toggle", {
+    detail: { show: showDariTranslation }
+  }));
+}
+window.tadabburDariTranslation = {
+  fetchSurah: fetchDariTranslation,
+  isShown: () => showDariTranslation,
+  setShown: setShowDariTranslation,
+  sourceLabel: "ترجمهٔ دری بدخشانی — QuranEnc"
+};
+document.querySelectorAll(".dari-translation-toggle").forEach(box => {
+  box.checked = showDariTranslation;
+  box.addEventListener("change", () => {
+    setShowDariTranslation(box.checked);
+    if (box.id === "showDariTranslation" && typeof render === "function" && verses.length) render();
+  });
+});
+
 async function loadAllSurahMemorize() {
   const n = Number($("memorizeSurah").value);
   if (!n) return;
@@ -1680,7 +1751,13 @@ async function loadAllSurahMemorize() {
   box.textContent = "در حال دریافت آیات...";
 
   try {
-    const data = await api("/surah/" + n + "/editions/quran-uthmani");
+    const [arabicReq, dariReq] = await Promise.allSettled([
+      api("/surah/" + n + "/editions/quran-uthmani"),
+      fetchDariTranslation(n)
+    ]);
+    if (arabicReq.status !== "fulfilled") throw arabicReq.reason;
+    const data = arabicReq.value;
+    const dariMap = dariReq.status === "fulfilled" ? dariReq.value : null;
 
     const editions = Array.isArray(data) ? data : [data];
     const ar = editions.find(x =>
@@ -1693,17 +1770,36 @@ async function loadAllSurahMemorize() {
 
 
     box.replaceChildren();
+    if (!dariMap && showDariTranslation) {
+      const note = document.createElement("p");
+      note.className = "muted";
+      note.textContent = "ترجمهٔ دری دریافت نشد؛ متن عربی نمایش داده شد.";
+      box.append(note);
+    }
 
     ar.ayahs.forEach(a => {
       const card = document.createElement("div");
       card.className = "ayah";
 
+      const top = document.createElement("div");
+      top.className = "ayah-top";
+      const label = document.createElement("span");
+      label.textContent = "سوره " + n + " · آیه " + a.numberInSurah;
+      top.append(label);
+
       const arabic = document.createElement("p");
       arabic.className = "arabic";
       arabic.textContent = a.text;
 
-
-      card.append(arabic);
+      card.append(top, arabic);
+      const translationText = dariMap?.get(Number(a.numberInSurah)) || "";
+      if (translationText) {
+        const translation = document.createElement("p");
+        translation.className = "translation";
+        translation.textContent = translationText;
+        translation.hidden = !showDariTranslation;
+        card.append(translation);
+      }
       box.append(card);
     });
 
@@ -1778,19 +1874,24 @@ async function loadSurah() {
     ? "https://quran-json.risanb.com/text/" + scriptId + "/chapters/" + n + ".json"
     : null;
 
-  // Keep Arabic text independent from optional font providers.
-  const requests = await Promise.allSettled([
+  // Keep Arabic text independent from optional font providers and from
+  // the Dari translation: a translation failure must never break the
+  // Arabic ayahs. Named results only (no positional indexes).
+  const [arabicReq, scriptReq, tajweedReq, dariReq] = await Promise.allSettled([
     api("/surah/" + n + "/editions/quran-uthmani"),
     scriptUrl ? fetch(scriptUrl).then(response => {
       if (!response.ok) throw new Error("رسم‌الخط انتخاب‌شده دریافت نشد");
       return response.json();
     }) : Promise.resolve(null),
-    tajweedMode ? loadTajweedBundle() : Promise.resolve(null)
+    tajweedMode ? loadTajweedBundle() : Promise.resolve(null),
+    fetchDariTranslation(n)
   ]);
+  const dariMap = dariReq.status === "fulfilled" ? dariReq.value : null;
+  dariTranslationFailed = !dariMap;
 
   let arabicAyahs = [];
-  if (requests[0].status === "fulfilled") {
-    const editions = Array.isArray(requests[0].value) ? requests[0].value : [requests[0].value];
+  if (arabicReq.status === "fulfilled") {
+    const editions = Array.isArray(arabicReq.value) ? arabicReq.value : [arabicReq.value];
     const ar = editions.find(x => x?.edition?.identifier === "quran-uthmani") || editions[0];
     if (Array.isArray(ar?.ayahs)) {
       arabicAyahs = ar.ayahs.map(a => ({ global: Number(a.number), n: Number(a.numberInSurah), arabic: a.text }));
@@ -1815,8 +1916,8 @@ async function loadSurah() {
     }
   }
 
-  const scriptVerses = requests[1]?.status === "fulfilled" ? requests[1].value?.verses : null;
-  const tajweedData = requests[2]?.status === "fulfilled" ? requests[2].value : null;
+  const scriptVerses = scriptReq?.status === "fulfilled" ? scriptReq.value?.verses : null;
+  const tajweedData = tajweedReq?.status === "fulfilled" ? tajweedReq.value : null;
   const canUseScript = Boolean(scriptId && Array.isArray(scriptVerses) && scriptVerses.length === arabicAyahs.length);
   const canUseTajweed = Boolean(tajweedMode && tajweedData?.edition?.ayahs && tajweedData?.annotations?.spans);
 
@@ -1826,7 +1927,8 @@ async function loadSurah() {
       global: a.global, n: a.n, surah: n,
       arabic: canUseTajweed ? tajweedData.edition.ayahs[key]
         : canUseScript ? scriptVerses[a.n - 1].text : a.arabic,
-      tajweedSpans: canUseTajweed ? (tajweedData.annotations.spans[key] || []) : null
+      tajweedSpans: canUseTajweed ? (tajweedData.annotations.spans[key] || []) : null,
+      translation: dariMap?.get(a.n) || ""
     };
   });
 
@@ -1863,7 +1965,7 @@ function removeOpeningBasmala(text) {
 }
 
 function render() {
- const q=$("search").value.trim(), list=verses.filter(v=>!q||v.arabic.includes(q)||String(v.n)===q);
+ const q=$("search").value.trim(), list=verses.filter(v=>!q||v.arabic.includes(q)||(v.translation||"").includes(q)||String(v.n)===q);
  $("verses").replaceChildren();if(!list.length){$("verses").innerHTML='<div class="empty">آیه‌ای پیدا نشد.</div>';status("۰ آیه");return}
  const currentSurah = Number(list[0].surah);
  if (currentSurah !== 9 && list.some(v => Number(v.n) === 1)) {
@@ -1879,6 +1981,15 @@ function render() {
    basmala.setAttribute("dir", "rtl");
    basmala.textContent = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
    $("verses").append(basmala);
+   const firstTranslation = currentSurah === 1
+     ? (verses.find(v => Number(v.n) === 1)?.translation || "") : "";
+   if (showDariTranslation && firstTranslation) {
+     const basmalaTranslation = document.createElement("div");
+     basmalaTranslation.className = "translation";
+     basmalaTranslation.style.textAlign = "center";
+     basmalaTranslation.textContent = firstTranslation;
+     $("verses").append(basmalaTranslation);
+   }
  }
  list.forEach(v=>{
   // In Al-Fatiha, Bismillah is shown in the same separate header as every other surah.
@@ -1905,6 +2016,14 @@ if(activeScript==="tajweed" && tajweedBundle && displayArabic === v.arabic){
  ar.textContent=displayArabic+ayahEndMarker;
 }
 content.append(ar);
+if(showDariTranslation && v.translation){
+  const tr=document.createElement("p");
+  tr.className="translation";
+  tr.textContent=v.translation;
+  content.append(tr);
+} else {
+  content.classList.add("no-translation");
+}
 
 
 card.append(top,content);
@@ -1918,7 +2037,7 @@ card.append(top,content);
   },{threshold:[0.55]});
   document.querySelectorAll("#verses .ayah").forEach(el=>verseObserver.observe(el));
  }
- status(list.length+" آیه نمایش داده شد"+($("quranFont")?.value==="tajweed"?" · رنگ‌بندی تجوید حفص فعال است":""));
+ status(list.length+" آیه نمایش داده شد"+($("quranFont")?.value==="tajweed"?" · رنگ‌بندی تجوید حفص فعال است":"")+(showDariTranslation&&dariTranslationFailed?" · ترجمهٔ دری دریافت نشد؛ متن عربی نمایش داده شد":""));
 }
 
 
@@ -2761,7 +2880,7 @@ if (edition === "barakatullah") {
 <script src="./qari-list-design.js?v=13"></script>
 <script src="./qibla-compass-fix.js"></script>
 <script src="./reading-mode.js?v=3"></script>
-<script src="./memorization-engine.js?v=4"></script>
+<script src="./memorization-engine.js?v=5"></script>
 <script src="./prayer-auto-setup.js?v=3"></script>
 <script src="./smart-adhan-location.js"></script>
 <script src="./short-adhan-playback.js?v=20261228-adhan-main-1"></script>
