@@ -881,33 +881,119 @@ setTimeout(() => {
   <select id="quranFont" aria-label="رسم‌الخط قرآن"><option value="uthmanic" selected>عثمانی (حفص)</option><option value="indopak">هندی ـ پاکستانی (حفص نستعلیق)</option><option value="tajweed">مصحف تجویدی (حفص)</option><option value="mushaf">مصحف مدینه (حفص)</option></select>
 </div>
 <div class="tools">
-  <button type="button" class="primary reader-reciter" data-src="https://server7.mp3quran.net/basit/">🎧 استاد عبدالباسط عبدالصمد</button>
-  <button type="button" class="primary reader-reciter" data-src="https://server8.mp3quran.net/afs/">🎧 استاد مشاری العفاسی</button>
-  <button type="button" class="primary reader-reciter" data-src="https://server13.mp3quran.net/husr/">🎧 استاد محمود خلیل الحصری</button>
+  <button type="button" class="primary reader-reciter" data-name="استاد عبدالباسط عبدالصمد" data-src="https://server7.mp3quran.net/basit/">🎧 استاد عبدالباسط عبدالصمد</button>
+  <button type="button" class="primary reader-reciter" data-name="استاد مشاری العفاسی" data-src="https://server8.mp3quran.net/afs/">🎧 استاد مشاری العفاسی</button>
+  <button type="button" class="primary reader-reciter" data-name="استاد محمود خلیل الحصری" data-src="https://server13.mp3quran.net/husr/">🎧 استاد محمود خلیل الحصری</button>
+  <div id="readerReciterBar" hidden style="flex-basis:100%;display:none;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px">
+    <div id="readerReciterStatus" role="status" style="flex-basis:100%;font-size:18px;line-height:1.9"></div>
+    <button type="button" id="readerReciterPause" class="primary" style="min-height:56px;min-width:170px;font-size:20px;padding:12px 22px">⏸ توقف موقت</button>
+    <button type="button" id="readerReciterStop" class="primary" style="min-height:56px;min-width:190px;font-size:22px;padding:12px 26px;background:#7a1f1f">⏹ توقف تلاوت</button>
+    <audio id="readerReciterAudio" preload="none" playsinline hidden></audio>
+  </div>
   <script>
-  document.querySelectorAll(".reader-reciter").forEach(function(btn){
-    btn.addEventListener("click",function(){
-      var surah=Number(document.getElementById("surah")?.value)||1;
-      var url=btn.dataset.src+String(surah).padStart(3,"0")+".mp3";
-      if(window.__readerReciterAudio){window.__readerReciterAudio.pause();}
-      window.__readerReciterAudio=new Audio(url);
-      var audio=window.__readerReciterAudio;
-      /* Qasim 2026-12-27: reader page must move with the recitation —
-         highlight the current ayah and scroll to it as it plays. */
-      audio.addEventListener("timeupdate",function(){
-        if(!audio.duration)return;
-        var cards=document.querySelectorAll("#verses .ayah");
-        if(!cards.length)return;
-        var idx=Math.min(cards.length-1,Math.floor(audio.currentTime/audio.duration*cards.length));
-        cards.forEach(function(c,i){c.classList.toggle("playing-now",i===idx);});
-        if(audio.__lastIdx!==idx){audio.__lastIdx=idx;cards[idx].scrollIntoView({behavior:"smooth",block:"center"});}
-      });
-      audio.addEventListener("ended",function(){
-        document.querySelectorAll("#verses .ayah.playing-now").forEach(function(c){c.classList.remove("playing-now");});
-      });
-      audio.play().catch(function(){});
+  (function(){
+    var audio=document.getElementById("readerReciterAudio");
+    var bar=document.getElementById("readerReciterBar");
+    var statusEl=document.getElementById("readerReciterStatus");
+    var pauseBtn=document.getElementById("readerReciterPause");
+    var stopBtn=document.getElementById("readerReciterStop");
+    var currentLabel="";
+    window.__readerReciterAudio=audio;
+    function clearHighlight(){
+      document.querySelectorAll("#verses .ayah.playing-now").forEach(function(c){c.classList.remove("playing-now");});
+      audio.__lastIdx=-1;
+    }
+    function setControls(active){
+      pauseBtn.disabled=!active;
+      stopBtn.disabled=!active;
+      pauseBtn.textContent=audio.paused&&active?"▶ ادامهٔ تلاوت":"⏸ توقف موقت";
+    }
+    function stopReader(message){
+      try{audio.pause();}catch(e){}
+      try{audio.currentTime=0;}catch(e){}
+      clearHighlight();
+      if(message){bar.hidden=false;bar.style.display="flex";statusEl.textContent=message;}
+      setControls(false);
+    }
+    window.__readerStopRecitation=function(){stopReader(currentLabel?"تلاوت متوقف شد: "+currentLabel:"تلاوت متوقف شد.");};
+    pauseBtn.addEventListener("click",function(){
+      if(audio.paused){
+        audio.play().then(function(){
+          statusEl.textContent="در حال پخش: "+currentLabel;
+          setControls(true);
+        }).catch(function(err){
+          statusEl.textContent="تلاوت پخش نشد ("+(err&&err.name?err.name:"خطا")+"). دوباره دکمهٔ قاری را لمس کنید.";
+          setControls(false);
+        });
+      }else{
+        audio.pause();
+        statusEl.textContent="تلاوت موقتاً متوقف است: "+currentLabel;
+        setControls(true);
+      }
     });
-  });
+    stopBtn.addEventListener("click",function(){window.__readerStopRecitation();});
+    /* Reader page moves with the recitation — highlight + scroll (PR #84). */
+    audio.addEventListener("timeupdate",function(){
+      if(!audio.duration||audio.paused)return;
+      var cards=document.querySelectorAll("#verses .ayah");
+      if(!cards.length)return;
+      var idx=Math.min(cards.length-1,Math.floor(audio.currentTime/audio.duration*cards.length));
+      cards.forEach(function(c,i){c.classList.toggle("playing-now",i===idx);});
+      if(audio.__lastIdx!==idx){audio.__lastIdx=idx;cards[idx].scrollIntoView({behavior:"smooth",block:"center"});}
+    });
+    audio.addEventListener("ended",function(){
+      clearHighlight();
+      statusEl.textContent="تلاوت پایان یافت: "+currentLabel;
+      setControls(false);
+    });
+    audio.addEventListener("error",function(){
+      if(!audio.src)return;
+      clearHighlight();
+      statusEl.textContent="تلاوت پخش نشد؛ اتصال اینترنت را بررسی کنید و دوباره دکمهٔ قاری را لمس کنید.";
+      setControls(false);
+    });
+    /* Starting Barakatullah / memorize (any other page player) stops reader recitation. */
+    document.addEventListener("play",function(e){
+      if(e.target!==audio&&!audio.paused){
+        stopReader("تلاوت صفحهٔ قرآن کریم متوقف شد؛ صدای دیگر پخش می‌شود.");
+      }
+    },true);
+    var surahSelect=document.getElementById("surah");
+    if(surahSelect){
+      surahSelect.addEventListener("change",function(){
+        if(audio.src&&(!audio.paused||audio.currentTime>0)){
+          stopReader("سوره تغییر کرد؛ تلاوت قبلی متوقف شد.");
+        }
+      });
+    }
+    document.querySelectorAll(".reader-reciter").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var surah=Number(document.getElementById("surah")?.value)||1;
+        var surahName="";
+        var sel=document.getElementById("surah");
+        if(sel&&sel.selectedOptions&&sel.selectedOptions[0])surahName=sel.selectedOptions[0].textContent.trim();
+        var url=btn.dataset.src+String(surah).padStart(3,"0")+".mp3";
+        /* One shared player: previous recitation stops first; other page
+           players (Barakatullah, memorize) stop so voices never overlap. */
+        document.querySelectorAll("audio").forEach(function(other){
+          if(other!==audio&&!other.paused){try{other.pause();}catch(e){}}
+        });
+        clearHighlight();
+        currentLabel=(btn.dataset.name||"قاری")+(surahName?" — "+surahName:"");
+        bar.hidden=false;bar.style.display="flex";
+        statusEl.textContent="در حال پخش: "+currentLabel;
+        audio.src=url;
+        try{audio.currentTime=0;}catch(e){}
+        audio.__lastIdx=-1;
+        setControls(true);
+        audio.play().catch(function(err){
+          clearHighlight();
+          statusEl.textContent="تلاوت پخش نشد ("+(err&&err.name?err.name:"خطا")+"). دوباره دکمهٔ قاری را لمس کنید.";
+          setControls(false);
+        });
+      });
+    });
+  })();
   </script>
   <input id="search" type="search" placeholder="جست‌وجو در آیات این سوره…"><button id="smaller">A−</button><button id="larger">A+</button><button id="resume">ادامه مطالعه</button>
 </div>
