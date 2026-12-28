@@ -16,6 +16,9 @@
   const SETTINGS_KEY = "tadabburAdhanSettings";
   const LOCATION_KEY = "tadabburSmartAdhanLocations";
   const FIRED_KEY = "tadabburShortAdhanLastFired";
+  const GLOBAL_KEY = "tadabburAdhanGlobalSettings";
+  const PRAYER_NAMES = { Fajr: "صبح", Dhuhr: "ظهر", Asr: "عصر", Maghrib: "مغرب", Isha: "عشا" };
+  const VOICE_NAMES = { madinah: "مدینه", makkah: "مکه", istanbul: "استانبول", alaqsa: "مسجدالاقصی", abdulrahman: "عبدالرحمن اندونیزی" };
   // First-pass short alert cutoff. Reciter pacing varies, so verify this
   // against the selected recordings before treating it as an exact two-Takbir clip.
   const SHORT_ADHAN_SECONDS = 14;
@@ -54,6 +57,8 @@
 
   function status(message) {
     if (statusNode) statusNode.textContent = message;
+    const main = document.getElementById("adhanMainStatus");
+    if (main) main.textContent = message;
   }
 
   // Prime the SAME HTMLAudioElement used for Adhan playback from the first
@@ -172,7 +177,8 @@
         saveButton.disabled = true;
         let savedCount = 0;
         try {
-          const cache = await caches.open("tadabbur-quran-v86");
+          const cacheNames = await caches.keys();
+          const cache = await caches.open(cacheNames.find(name => name.startsWith("tadabbur-quran-v")) || "tadabbur-quran-v168");
           const uniqueUrls = [...new Set(PRAYERS.map(prayer => {
             const sound = document.getElementById("adhan-sound-" + prayer)?.value || "madinah";
             return selectedSource(prayer, sound);
@@ -340,6 +346,8 @@
   function resumeQuranPlayersAfterAdhan() {
     const paused = pausedQuranPlayers;
     pausedQuranPlayers = [];
+    resumingQuran = true;
+    setTimeout(() => { resumingQuran = false; }, 1500);
     paused.forEach(({ player, time }) => {
       if (!player || !player.isConnected || !player.src) return;
       try {
@@ -377,7 +385,7 @@
         clearTimeout(stopTimer);
         stopTimer = null;
       }
-      status("اذان " + prayer + " پایان یافت.");
+      status("اذان نماز " + (PRAYER_NAMES[prayer] || prayer) + " پایان یافت.");
       resumeQuranPlayersAfterAdhan();
     };
     audio.onerror = () => {
@@ -396,12 +404,12 @@
           audio.pause();
           audio.currentTime = 0;
           stopTimer = null;
-          status("نمونهٔ کوتاه اذان " + prayer + " پایان یافت.");
+          status("نمونهٔ کوتاه اذان نماز " + (PRAYER_NAMES[prayer] || prayer) + " پایان یافت.");
           resumeQuranPlayersAfterAdhan();
         }, (SHORT_ADHAN_SECONDS_BY_SOUND[sound] || SHORT_ADHAN_SECONDS) * 1000);
-        status("نمونهٔ کوتاه اذان " + prayer + " در حال پخش است.");
+        status("نمونهٔ کوتاه اذان نماز " + (PRAYER_NAMES[prayer] || prayer) + " در حال پخش است.");
       } else {
-        status("اذان کامل " + prayer + " در حال پخش است.");
+        status("اذان نماز " + (PRAYER_NAMES[prayer] || prayer) + " در حال پخش است.");
       }
       return true;
     }).catch((error) => {
@@ -409,7 +417,7 @@
         clearTimeout(stopTimer);
         stopTimer = null;
       }
-      status("پخش صدا انجام نشد؛ دکمهٔ فعال‌سازی صدا را دوباره لمس کن و اینترنت را بررسی کن.");
+      status("پخش اذان انجام نشد (" + (error && error.name ? error.name : "خطا") + ")؛ دکمهٔ «پخش اذان» را دوباره لمس کن و اینترنت را بررسی کن.");
       resumeQuranPlayersAfterAdhan();
       console.warn("Adhan audio playback failed:", error);
       return false;
@@ -463,10 +471,165 @@
     return false;
   }
 
+
+  function localDateKey(date) {
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+  }
+
+  // Use today's entry from the saved year schedule when the stored
+  // "today" record is stale, so automatic Adhan keeps working on
+  // later days without repeating setup.
+  function effectiveRecord() {
+    const record = read(TIMES_KEY);
+    const todayKey = localDateKey(new Date());
+    if (record.timings && record.date === todayKey) return record;
+    const scheduled = record.prayerSchedule && record.prayerSchedule[todayKey];
+    if (scheduled) {
+      const next = { ...record, date: todayKey, timings: { ...(record.timings || {}), ...scheduled } };
+      try { localStorage.setItem(TIMES_KEY, JSON.stringify(next)); } catch (_) {}
+      return next;
+    }
+    return record;
+  }
+
+  function nextPrayerInfo(now = new Date()) {
+    const record = effectiveRecord();
+    const todayKey = localDateKey(now);
+    if (record.timings && record.date === todayKey) {
+      for (const prayer of PRAYERS) {
+        const at = prayerDateTime(todayKey, record.timings[prayer]);
+        if (at && at.getTime() > now.getTime()) return { prayer, at, time: record.timings[prayer] };
+      }
+    }
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const tomorrowKey = localDateKey(tomorrow);
+    const scheduled = record.prayerSchedule && record.prayerSchedule[tomorrowKey];
+    if (scheduled && scheduled.Fajr) {
+      return { prayer: "Fajr", at: prayerDateTime(tomorrowKey, scheduled.Fajr), time: scheduled.Fajr, tomorrow: true };
+    }
+    return null;
+  }
+
+  function updateNextPrayer() {
+    const node = document.getElementById("adhanNextPrayer");
+    if (!node) return;
+    const info = nextPrayerInfo();
+    if (!info || !info.at) {
+      node.textContent = "اوقات نماز هنوز دریافت نشده است؛ دکمهٔ «تنظیم خودکار پنج وقت نماز» یا «دریافت اوقات نماز» را لمس کنید.";
+      return;
+    }
+    const minutes = Math.max(0, Math.round((info.at.getTime() - Date.now()) / 60000));
+    const remaining = minutes >= 60
+      ? Math.floor(minutes / 60) + " ساعت و " + (minutes % 60) + " دقیقه"
+      : minutes + " دقیقه";
+    node.textContent = "نماز بعدی: " + (PRAYER_NAMES[info.prayer] || info.prayer) +
+      (info.tomorrow ? " فردا" : "") + " ساعت " + String(info.time).slice(0, 5) +
+      " (حدود " + remaining + " دیگر)";
+    // Fill today's displayed times from the schedule after a day rollover.
+    const record = effectiveRecord();
+    if (record.timings && record.date === localDateKey(new Date())) {
+      let shown = false;
+      ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"].forEach((name) => {
+        const field = document.getElementById("pt-" + name);
+        if (field && record.timings[name]) { field.textContent = String(record.timings[name]).slice(0, 5); shown = true; }
+      });
+      const box = document.getElementById("prayerTimes");
+      if (box && shown) box.hidden = false;
+    }
+  }
+
+  function currentMasterSettings() {
+    const global = read(GLOBAL_KEY);
+    const settings = read(SETTINGS_KEY);
+    const first = settings.Fajr || settings.Dhuhr || {};
+    let sound = typeof global.sound === "string" ? global.sound : (typeof first.sound === "string" ? first.sound : "madinah");
+    if (!VOICE_NAMES[sound]) sound = "madinah";
+    return {
+      enabled: typeof global.enabled === "boolean" ? global.enabled : (typeof first.enabled === "boolean" ? first.enabled : true),
+      type: typeof global.type === "string" ? global.type : (typeof first.type === "string" ? first.type : "full"),
+      sound
+    };
+  }
+
+  function saveMasterSettings(next) {
+    const settings = read(SETTINGS_KEY);
+    PRAYERS.forEach((prayer) => {
+      settings[prayer] = { enabled: next.enabled, type: next.type, sound: next.sound };
+      const enabled = document.getElementById("adhan-enabled-" + prayer);
+      const type = document.getElementById("adhan-type-" + prayer);
+      const sound = document.getElementById("adhan-sound-" + prayer);
+      if (enabled) enabled.checked = next.enabled;
+      if (type) type.value = next.type;
+      if (sound) sound.value = next.sound;
+    });
+    try {
+      localStorage.setItem(GLOBAL_KEY, JSON.stringify(next));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch (error) { console.warn("Adhan settings save failed", error); }
+    const globalEnabled = document.getElementById("adhan-global-enabled");
+    const globalType = document.getElementById("adhan-global-type");
+    const globalSound = document.getElementById("adhan-global-sound");
+    if (globalEnabled) globalEnabled.checked = next.enabled;
+    if (globalType) globalType.value = next.type;
+    if (globalSound) globalSound.value = next.sound;
+    if (typeof window.tadabburSyncOneSignalPrayer === "function") {
+      window.tadabburSyncOneSignalPrayer().catch(() => {});
+    }
+  }
+
+  let resumingQuran = false;
+  function stopAdhanNow() {
+    const wasPlaying = !audio.paused && !audio.ended;
+    stopCurrentAudio();
+    pausedQuranPlayers = [];
+    status(wasPlaying ? "اذان متوقف شد." : "اذانی در حال پخش نیست.");
+    return wasPlaying;
+  }
+
+  function initMasterControls() {
+    const enabledBox = document.getElementById("adhanMasterEnabled");
+    const soundSelect = document.getElementById("adhanMasterSound");
+    const playButton = document.getElementById("adhanPlayNow");
+    const stopButton = document.getElementById("adhanStopNow");
+    if (!enabledBox || !soundSelect || !playButton || !stopButton) return;
+    const initial = currentMasterSettings();
+    enabledBox.checked = initial.enabled;
+    soundSelect.value = initial.sound;
+
+    enabledBox.addEventListener("change", () => {
+      const next = { ...currentMasterSettings(), enabled: enabledBox.checked, sound: soundSelect.value };
+      if (next.enabled && next.type === "none") next.type = "full";
+      saveMasterSettings(next);
+      status(next.enabled
+        ? "اذان خودکار فعال شد؛ هنگام بازبودن برنامه در وقت نماز پخش می‌شود."
+        : "اذان خودکار خاموش شد.");
+      updateNextPrayer();
+    });
+    soundSelect.addEventListener("change", () => {
+      const next = { ...currentMasterSettings(), enabled: enabledBox.checked, sound: soundSelect.value };
+      saveMasterSettings(next);
+      status("صدای مؤذن: " + (VOICE_NAMES[next.sound] || next.sound) + " انتخاب و ذخیره شد.");
+    });
+    playButton.addEventListener("click", () => {
+      // Start inside this tap so iOS allows the sound.
+      unlocked = true;
+      const next = { ...currentMasterSettings(), enabled: enabledBox.checked, sound: soundSelect.value, type: "full" };
+      saveMasterSettings(next);
+      const info = nextPrayerInfo();
+      const prayer = info && info.prayer === "Fajr" ? "Fajr" : "Dhuhr";
+      status("در حال پخش اذان " + (VOICE_NAMES[next.sound] || next.sound) + "…");
+      playAdhan(prayer, { sound: next.sound }, false);
+    });
+    stopButton.addEventListener("click", stopAdhanNow);
+    window.addEventListener("tadabbur:prayer-times-updated", updateNextPrayer);
+    updateNextPrayer();
+  }
+
   const prayerAlertsInFlight = Object.create(null);
 
   function checkPrayerTimes() {
-    const record = read(TIMES_KEY);
+    updateNextPrayer();
+    const record = effectiveRecord();
     const today = new Date();
     const todayKey = [
       today.getFullYear(),
@@ -527,6 +690,16 @@
   function init() {
     if (!document.getElementById("adhanSettings")) return;
     addUnlockButton();
+    initMasterControls();
+    document.addEventListener("play", (event) => {
+      const target = event.target;
+      if (resumingQuran) return;
+      if (target && target.tagName === "AUDIO" && target !== audio && !audio.paused) {
+        stopCurrentAudio();
+        pausedQuranPlayers = [];
+        status("اذان متوقف شد تا صدای دیگر پخش شود.");
+      }
+    }, true);
     // Any ordinary first tap in the app primes audio; no separate repeated
     // setup button is required while this page session remains alive.
     document.addEventListener("pointerdown", primeAudioFromGesture, { once: true, capture: true });
@@ -537,6 +710,7 @@
     });
   }
 
+  window.tadabburAdhan = { play: () => document.getElementById("adhanPlayNow")?.click(), stop: stopAdhanNow, nextPrayerInfo, updateNextPrayer };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init, { once: true });
   } else {
