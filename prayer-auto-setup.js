@@ -524,7 +524,7 @@
         try {
           const sync = await syncOneSignalTags();
           if (sync.synced) {
-            result.textContent += " زمان‌ها برای سرور ثبت شد؛ سرور هر دقیقه وقت نماز را بررسی می‌کند و تحویل اعلان به معتبر بودن کلید REST در OneSignal وابسته است.";
+            result.textContent += " زمان‌ها برای سرور ثبت شد؛ تحویل اعلان به اجازهٔ دستگاه، نصب برنامه و سرور وابسته است.";
           }
         } catch (syncError) {
           console.warn("OneSignal prayer sync failed", syncError);
@@ -568,7 +568,7 @@
 
     const pushStatus = byId("onesignalStatus");
     if (pushStatus) {
-      pushStatus.textContent = "زمان‌بندی سرور برای بررسی و ارسال اعلان‌های پنج نماز فعال است. برای راه‌اندازی نخست، یک‌بار «تنظیم خودکار پنج وقت نماز» را بزن و اجازهٔ اعلان را بده؛ پس از آن سرور بدون نیاز به بازکردن روزانهٔ برنامه یادآوری می‌کند."
+      pushStatus.textContent = "برای یادآوری اعلانی، یک‌بار «تنظیم خودکار پنج وقت نماز» را بزن و اجازهٔ اعلان را بده. تحویل اعلان به نصب برنامه، اجازهٔ دستگاه و سرور وابسته است؛ اذان با صدا فقط هنگام بازبودن برنامه پخش می‌شود."
     }
     const pushButton = byId("enableAdhanNotifications");
     if (pushButton) pushButton.textContent = "🔔 اجازهٔ اعلان و ثبت دستگاه";

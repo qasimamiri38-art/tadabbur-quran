@@ -1325,6 +1325,25 @@ setTimeout(() => {
       <p>عشا: <b id="pt-Isha"></b></p>
     </div>
   </div>
+  <div class="panel" id="adhanMain">
+    <h2 style="color:var(--gold)">🔔 اذان‌ها</h2>
+    <p id="adhanNextPrayer" class="status" aria-live="polite">نماز بعدی پس از دریافت اوقات نماز نمایش داده می‌شود.</p>
+    <label style="display:flex;align-items:center;gap:10px;font-size:19px;margin:14px 0"><input type="checkbox" id="adhanMasterEnabled" style="width:26px;height:26px"> اذان خودکار در وقت نماز فعال باشد</label>
+    <label for="adhanMasterSound" style="display:block;margin:10px 0 6px">صدای مؤذن</label>
+    <select id="adhanMasterSound" style="width:100%;min-height:52px;font-size:18px">
+      <option value="madinah">مدینه</option>
+      <option value="makkah">مکه</option>
+      <option value="istanbul">استانبول</option>
+      <option value="alaqsa">مسجدالاقصی</option>
+      <option value="abdulrahman">عبدالرحمن اندونیزی</option>
+    </select>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0">
+      <button type="button" id="adhanPlayNow" class="primary" style="min-height:60px;font-size:21px">▶ پخش اذان</button>
+      <button type="button" id="adhanStopNow" class="secondary" style="min-height:60px;font-size:21px">⏹ توقف</button>
+    </div>
+    <p id="adhanMainStatus" class="status" aria-live="polite">برای شنیدن اذان، دکمهٔ «پخش اذان» را لمس کنید.</p>
+    <p class="muted">اذان خودکار با صدا فقط وقتی پخش می‌شود که برنامه باز باشد و یک‌بار صفحه را لمس کرده باشید. وقتی برنامه بسته یا تلفن قفل است، صفحهٔ وب نمی‌تواند اذان پخش کند؛ اعلان سرور در صورت اجازهٔ اعلان و نصب برنامه ممکن است یادآوری بفرستد، اما جای پخش صدا را نمی‌گیرد.</p>
+  </div>
 <div class="panel" id="adhanSettings">
   <h2 style="color:var(--gold)">🔔 تنظیمات اذان و اعلان</h2>
   <p class="muted">تنظیم اذان را یک‌بار برای هر پنج نماز انتخاب کن؛ انتخاب‌ها روی همین دستگاه ذخیره می‌شوند.</p>
@@ -2083,6 +2102,20 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
 
         timesBox.hidden = false;
         status.textContent = "اوقات نماز بر اساس موقعیت شما محاسبه شد.";
+        try {
+          const savedPrayer = JSON.parse(localStorage.getItem("tadabburPrayerAutoSetup") || "{}");
+          const nowLocal = new Date();
+          savedPrayer.date = [nowLocal.getFullYear(), String(nowLocal.getMonth()+1).padStart(2,"0"), String(nowLocal.getDate()).padStart(2,"0")].join("-");
+          savedPrayer.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+          savedPrayer.timings = {};
+          ["Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"].forEach((name) => {
+            const raw = String(timings[name] || "");
+            const m = raw.match(/\d{1,2}:\d{2}/);
+            savedPrayer.timings[name] = m ? m[0].padStart(5,"0") : raw;
+          });
+          localStorage.setItem("tadabburPrayerAutoSetup", JSON.stringify(savedPrayer));
+          window.dispatchEvent(new CustomEvent("tadabbur:prayer-times-updated"));
+        } catch (saveError) { console.warn("Prayer times save failed", saveError); }
 
         // Prayer times are already valid; Qibla is refreshed separately.
         try {
@@ -2725,9 +2758,9 @@ if (edition === "barakatullah") {
 <script src="./qibla-compass-fix.js"></script>
 <script src="./reading-mode.js?v=3"></script>
 <script src="./memorization-engine.js?v=4"></script>
-<script src="./prayer-auto-setup.js?v=2"></script>
+<script src="./prayer-auto-setup.js?v=3"></script>
 <script src="./smart-adhan-location.js"></script>
-<script src="./short-adhan-playback.js?v=20261213-fajr-single-play-2"></script>
+<script src="./short-adhan-playback.js?v=20261228-adhan-main-1"></script>
 <script src="./adhan-global-settings.js?v=20261213-shared-3"></script>
 
 <script>
