@@ -1,6 +1,8 @@
 /* Tadabbur Quran — Reading Modes
-   Default: normal Arabic Quran reading (no translation).
-   Optional: Large Arabic-only reading mode.
+   Default: normal Arabic Quran reading.
+   Optional: large Arabic reading mode. This mode only enlarges the
+   Arabic text; the Dari translation follows its own
+   «نمایش ترجمهٔ دری» toggle in every mode.
 */
 (function () {
   "use strict";
@@ -18,11 +20,9 @@
     const style = document.createElement("style");
 
     style.textContent = `
-      #reader.arabic-only-mode .translation,
       #reader.arabic-only-mode .ayah-top,
       #reader.arabic-only-mode .ayah > button,
       #reader.arabic-only-mode #language,
-      #reader.arabic-only-mode #translation,
       #reader.arabic-only-mode #search,
       #reader.arabic-only-mode #smaller,
       #reader.arabic-only-mode #larger {
@@ -61,7 +61,7 @@
 
     mode.innerHTML = `
       <option value="with-translation">مطالعهٔ معمولی قرآن کریم</option>
-      <option value="arabic-only">فقط قرآن عربی با خط بزرگ</option>
+      <option value="arabic-only">قرآن عربی با خط بزرگ</option>
     `;
 
     selectors.appendChild(mode);
