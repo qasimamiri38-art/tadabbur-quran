@@ -68,7 +68,7 @@
       <div class="tools">
         <button id="memLoad" class="primary">ساخت درس</button>
         <button id="memPlay" class="primary">پخش درس ▶</button>
-        <button id="memStop">توقف</button>
+        <button id="memStop" hidden>توقف</button>
       </div>
       <audio id="memAudio" controls preload="none" playsinline hidden style="width:100%;margin-top:8px"></audio>
       <p id="memStatus" class="status" role="status">در حال بارگذاری سوره‌ها…</p>
@@ -105,7 +105,7 @@
       </div>
       <div class="tools">
         <button id="memLowerPlay" class="primary" type="button">پخش سوره ▶</button>
-        <button id="memLowerStop" type="button">توقف</button>
+        <button id="memLowerStop" type="button" hidden>توقف</button>
       </div>
       <audio id="memLowerAudio" controls preload="none" playsinline hidden style="width:100%;margin-top:8px"></audio>
       <p id="memLowerStatus" class="status" role="status"></p>`;
@@ -118,6 +118,9 @@
       audio: $("memLowerAudio"),
       status: $("memLowerStatus")
     };
+    if (window.TadabburAudio) {
+      window.TadabburAudio.register(lower.audio, () => onMemSuperseded(lower.audio));
+    }
   }
 
   async function getData(url) {
@@ -133,14 +136,45 @@
       const audio = queue.audio;
       queue = null;
       try { audio.pause(); } catch (_) {}
+      if (window.TadabburAudio) window.TadabburAudio.markStopped(audio);
+      audio.hidden = true;
       clearHighlight();
     }
+    syncMemControls();
     if (!silent) $("memStatus").textContent = "پخش درس متوقف شد.";
   }
   function clearHighlight() {
     root.querySelectorAll("#memVerses .ayah").forEach(card => {
       card.style.outline = "";
     });
+  }
+  function syncMemControls() {
+    const upper = $("memStop"), lowerBtn = $("memLowerStop");
+    if (upper) upper.hidden = !(queue && queue.audio === memAudio);
+    if (lowerBtn) lowerBtn.hidden = !(lower && queue && queue.audio === lower.audio);
+  }
+  /* Another sound starting stops the memorize queue and resets UI. */
+  function onMemSuperseded(which) {
+    const wasQueue = queue && queue.audio === which;
+    if (wasQueue) stopQueue(true);
+    try { which.pause(); } catch (_) {}
+    which.hidden = true;
+    syncMemControls();
+    if (which === memAudio) $("memStatus").textContent = "پخش درس متوقف شد؛ صدای دیگر پخش می‌شود.";
+    else if (lower) lower.status.textContent = "پخش سوره متوقف شد؛ صدای دیگر پخش می‌شود.";
+  }
+  if (window.TadabburAudio) {
+    window.TadabburAudio.register(memAudio, () => onMemSuperseded(memAudio));
+  }
+  function stopLowerForSelection(message) {
+    if (!lower) return;
+    if (queue && queue.audio === lower.audio) stopQueue(true);
+    try { lower.audio.pause(); } catch (_) {}
+    try { lower.audio.currentTime = 0; } catch (_) {}
+    if (window.TadabburAudio) window.TadabburAudio.markStopped(lower.audio);
+    lower.audio.hidden = true;
+    syncMemControls();
+    if (message) lower.status.textContent = message;
   }
   function highlight(index) {
     clearHighlight();
@@ -156,16 +190,21 @@
       return;
     }
     stopQueue(true);
-    if (lower && audio !== lower.audio) { try { lower.audio.pause(); } catch (_) {} }
-    if (audio !== memAudio) { try { memAudio.pause(); } catch (_) {} }
+    if (window.TadabburAudio) {
+      window.TadabburAudio.stopOthers(audio);
+      window.TadabburAudio.clearStopped(audio);
+    }
     queue = { audio, urls, index: 0 };
     audio.hidden = false;
+    syncMemControls();
     const step = () => {
       if (!queue || queue.audio !== audio) return;
       if (queue.index >= urls.length) {
         queue = null;
         clearHighlight();
-        statusEl.textContent = label + " تمام شد.";
+        audio.hidden = true;
+        syncMemControls();
+        statusEl.textContent = label + " تمام شد؛ برای شنیدن دوباره، دکمهٔ پخش را لمس کن.";
         return;
       }
       if (highlightIndex) highlight(queue.index);
@@ -176,6 +215,8 @@
       if (played && played.catch) {
         played.catch(() => {
           if (queue && queue.audio === audio) queue = null;
+          audio.hidden = true;
+          syncMemControls();
           statusEl.textContent = "پخش شروع نشد؛ دکمهٔ پخش را دوباره لمس کن.";
         });
       }
@@ -191,6 +232,8 @@
       if (queue.index < urls.length) step();
       else {
         queue = null;
+        audio.hidden = true;
+        syncMemControls();
         statusEl.textContent = "فایل صوتی دریافت نشد؛ اتصال اینترنت را بررسی کن.";
       }
     };
@@ -408,6 +451,7 @@
     if (lower) lower.reciter.value = edition;
     try { localStorage.setItem("tadabbur-memorize-reciter", edition); } catch (_) {}
     stopQueue(true);
+    stopLowerForSelection("قاری تازه انتخاب شد؛ برای شنیدن «پخش سوره» را لمس کن.");
     lowerAudio = null;
     loadLesson();
     preloadLower();
@@ -418,9 +462,20 @@
     await fillSources();
     loadLesson();
   });
-  source.addEventListener("change", () => { stopQueue(true); loadLesson(); });
-  $("memStart").addEventListener("change", loadLesson);
-  $("memEnd").addEventListener("change", loadLesson);
+  source.addEventListener("change", () => {
+    stopQueue(true);
+    $("memStatus").textContent = "درس تازه آماده است؛ برای شنیدن «پخش درس» را لمس کن.";
+    loadLesson();
+  });
+  const rangeChanged = () => {
+    if (queue && queue.audio === memAudio) {
+      stopQueue(true);
+      $("memStatus").textContent = "درس تازه آماده است؛ برای شنیدن «پخش درس» را لمس کن.";
+    }
+    loadLesson();
+  };
+  $("memStart").addEventListener("change", rangeChanged);
+  $("memEnd").addEventListener("change", rangeChanged);
   reciter.addEventListener("change", () => syncReciter(reciter.value, false));
   $("memLoad").addEventListener("click", loadLesson);
   $("memPlay").addEventListener("click", () => {
@@ -437,7 +492,11 @@
   if (lower) {
     lower.reciter.addEventListener("change", () => syncReciter(lower.reciter.value, true));
     if (lower.select) {
-      lower.select.addEventListener("change", () => { lowerAudio = null; preloadLower(); });
+      lower.select.addEventListener("change", () => {
+        lowerAudio = null;
+        stopLowerForSelection("سورهٔ تازه آماده است؛ برای شنیدن «پخش سوره» را لمس کن.");
+        preloadLower();
+      });
     }
     $("memLowerPlay").addEventListener("click", () => {
       const surah = Number(lower.select?.value);
@@ -459,9 +518,7 @@
       });
     });
     $("memLowerStop").addEventListener("click", () => {
-      stopQueue(true);
-      try { lower.audio.pause(); } catch (_) {}
-      lower.status.textContent = "پخش سوره متوقف شد.";
+      stopLowerForSelection("پخش سوره متوقف شد؛ برای شنیدن دوباره «پخش سوره» را لمس کن.");
     });
     /* The inline script populates #memorizeSurah after this file runs;
        wait for its value, then preload that surah's audio. */
