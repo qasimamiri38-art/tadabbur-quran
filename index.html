@@ -901,6 +901,7 @@ setTimeout(() => {
   </div>
   <div id="readerReciterBar" hidden style="flex-basis:100%;display:none;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px">
     <div id="readerReciterStatus" role="status" style="flex-basis:100%;font-size:18px;line-height:1.9"></div>
+    <div id="readerFollowHint" class="muted" hidden style="flex-basis:100%;font-size:16px;line-height:1.8">حرکت خودکار صفحه موقتاً ایستاد تا خودتان صفحه را ببینید؛ پس از چند لحظه دوباره آیهٔ در حال تلاوت را دنبال می‌کند.</div>
     <button type="button" id="readerReciterPause" class="primary" style="min-height:56px;min-width:170px;font-size:20px;padding:12px 22px">⏸ توقف موقت</button>
     <button type="button" id="readerReciterStop" class="primary" style="min-height:56px;min-width:190px;font-size:22px;padding:12px 26px;background:#7a1f1f">⏹ توقف تلاوت</button>
     <audio id="readerReciterAudio" preload="none" playsinline hidden></audio>
@@ -918,6 +919,58 @@ setTimeout(() => {
       document.querySelectorAll("#verses .ayah.playing-now").forEach(function(c){c.classList.remove("playing-now");});
       audio.__lastIdx=-1;
     }
+    /* Calm page following (one scroller for exact + proportional):
+       the page moves only when the current ayah nears the edge of the
+       comfortable reading zone, in one smooth step to the upper-middle
+       of the screen. It never recentres every ayah, and if the reader
+       scrolls by hand during playback it stops fighting him for 20s. */
+    var followHint=document.getElementById("readerFollowHint");
+    var followPending=null;
+    var followSuspendedUntil=0;
+    var followLastScrollAt=0;
+    function cancelFollow(){
+      if(followPending){clearTimeout(followPending);followPending=null;}
+    }
+    window.__readerFollowCancel=cancelFollow;
+    window.__readerFollowReset=function(){
+      cancelFollow();followSuspendedUntil=0;
+      if(followHint)followHint.hidden=true;
+    };
+    function suspendFollow(){
+      if(audio.paused||!currentLabel)return;
+      followSuspendedUntil=Date.now()+20000;
+      cancelFollow();
+      if(followHint)followHint.hidden=false;
+    }
+    window.addEventListener("wheel",suspendFollow,{passive:true});
+    window.addEventListener("touchmove",suspendFollow,{passive:true});
+    window.__readerFollowAyah=function(card){
+      if(!card||audio.paused)return;
+      if(Date.now()<followSuspendedUntil)return;
+      var rect=card.getBoundingClientRect();
+      var vh=window.innerHeight||document.documentElement.clientHeight||600;
+      var topZone=Math.max(90,vh*0.18);
+      var bottomZone=vh-Math.max(130,vh*0.24);
+      var tall=rect.height>(bottomZone-topZone);
+      var comfortable=tall
+        ? (rect.top>=topZone&&rect.top<=vh*0.45)
+        : (rect.top>=topZone&&rect.bottom<=bottomZone);
+      if(comfortable){cancelFollow();return;}
+      cancelFollow();
+      var wait=Math.max(120,700-(Date.now()-followLastScrollAt));
+      followPending=setTimeout(function(){
+        followPending=null;
+        if(audio.paused||Date.now()<followSuspendedUntil)return;
+        var r=card.getBoundingClientRect();
+        var target=window.scrollY+r.top-vh*0.32;
+        if(target<0)target=0;
+        if(Math.abs(target-window.scrollY)<24)return;
+        followLastScrollAt=Date.now();
+        var reduced=false;
+        try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+        window.scrollTo({top:target,behavior:reduced?"auto":"smooth"});
+      },wait);
+    };
     function setControls(active){
       /* Stop/pause exist only while a recitation is playing or paused.
          After a surah change, stop, end or error they hide completely,
@@ -935,6 +988,7 @@ setTimeout(() => {
       statusEl.textContent=message;
     }
     function stopReader(message){
+      cancelFollow();
       if(window.TadabburAudio)window.TadabburAudio.markStopped(audio);
       try{audio.pause();}catch(e){}
       try{audio.currentTime=0;}catch(e){}
@@ -951,6 +1005,7 @@ setTimeout(() => {
     });
     /* Hooks for the exact-highlight reader path (same controls). */
     window.__readerShowPlaying=function(label){
+      window.__readerFollowReset();
       currentLabel=label||currentLabel;
       if(window.TadabburAudio)window.TadabburAudio.clearStopped(audio);
       showStatus("در حال پخش: "+currentLabel);
@@ -981,6 +1036,7 @@ setTimeout(() => {
           setControls(false);
         });
       }else{
+        cancelFollow();
         audio.pause();
         statusEl.textContent="تلاوت موقتاً متوقف است: "+currentLabel;
         setControls(true);
@@ -990,13 +1046,17 @@ setTimeout(() => {
     /* Reader page moves with the recitation — highlight + scroll (PR #84). */
     audio.addEventListener("timeupdate",function(){
       if(!audio.duration||audio.paused)return;
+      /* Exact timings, when loaded, own highlight + following;
+         this proportional path is only the fallback. */
+      if(window.__readerExactActive)return;
       var cards=document.querySelectorAll("#verses .ayah");
       if(!cards.length)return;
       var idx=Math.min(cards.length-1,Math.floor(audio.currentTime/audio.duration*cards.length));
       cards.forEach(function(c,i){c.classList.toggle("playing-now",i===idx);});
-      if(audio.__lastIdx!==idx){audio.__lastIdx=idx;cards[idx].scrollIntoView({behavior:"smooth",block:"center"});}
+      if(audio.__lastIdx!==idx){audio.__lastIdx=idx;window.__readerFollowAyah(cards[idx]);}
     });
     audio.addEventListener("ended",function(){
+      cancelFollow();
       clearHighlight();
       showStatus("تلاوت پایان یافت: "+currentLabel+"؛ برای شنیدن دوباره، نام قاری را لمس کنید.");
       currentLabel="";
@@ -1004,6 +1064,7 @@ setTimeout(() => {
     });
     audio.addEventListener("error",function(){
       if(!audio.src)return;
+      cancelFollow();
       clearHighlight();
       showStatus("تلاوت پخش نشد؛ اتصال اینترنت را بررسی کنید و دوباره دکمهٔ قاری را لمس کنید.");
       currentLabel="";
@@ -1017,6 +1078,7 @@ setTimeout(() => {
         /* Previous recitation stops, its stop/pause buttons hide, the
            highlight clears, and the new surah is announced as ready.
            Tapping any reciter (even the same one) then plays this surah. */
+        window.__readerExactActive=false;
         stopReader((name?name+" آماده است":"سورهٔ تازه آماده است")+"؛ برای شنیدن، نام قاری را لمس کنید.");
       });
     }
@@ -3123,7 +3185,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./dua-language.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
 <script src="./presence-counter.js?v=5"></script>
-<button id="stickyPause" type="button">⏸ توقف تلاوت</button><script>(function(){var b=document.getElementById('stickyPause');var last=null,lastSrc='',lastTime=0,timer=null;function audios(){return Array.prototype.slice.call(document.querySelectorAll('audio'));}function playing(){return audios().filter(function(a){return !a.paused&&!a.ended;});}function show(){if(!last&&playing().length===0)return;b.textContent=playing().length?'⏸ توقف تلاوت':'▶️ ادامهٔ تلاوت';b.style.display='flex';clearTimeout(timer);timer=setTimeout(function(){b.style.display='none';},4000);}document.addEventListener('play',function(e){if(e.target&&e.target.tagName==='AUDIO'){last=e.target;lastSrc=e.target.currentSrc||e.target.src;}show();},true);document.addEventListener('pause',function(e){if(e.target&&e.target.tagName==='AUDIO'&&e.target.currentTime>0&&!(e.target.dataset&&e.target.dataset.tadabburSuperseded)){last=e.target;lastSrc=e.target.currentSrc||e.target.src;lastTime=e.target.currentTime;}show();},true);document.addEventListener('click',function(e){if(e.target!==b&&!b.contains(e.target))show();},true);b.addEventListener('click',function(e){e.stopPropagation();var pl=playing();if(pl.length){last=pl[0];lastSrc=last.currentSrc||last.src;lastTime=last.currentTime;pl.forEach(function(a){a.pause();});show();return;}if(last&&!(last.dataset&&last.dataset.tadabburSuperseded)){if(lastSrc&&!last.src)last.src=lastSrc;try{if(lastTime>0&&Math.abs(last.currentTime-lastTime)>2)last.currentTime=lastTime;}catch(err){}var pr=last.play();if(pr&&pr.catch)pr.catch(function(){if(lastSrc){last.src=lastSrc;last.currentTime=lastTime;last.play();}});}show();});})();</script><script>(function(){var ids={'https://server7.mp3quran.net/basit/':2,'https://server8.mp3quran.net/afs/':7,'https://server13.mp3quran.net/husr/':6};var stamps=[],cur=-1;var token=0;document.addEventListener('click',function(e){var btn=e.target.closest('.reader-reciter');if(!btn)return;var id=ids[btn.dataset.src];if(!id)return;e.preventDefault();e.stopImmediatePropagation();var sel=document.getElementById('surah');var surah=parseInt(sel&&sel.value,10)||1;var audio=document.getElementById('readerReciterAudio');var my=++token;if(window.TadabburAudio)window.TadabburAudio.stopOthers(audio);var surahName=sel&&sel.selectedOptions&&sel.selectedOptions[0]?sel.selectedOptions[0].textContent.trim():'';if(window.__readerShowPlaying)window.__readerShowPlaying((btn.dataset.name||'قاری')+(surahName?' — '+surahName:''));function start(url){if(my!==token)return;if(parseInt(sel&&sel.value,10)!==surah)return;audio.src=url;var p=audio.play();if(p&&p.catch)p.catch(function(err){if(window.__readerPlayFailed)window.__readerPlayFailed(err);});}fetch('https://api.quran.com/api/v4/chapter_recitations/'+id+'/'+surah+'?segments=true').then(function(r){return r.json();}).then(function(d){stamps=d.audio_file.timestamps||[];cur=-1;start(d.audio_file.audio_url);}).catch(function(){stamps=[];start(btn.dataset.src+String(surah).padStart(3,'0')+'.mp3');});},true);document.addEventListener('timeupdate',function(e){var a=e.target;if(!a||a.id!=='readerReciterAudio'||!stamps.length)return;var ms=a.currentTime*1000;var idx=stamps.findIndex(function(t){return ms>=t.timestamp_from&&ms<t.timestamp_to;});if(idx<0||idx===cur)return;cur=idx;var ayah=parseInt(stamps[idx].verse_key.split(':')[1],10);document.querySelectorAll('#verses .ayah.playing-now').forEach(function(c){c.classList.remove('playing-now');});var cards=document.querySelectorAll('#verses .ayah');var card=cards[ayah-1];if(card){card.classList.add('playing-now');card.scrollIntoView({behavior:'smooth',block:'center'});}},true);})();</script></body>
+<button id="stickyPause" type="button">⏸ توقف تلاوت</button><script>(function(){var b=document.getElementById('stickyPause');var last=null,lastSrc='',lastTime=0,timer=null;function audios(){return Array.prototype.slice.call(document.querySelectorAll('audio'));}function playing(){return audios().filter(function(a){return !a.paused&&!a.ended;});}function show(){if(!last&&playing().length===0)return;b.textContent=playing().length?'⏸ توقف تلاوت':'▶️ ادامهٔ تلاوت';b.style.display='flex';clearTimeout(timer);timer=setTimeout(function(){b.style.display='none';},4000);}document.addEventListener('play',function(e){if(e.target&&e.target.tagName==='AUDIO'){last=e.target;lastSrc=e.target.currentSrc||e.target.src;}show();},true);document.addEventListener('pause',function(e){if(e.target&&e.target.tagName==='AUDIO'&&e.target.currentTime>0&&!(e.target.dataset&&e.target.dataset.tadabburSuperseded)){last=e.target;lastSrc=e.target.currentSrc||e.target.src;lastTime=e.target.currentTime;}show();},true);document.addEventListener('click',function(e){if(e.target!==b&&!b.contains(e.target))show();},true);b.addEventListener('click',function(e){e.stopPropagation();var pl=playing();if(pl.length){last=pl[0];lastSrc=last.currentSrc||last.src;lastTime=last.currentTime;pl.forEach(function(a){a.pause();});show();return;}if(last&&!(last.dataset&&last.dataset.tadabburSuperseded)){if(lastSrc&&!last.src)last.src=lastSrc;try{if(lastTime>0&&Math.abs(last.currentTime-lastTime)>2)last.currentTime=lastTime;}catch(err){}var pr=last.play();if(pr&&pr.catch)pr.catch(function(){if(lastSrc){last.src=lastSrc;last.currentTime=lastTime;last.play();}});}show();});})();</script><script>(function(){var ids={'https://server7.mp3quran.net/basit/':2,'https://server8.mp3quran.net/afs/':7,'https://server13.mp3quran.net/husr/':6};var stamps=[],cur=-1;var token=0;document.addEventListener('click',function(e){var btn=e.target.closest('.reader-reciter');if(!btn)return;var id=ids[btn.dataset.src];if(!id)return;e.preventDefault();e.stopImmediatePropagation();var sel=document.getElementById('surah');var surah=parseInt(sel&&sel.value,10)||1;var audio=document.getElementById('readerReciterAudio');var my=++token;if(window.TadabburAudio)window.TadabburAudio.stopOthers(audio);var surahName=sel&&sel.selectedOptions&&sel.selectedOptions[0]?sel.selectedOptions[0].textContent.trim():'';if(window.__readerShowPlaying)window.__readerShowPlaying((btn.dataset.name||'قاری')+(surahName?' — '+surahName:''));function start(url){if(my!==token)return;if(parseInt(sel&&sel.value,10)!==surah)return;audio.src=url;var p=audio.play();if(p&&p.catch)p.catch(function(err){if(window.__readerPlayFailed)window.__readerPlayFailed(err);});}fetch('https://api.quran.com/api/v4/chapter_recitations/'+id+'/'+surah+'?segments=true').then(function(r){return r.json();}).then(function(d){stamps=d.audio_file.timestamps||[];window.__readerExactActive=stamps.length>0;cur=-1;start(d.audio_file.audio_url);}).catch(function(){stamps=[];window.__readerExactActive=false;start(btn.dataset.src+String(surah).padStart(3,'0')+'.mp3');});},true);document.addEventListener('timeupdate',function(e){var a=e.target;if(!a||a.id!=='readerReciterAudio'||!stamps.length)return;var ms=a.currentTime*1000;var idx=stamps.findIndex(function(t){return ms>=t.timestamp_from&&ms<t.timestamp_to;});if(idx<0||idx===cur)return;cur=idx;var ayah=parseInt(stamps[idx].verse_key.split(':')[1],10);document.querySelectorAll('#verses .ayah.playing-now').forEach(function(c){c.classList.remove('playing-now');});var cards=document.querySelectorAll('#verses .ayah');var card=cards[ayah-1];if(card){card.classList.add('playing-now');if(window.__readerFollowAyah)window.__readerFollowAyah(card);}},true);})();</script></body>
 
 
 
