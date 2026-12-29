@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fa-AF" dir="rtl">
 <head>
+<style>#stickyPause{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:9999;display:none;align-items:center;gap:8px;background:#0a6b3a;color:#fff;border:2px solid #d4af37;border-radius:999px;padding:14px 28px;font-size:18px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}</style>
 <style>#verses .ayah.playing-now{border:2px solid #d8b66b!important;background:linear-gradient(180deg,rgba(20,60,40,.55),rgba(8,30,20,.55))!important;box-shadow:0 0 24px rgba(216,182,107,.35)!important;border-radius:16px}</style>
 <style>.reciter-card:not([data-edition="barakatullah"]){display:none!important}</style>
 <style id="reciter-photos-neat">
@@ -3095,7 +3096,7 @@ player.src = prayer === "Fajr" && fajrAudioFiles[select.value]
 <script src="./dua-language.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
 <script src="./presence-counter.js?v=5"></script>
-</body>
+<button id="stickyPause" type="button">⏸ توقف تلاوت</button><script>(function(){var b=document.getElementById('stickyPause');function audios(){return Array.prototype.slice.call(document.querySelectorAll('audio'));}function playing(){return audios().filter(function(a){return !a.paused&&!a.ended;});}function upd(){var any=playing().length>0;b.style.display=any?'flex':'none';}document.addEventListener('play',upd,true);document.addEventListener('pause',upd,true);document.addEventListener('ended',upd,true);b.addEventListener('click',function(){playing().forEach(function(a){a.pause();});upd();});setInterval(upd,1000);})();</script></body>
 
 
 
