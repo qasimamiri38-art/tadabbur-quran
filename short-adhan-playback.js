@@ -350,6 +350,7 @@
     setTimeout(() => { resumingQuran = false; }, 1500);
     paused.forEach(({ player, time }) => {
       if (!player || !player.isConnected || !player.src) return;
+      if (player.dataset && player.dataset.tadabburSuperseded) return;
       try {
         if (Number.isFinite(time) && Math.abs(player.currentTime - time) > 0.75) {
           player.currentTime = time;
@@ -691,6 +692,15 @@
     if (!document.getElementById("adhanSettings")) return;
     addUnlockButton();
     initMasterControls();
+    if (window.TadabburAudio) {
+      window.TadabburAudio.registerDetached(() => {
+        if (!audio.paused && !audio.ended) {
+          stopCurrentAudio();
+          pausedQuranPlayers = [];
+          status("اذان متوقف شد تا صدای دیگر پخش شود.");
+        }
+      });
+    }
     document.addEventListener("play", (event) => {
       const target = event.target;
       if (resumingQuran) return;
