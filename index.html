@@ -26,7 +26,7 @@ body.home-splash #home .home-cover-art{position:relative;width:min(100%,900px)!i
 body.home-splash #home .home-cover-art>img{display:block;width:100%!important;height:100%!important;min-height:0!important;object-fit:cover!important;object-position:center!important}
 body.home-splash #home .home-cover-content{display:none!important}
 body.home-splash #home .live-users-card{display:none!important;width:min(100%,900px)!important;margin:0 auto!important}
-body.home-splash.owner-stats #home .live-users-card{display:flex!important}
+body.home-splash.owner-stats #home .live-users-card{display:flex!important;order:2}
 body.home-splash #home .home-reciter-link{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:min(100%,900px)!important;margin:0 auto!important;padding:16px 20px!important;order:3}
 body.home-splash #home .home-reciter-link>div{min-width:0!important;flex:1 1 auto!important}
 body.home-splash #home .home-reciter-link h3{margin:0 0 5px!important}
@@ -851,8 +851,32 @@ setTimeout(() => {
     <div class="live-users-number" id="liveUsersCount">—</div>
     <span class="live-users-caption">اتصال فعال</span>
   </div>
+  <div id="ownerStatsNotice" role="status" aria-live="polite" hidden style="display:none;text-align:center;color:#f1d48f;font-size:14px"></div>
   <script>
     (function () {
+      var statsCard = document.getElementById("ownerLiveUsersCard");
+      var notice = document.getElementById("ownerStatsNotice");
+      var noticeTimer = null;
+      function applyOwnerStats(enabled, announce) {
+        if (enabled) {
+          document.body.classList.add("owner-stats");
+          if (statsCard) { statsCard.hidden = false; statsCard.style.display = ""; }
+        } else {
+          document.body.classList.remove("owner-stats");
+          if (statsCard) { statsCard.hidden = true; statsCard.style.display = "none"; }
+        }
+        if (announce && notice) {
+          notice.textContent = enabled ? "اتصال فعال برای شما روشن شد." : "اتصال فعال پنهان شد.";
+          notice.hidden = false; notice.style.display = "";
+          if (noticeTimer) clearTimeout(noticeTimer);
+          noticeTimer = setTimeout(function () { notice.hidden = true; notice.style.display = "none"; }, 4000);
+          if (enabled && statsCard && statsCard.scrollIntoView) {
+            try { statsCard.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_) {}
+          }
+        }
+        return enabled;
+      }
+      var ownerStatsEnabled = false;
       try {
         var params = new URLSearchParams(window.location.search);
         var ownerParam = params.get("qasim");
@@ -865,18 +889,32 @@ setTimeout(() => {
           var cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
           window.history.replaceState({}, "", cleanUrl);
         }
-        var ownerStatsEnabled = localStorage.getItem("tadabbur-owner-stats") === "1";
-        var statsCard = document.getElementById("ownerLiveUsersCard");
-        if (ownerStatsEnabled) {
-          document.body.classList.add("owner-stats");
-          if (statsCard) { statsCard.hidden = false; statsCard.style.display = ""; }
-        } else {
-          document.body.classList.remove("owner-stats");
-          if (statsCard) { statsCard.hidden = true; statsCard.style.display = "none"; }
-        }
+        ownerStatsEnabled = localStorage.getItem("tadabbur-owner-stats") === "1";
       } catch (_) {
-        /* Keep owner statistics hidden if browser storage is unavailable. */
+        ownerStatsEnabled = false; /* Keep owner statistics hidden if browser storage is unavailable. */
       }
+      applyOwnerStats(ownerStatsEnabled, false);
+      /* Owner can toggle from inside the installed app itself (its storage is
+         separate from the browser where the private link opens): tap the
+         «تدبّر القرآن» title or logo 5 times quickly. No visible hint. */
+      var tapCount = 0, lastTap = 0;
+      function onTitleTap() {
+        var now = Date.now();
+        tapCount = (now - lastTap <= 3000) ? tapCount + 1 : 1;
+        lastTap = now;
+        if (tapCount < 5) return;
+        tapCount = 0;
+        ownerStatsEnabled = !ownerStatsEnabled;
+        try {
+          if (ownerStatsEnabled) localStorage.setItem("tadabbur-owner-stats", "1");
+          else localStorage.removeItem("tadabbur-owner-stats");
+        } catch (_) {}
+        applyOwnerStats(ownerStatsEnabled, true);
+      }
+      var title = document.querySelector("header h1");
+      var logo = document.querySelector("header .logo");
+      if (title) title.addEventListener("click", onTitleTap);
+      if (logo) logo.addEventListener("click", onTitleTap);
     })();
   </script>
 </section>
