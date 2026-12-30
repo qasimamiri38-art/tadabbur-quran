@@ -1,5 +1,5 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v173";
+const CACHE = "tadabbur-quran-v174";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -12,11 +12,13 @@ const APP_SHELL = [
   "./tadabbur-home.webp?v=20261213-greenbelt",
   "./presence-counter.js?v=5",
   "./qari-audio-fix.js",
-  "./prayer-auto-setup.js?v=3",
+  "./prayer-auto-setup.js?v=4",
   "./qari-list-design.js?v=13",
   "./audio-coordinator.js?v=1",
   "./memorization-engine.js?v=6",
-  "./short-adhan-playback.js?v=20261229-audiofix-1",
+  "./short-adhan-playback.js?v=20261230-adhanfix-1",
+  "./smart-adhan-location.js?v=1",
+  "./adhan-global-settings.js?v=20261230-adhanfix-1",
 ];
 
 self.addEventListener("install", event => {
@@ -64,6 +66,7 @@ self.addEventListener("fetch", event => {
         // must be able to answer those requests while the device is offline.
         const range = request.headers.get("range");
         if (!range) return cached;
+        try {
         const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
         if (!match) return cached;
         const bytes = await cached.arrayBuffer();
@@ -92,6 +95,10 @@ self.addEventListener("fetch", event => {
           statusText: "Partial Content",
           headers
         });
+        } catch (_) {
+          // An opaque offline copy cannot be sliced for range requests;
+          // fall through to the network instead of failing playback.
+        }
       }
       try {
         const response = await fetch(request);

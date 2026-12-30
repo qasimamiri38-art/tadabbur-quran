@@ -93,6 +93,10 @@
         if (sound) sound.value = next.sound;
       });
 
+      const masterEnabled = $("adhanMasterEnabled");
+      const masterSound = $("adhanMasterSound");
+      if (masterEnabled) masterEnabled.checked = next.enabled;
+      if (masterSound) masterSound.value = next.sound;
       try {
         localStorage.setItem(GLOBAL_KEY, JSON.stringify(next));
         writeSettings(settings);
@@ -123,8 +127,13 @@
 
     $("saveAdhanGlobal").addEventListener("click", () => saveAll(true));
 
-    // Make the shared preference the source of truth when the app is reopened.
-    saveAll(false);
+    // Do not overwrite per-prayer choices on load; the shared settings
+    // are written only when the user taps the save button. Keep the
+    // main card in sync with the saved shared preference.
+    const masterEnabled = $("adhanMasterEnabled");
+    const masterSound = $("adhanMasterSound");
+    if (masterEnabled) masterEnabled.checked = initial.enabled;
+    if (masterSound) masterSound.value = initial.sound === "mishary" ? "madinah" : initial.sound;
   }
 
   if (document.readyState === "loading") {
