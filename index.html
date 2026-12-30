@@ -1461,7 +1461,8 @@ setTimeout(() => {
       <button type="button" id="adhanStopNow" class="secondary" style="min-height:60px;font-size:21px">⏹ توقف</button>
     </div>
     <p id="adhanMainStatus" class="status" aria-live="polite">برای شنیدن اذان، دکمهٔ «پخش اذان» را لمس کنید.</p>
-    <p class="muted">اذان خودکار با صدا فقط وقتی پخش می‌شود که برنامه باز باشد و یک‌بار صفحه را لمس کرده باشید. وقتی برنامه بسته یا تلفن قفل است، صفحهٔ وب نمی‌تواند اذان پخش کند؛ اعلان سرور در صورت اجازهٔ اعلان و نصب برنامه ممکن است یادآوری بفرستد، اما جای پخش صدا را نمی‌گیرد.</p>
+    <p id="adhanDiagnostic" class="muted" aria-live="polite"></p>
+    <p class="muted">اذان خودکار با صدا فقط وقتی پخش می‌شود که برنامه باز باشد و یک‌بار صفحه را لمس کرده باشید. وقتی آی‌پد قفل یا برنامه بسته است، صفحهٔ وب نمی‌تواند اذان پخش کند؛ وقتی آی‌پد را باز کنید، اگر از وقت نماز زیاد نگذشته باشد، اذان کامل یک‌بار پخش می‌شود. اعلان سرور در صورت اجازهٔ اعلان و نصب برنامه ممکن است یادآوری بفرستد، اما جای پخش صدا را نمی‌گیرد.</p>
   </div>
 <div class="panel" id="adhanSettings">
   <h2 style="color:var(--gold)">🔔 تنظیمات اذان و اعلان</h2>
@@ -2990,10 +2991,10 @@ if (edition === "barakatullah") {
 <script src="./qibla-compass-fix.js"></script>
 <script src="./reading-mode.js?v=4"></script>
 <script src="./memorization-engine.js?v=6"></script>
-<script src="./prayer-auto-setup.js?v=3"></script>
-<script src="./smart-adhan-location.js"></script>
-<script src="./short-adhan-playback.js?v=20261229-audiofix-1"></script>
-<script src="./adhan-global-settings.js?v=20261213-shared-3"></script>
+<script src="./prayer-auto-setup.js?v=4"></script>
+<script src="./smart-adhan-location.js?v=1"></script>
+<script src="./short-adhan-playback.js?v=20261230-adhanfix-1"></script>
+<script src="./adhan-global-settings.js?v=20261230-adhanfix-1"></script>
 
 <script>
 (function () {

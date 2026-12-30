@@ -176,7 +176,7 @@
         item.enabled === false ? "0" : "1";
 
       tags["prayer_type_" + suffix] =
-        typeof item.type === "string" ? item.type : "silent";
+        typeof item.type === "string" ? item.type : "full";
 
       tags["prayer_sound_" + suffix] =
         typeof item.sound === "string" && item.sound !== "mishary" ? item.sound : "madinah";
@@ -499,6 +499,7 @@
         localStorage.setItem(CACHE_KEY, JSON.stringify(saved));
 
         status.textContent = "اوقات امروز و تقویم روزهای آینده با موقعیت فعلی محاسبه شد.";
+        window.dispatchEvent(new CustomEvent("tadabbur:prayer-times-updated"));
         result.textContent = "الحمدلله! تقویم اوقات نماز برای روزهای آینده در همین دستگاه ذخیره شد.";
 
         // Qibla is optional: it must never cancel successful prayer-time setup.
