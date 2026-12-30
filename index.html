@@ -2364,10 +2364,20 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
 
       try {
         const url = `https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=2&school=1`;
-        const response = await fetch(url);
-        if (!response.ok) throw new Error("Prayer API error");
-
-        const result = await response.json();
+        let result = null;
+        for (let attempt = 0; attempt < 2 && !result; attempt++) {
+          try {
+            const controller = typeof AbortController === "function" ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+            const response = await fetch(url, { cache: "no-store", signal: controller ? controller.signal : undefined });
+            if (timer) clearTimeout(timer);
+            if (!response.ok) throw new Error("Prayer API error");
+            result = await response.json();
+          } catch (fetchError) {
+            if (attempt === 1) throw fetchError;
+            await new Promise((r) => setTimeout(r, 1200));
+          }
+        }
         const timings = result.data.timings;
 
         ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"].forEach((name) => {
@@ -2419,14 +2429,19 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
         }
 
       } catch (error) {
-        status.textContent = "محاسبهٔ اوقات نماز انجام نشد؛ اجازهٔ موقعیت و اتصال اینترنت را بررسی کنید.";
+        console.warn("Prayer times fetch failed", error);
+        status.textContent = !timesBox.hidden
+          ? "تازه‌سازی اوقات نماز انجام نشد؛ اوقات امروز از حافظهٔ دستگاه نمایش داده شد. اینترنت را بررسی کنید و دوباره «دریافت اوقات نماز» را بزنید."
+          : "محاسبهٔ اوقات نماز انجام نشد؛ اینترنت را بررسی کنید و دوباره «دریافت اوقات نماز» را بزنید.";
       } finally {
         locate.disabled = false;
       }
     }, () => {
-      status.textContent = "اجازهٔ دسترسی به موقعیت مکانی را فعال کنید.";
+      status.textContent = !timesBox.hidden
+        ? "موقعیت تازه دریافت نشد؛ اوقات امروز از حافظهٔ دستگاه نمایش داده شد."
+        : "اجازهٔ دسترسی به موقعیت مکانی را فعال کنید، بعد دوباره «دریافت اوقات نماز» را بزنید.";
       locate.disabled = false;
-    }, { enableHighAccuracy: true, timeout: 15000 });
+    }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 600000 });
   });
 
   compass.addEventListener("click", async () => {
@@ -3046,7 +3061,7 @@ if (edition === "barakatullah") {
 <script src="./qibla-compass-fix.js"></script>
 <script src="./reading-mode.js?v=4"></script>
 <script src="./memorization-engine.js?v=6"></script>
-<script src="./prayer-auto-setup.js?v=4"></script>
+<script src="./prayer-auto-setup.js?v=5"></script>
 <script src="./smart-adhan-location.js?v=1"></script>
 <script src="./short-adhan-playback.js?v=20261230-adhanfix-2"></script>
 <script src="./adhan-global-settings.js?v=20261230-adhanfix-2"></script>

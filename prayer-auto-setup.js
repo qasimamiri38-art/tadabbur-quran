@@ -18,6 +18,34 @@
   const DEVICE_KEY = "tadabburOneSignalDeviceId";
   const byId = (id) => document.getElementById(id);
 
+  // Fetch JSON with a timeout and one retry; raw browser errors (Safari
+  // "Load failed") must never reach the user.
+  async function fetchJsonRetry(url, timeoutMs = 15000) {
+    let lastError;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        const response = await fetch(url, { cache: "no-store", signal: controller ? controller.signal : undefined });
+        if (!response.ok) throw new Error("سرویس اوقات نماز پاسخ نداد؛ اینترنت را بررسی کنید.");
+        return await response.json();
+      } catch (error) {
+        lastError = error;
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 1200));
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+    throw lastError;
+  }
+
+  function dariPrayerError(error) {
+    const message = error && error.message ? String(error.message) : "";
+    // Keep our own Dari messages; translate raw browser/network errors.
+    if (/[\u0600-\u06FF]/.test(message)) return message;
+    return "دریافت تازهٔ اوقات نماز انجام نشد؛ اینترنت را بررسی کنید و دوباره «تنظیم خودکار پنج وقت نماز» را بزنید.";
+  }
+
   function safeRead(key) {
     try {
       const value = JSON.parse(localStorage.getItem(key) || "{}");
@@ -193,9 +221,20 @@
 
   function showSavedTimes() {
     const saved = getPrayerRecord();
-    if (!saved || !saved.date) return;
-    if (saved.date !== dateInZone(saved.timeZone)) return;
-    if (saved.timeZone !== getTimeZone()) return;
+    if (!saved || !saved.date) return false;
+    if (saved.timeZone !== getTimeZone()) return false;
+    const today = dateInZone(saved.timeZone);
+    if (saved.date !== today) {
+      // Roll over from the saved 13-month schedule instead of showing nothing.
+      const day = saved.prayerSchedule && saved.prayerSchedule[today];
+      if (!day) return false;
+      saved.date = today;
+      saved.timings = { ...saved.timings, ...day };
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(saved));
+        window.dispatchEvent(new CustomEvent("tadabbur:prayer-times-updated"));
+      } catch (_) {}
+    }
 
     DISPLAY_TIMES.forEach((name) => {
       const field = byId("pt-" + name);
@@ -208,6 +247,7 @@
     if (status) {
       status.textContent = "اوقات نماز امروز از حافظهٔ دستگاه نمایش داده شد؛ برای تازه‌سازی، دکمهٔ تنظیم خودکار را بزنید.";
     }
+    return true;
   }
 
   function applyQuietDefaults() {
@@ -342,7 +382,7 @@
     const startYear = now.getFullYear();
     const startMonth = now.getMonth() + 1;
     const schedule = {};
-    const requests = [];
+    const monthUrls = [];
 
     // A rolling 13-month schedule avoids daily setup and stores no coordinates.
     for (let offset = 0; offset < 13; offset++) {
@@ -354,18 +394,19 @@
       url.searchParams.set("longitude", String(longitude));
       url.searchParams.set("method", "2");
       url.searchParams.set("school", "1");
-      requests.push(fetch(url.toString(), { cache: "no-store" }).then(async (response) => {
-        if (!response.ok) throw new Error("تقویم اوقات نماز دریافت نشد.");
-        const payload = await response.json();
+      monthUrls.push(url.toString());
+    }
+
+    // Fetch lazily, 3 months at a time, each with one retry — starting all
+    // 13 requests at once can fail on iPad Safari ("Load failed").
+    for (let i = 0; i < monthUrls.length; i += 3) {
+      const months = await Promise.all(monthUrls.slice(i, i + 3).map(async (monthUrl) => {
+        const payload = await fetchJsonRetry(monthUrl, 20000);
         if (payload.code !== 200 || !Array.isArray(payload.data)) {
           throw new Error("اطلاعات تقویم نماز معتبر نیست.");
         }
         return payload.data;
       }));
-    }
-
-    for (let i = 0; i < requests.length; i += 3) {
-      const months = await Promise.all(requests.slice(i, i + 3));
       for (const days of months) {
         for (const day of days) {
           const rawDate = String(day?.date?.gregorian?.date || "");
@@ -409,9 +450,7 @@
           url.searchParams.set("longitude", String(lon));
           url.searchParams.set("method", "2");
           url.searchParams.set("school", "1");
-          const response = await fetch(url.toString(), { cache: "no-store" });
-          if (!response.ok) throw new Error("سرویس اوقات نماز پاسخ نداد؛ اینترنت را بررسی کن.");
-          const payload = await response.json();
+          const payload = await fetchJsonRetry(url.toString());
           if (payload.code !== 200 || !payload.data || !payload.data.timings) {
             throw new Error("اطلاعات معتبر اوقات نماز دریافت نشد.");
           }
@@ -426,7 +465,7 @@
             ? "دریافت موقعیت بیش از حد طول کشید؛ GPS و اینترنت را بررسی کن."
             : "موقعیت مکانی دریافت نشد؛ GPS و اجازهٔ مکان را بررسی کن.";
         reject(new Error(message));
-      }, { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
+      }, { enableHighAccuracy: false, timeout: 25000, maximumAge: 600000 });
     });
   }
 
@@ -532,7 +571,10 @@
           result.textContent += " همگام‌سازی اعلان‌ها انجام نشد، اما اوقات نماز ذخیره شده است.";
         }
       } catch (error) {
-        result.textContent = error && error.message ? error.message : "تنظیم خودکار انجام نشد؛ دوباره تلاش کن.";
+        console.warn("Prayer auto setup failed", error);
+        const cachedShown = showSavedTimes();
+        result.textContent = dariPrayerError(error) +
+          (cachedShown ? " اوقات امروز از حافظهٔ دستگاه نمایش داده شد و اذان‌ها با همان اوقات کار می‌کنند." : "");
       } finally {
         button.disabled = false;
         button.textContent = originalText;
