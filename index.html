@@ -1461,7 +1461,7 @@ setTimeout(() => {
     </select>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0">
       <button type="button" id="adhanPlayNow" class="primary" style="min-height:60px;font-size:21px">▶ پخش اذان</button>
-      <button type="button" id="adhanStopNow" class="secondary" style="min-height:60px;font-size:21px">⏹ توقف</button>
+      <button type="button" id="adhanStopNow" class="secondary" hidden style="min-height:60px;font-size:21px">⏹ توقف</button>
     </div>
     <p id="adhanMainStatus" class="status" aria-live="polite">برای شنیدن اذان، دکمهٔ «پخش اذان» را لمس کنید.</p>
     <p id="adhanDiagnostic" class="muted" aria-live="polite"></p>
@@ -2302,6 +2302,14 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
   if (!locate || !status) return;
 
   let direction = null;
+  try {
+    const savedRec = JSON.parse(localStorage.getItem("tadabburPrayerAutoSetup") || "{}");
+    if (typeof savedRec.qiblaDirection === "number" && Number.isFinite(savedRec.qiblaDirection)) {
+      direction = Number(savedRec.qiblaDirection);
+      qiblaDegrees.textContent = "جهت قبله: " + direction.toFixed(1) + " درجه از شمال";
+      qiblaStatus.textContent = "جهت قبله از موقعیت ذخیره‌شده آماده است؛ دکمهٔ فعال‌سازی قطب‌نما را بزنید.";
+    }
+  } catch (_) {}
 
   locate.addEventListener("click", () => {
     if (!navigator.geolocation) {
@@ -2342,6 +2350,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
             const m = raw.match(/\d{1,2}:\d{2}/);
             savedPrayer.timings[name] = m ? m[0].padStart(5,"0") : raw;
           });
+          if (Number.isFinite(direction)) savedPrayer.qiblaDirection = direction;
           localStorage.setItem("tadabburPrayerAutoSetup", JSON.stringify(savedPrayer));
           window.dispatchEvent(new CustomEvent("tadabbur:prayer-times-updated"));
         } catch (saveError) { console.warn("Prayer times save failed", saveError); }
@@ -2360,6 +2369,11 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
               "جهت قبله: " + direction.toFixed(1) + " درجه از شمال";
             qiblaStatus.textContent =
               "برای استفاده از قطب‌نما، دکمهٔ فعال‌سازی را بزنید.";
+            try {
+              const rec = JSON.parse(localStorage.getItem("tadabburPrayerAutoSetup") || "{}");
+              rec.qiblaDirection = direction;
+              localStorage.setItem("tadabburPrayerAutoSetup", JSON.stringify(rec));
+            } catch (_) {}
           }
         } catch (qiblaError) {
           qiblaStatus.textContent = "اوقات نماز محاسبه شد؛ تازه‌سازی جهت قبله فعلاً انجام نشد.";
@@ -2996,8 +3010,8 @@ if (edition === "barakatullah") {
 <script src="./memorization-engine.js?v=6"></script>
 <script src="./prayer-auto-setup.js?v=4"></script>
 <script src="./smart-adhan-location.js?v=1"></script>
-<script src="./short-adhan-playback.js?v=20261230-adhanfix-1"></script>
-<script src="./adhan-global-settings.js?v=20261230-adhanfix-1"></script>
+<script src="./short-adhan-playback.js?v=20261230-adhanfix-2"></script>
+<script src="./adhan-global-settings.js?v=20261230-adhanfix-2"></script>
 
 <script>
 (function () {
@@ -3145,7 +3159,22 @@ select.dispatchEvent(new Event("change"));
     btn.textContent = "▶ شنیدن نمونه";
     btn.style.margin = "6px";
 
+    select.addEventListener("change", () => {
+      if (!player.paused && !player.ended) {
+        player.pause();
+        player.currentTime = 0;
+        title.textContent = "صدای مؤذن عوض شد و نمونهٔ قبلی ایستاد؛ برای شنیدن صدای تازه «شنیدن نمونه» را لمس کنید.";
+      }
+    });
+    player.addEventListener("pause", () => {
+      if (!player.ended && title.textContent.includes("در حال پخش")) {
+        title.textContent = "نمونهٔ اذان متوقف است؛ برای ادامه دکمهٔ ▶ پخش را در پخش‌کننده لمس کنید.";
+      }
+    });
     btn.addEventListener("click", () => {
+      if (window.tadabburAdhan && typeof window.tadabburAdhan.stopForSettingsChange === "function") {
+        window.tadabburAdhan.stopForSettingsChange();
+      }
       currentPrayer = prayer;
       player.loop = false;
       player.removeAttribute("loop");

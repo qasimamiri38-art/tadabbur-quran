@@ -113,6 +113,9 @@
         return;
       }
 
+      if (typeof window.tadabburAdhan?.stopForSettingsChange === "function") {
+        window.tadabburAdhan.stopForSettingsChange();
+      }
       if (typeof window.tadabburSyncOneSignalPrayer === "function") {
         window.tadabburSyncOneSignalPrayer().then((result) => {
           if (result && result.synced && $("adhanGlobalStatus")) {
