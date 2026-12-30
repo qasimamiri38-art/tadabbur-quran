@@ -2714,7 +2714,7 @@ $("install").onclick=async()=>{if(installEvent){installEvent.prompt();await inst
       });
     };
     const bindAllAudio = () => {
-      document.querySelectorAll("#reciterAudio").forEach(bindAudio);
+      document.querySelectorAll("audio").forEach(bindAudio);
     };
     bindAllAudio();
     new MutationObserver(bindAllAudio).observe(document.documentElement, { childList: true, subtree: true });
