@@ -38,6 +38,7 @@ button:focus,select:focus{outline:5px solid #ffd97a;outline-offset:3px;backgroun
 <select id="juz" aria-label="انتخاب سپاره" hidden></select>
 <button id="play">▶ پخش تلاوت</button>
 <button id="stop" hidden>⏹ توقف</button>
+<button id="airplay" hidden>📡 فرستادن صدا به تلویزیون</button>
 <button id="prevAyah">آیهٔ پیشین</button>
 <button id="nextAyah">آیهٔ بعدی</button>
 </div>
@@ -45,7 +46,7 @@ button:focus,select:focus{outline:5px solid #ffd97a;outline-offset:3px;backgroun
 <p id="prayer"></p>
 <p class="hint">با ریموت: جهت‌ها برای رفتن روی دکمه‌ها، OK برای انتخاب، چپ و راست برای آیهٔ پیشین و بعدی.</p>
 </main>
-<audio id="tvAudio"></audio>
+<audio id="tvAudio" x-webkit-airplay="allow"></audio>
 <script>
 (function(){
 "use strict";
@@ -111,6 +112,23 @@ fetch("https://api.aladhan.com/v1/timings/"+ds+"?latitude=43.615&longitude=-116.
   var t=j.data.timings;
   document.getElementById("prayer").textContent="اوقات نماز امروز: صبح "+t.Fajr+" · ظهر "+t.Dhuhr+" · عصر "+t.Asr+" · مغرب "+t.Maghrib+" · عشا "+t.Isha;
 }).catch(function(){});
+/* AirPlay / Remote Playback picker, only where the device supports it:
+   lets him pick the TV directly from this tap for the recitation sound. */
+var airBtn=document.getElementById("airplay");
+if(typeof audio.webkitShowPlaybackTargetPicker==="function"||(audio.remote&&typeof audio.remote.prompt==="function")){
+  airBtn.hidden=false;
+  airBtn.addEventListener("click",function(){
+    if(!audio.src){audio.src=reciterSel.value==="barakat"?"https://bayyinat.org/Surah/Quran/Juz"+pad(Number(juzSel.value))+".mp3":audioUrl();}
+    try{
+      if(typeof audio.webkitShowPlaybackTargetPicker==="function")audio.webkitShowPlaybackTargetPicker();
+      else audio.remote.prompt().catch(function(){setStatus("تلویزیون پیدا نشد؛ دکمهٔ دو مستطیل بالای آیپد را بزنید.");});
+      setStatus("تلویزیون خود را انتخاب کنید؛ بعد «پخش تلاوت» را بزنید.");
+    }catch(e){setStatus("این راه در این دستگاه نیست؛ دکمهٔ دو مستطیل بالای آیپد را بزنید.");}
+  });
+  audio.addEventListener("webkitcurrentplaybacktargetiswirelesschanged",function(){
+    if(audio.webkitCurrentPlaybackTargetIsWireless)setStatus("تلویزیون انتخاب شد؛ «پخش تلاوت» را بزنید تا صدا از تلویزیون بیاید.");
+  });
+}
 playBtn.focus();
 })();
 </script>
