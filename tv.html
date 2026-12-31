@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تدبّر القرآن — تلویزیون</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#06231a;color:#f5ecd7;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:2vh 4vw;border-bottom:2px solid #d8b66b55}
+h1{color:#d8b66b;font-size:clamp(28px,4vw,54px);margin:0}
+#clock{font-size:clamp(20px,2.6vw,38px)}
+main{padding:3vh 5vw;text-align:center}
+#surahName{color:#d8b66b;font-size:clamp(26px,3.4vw,48px);margin:0 0 2vh}
+#ayah{font-size:clamp(38px,5.2vw,84px);line-height:1.9;min-height:32vh;display:flex;align-items:center;justify-content:center}
+#translation{font-size:clamp(22px,2.8vw,42px);line-height:1.9;color:#cfe3d6;min-height:14vh}
+.controls{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:2vh}
+button,select{font-size:clamp(20px,2.2vw,34px);padding:14px 26px;border-radius:16px;border:2px solid #d8b66b;background:#0b3d2c;color:#f5ecd7;cursor:pointer}
+button:focus,select:focus{outline:5px solid #ffd97a;outline-offset:3px;background:#116149}
+#status{font-size:clamp(18px,2vw,30px);color:#ffd97a;min-height:1.6em;margin-top:2vh}
+#prayer{margin-top:2vh;font-size:clamp(18px,2.2vw,34px);color:#cfe3d6}
+.hint{opacity:.75;font-size:clamp(15px,1.6vw,24px)}
+</style>
+</head>
+<body>
+<header><h1>تدبّر القرآن 📺</h1><div id="clock"></div></header>
+<main>
+<p id="surahName">در حال دریافت…</p>
+<div id="ayah"></div>
+<div id="translation"></div>
+<div class="controls">
+<select id="surah" aria-label="انتخاب سوره"></select>
+<select id="reciter" aria-label="انتخاب قاری">
+<option value="alafasy">مشاری العفاسی</option>
+<option value="abdulbasit">استاد عبدالباسط عبدالصمد</option>
+<option value="husary">استاد محمود خلیل الحصری</option>
+<option value="barakat">استاد برکت‌الله سلیم (سپاره با ترجمهٔ دری)</option>
+</select>
+<select id="juz" aria-label="انتخاب سپاره" hidden></select>
+<button id="play">▶ پخش تلاوت</button>
+<button id="stop" hidden>⏹ توقف</button>
+<button id="prevAyah">آیهٔ پیشین</button>
+<button id="nextAyah">آیهٔ بعدی</button>
+</div>
+<p id="status"></p>
+<p id="prayer"></p>
+<p class="hint">با ریموت: جهت‌ها برای رفتن روی دکمه‌ها، OK برای انتخاب، چپ و راست برای آیهٔ پیشین و بعدی.</p>
+</main>
+<audio id="tvAudio"></audio>
+<script>
+(function(){
+"use strict";
+var audio=document.getElementById("tvAudio"),status=document.getElementById("status"),
+surahSel=document.getElementById("surah"),reciterSel=document.getElementById("reciter"),
+playBtn=document.getElementById("play"),juzSel=document.getElementById("juz"),stopBtn=document.getElementById("stop"),
+ayahs=[],translations=[],idx=0,surahMeta=null;
+function setStatus(t){status.textContent=t||"";}
+function pad(n){return (n<10?"0":"")+n;}
+function tick(){var d=new Date();document.getElementById("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());}
+tick();setInterval(tick,30000);
+function showAyah(){
+  if(!ayahs.length)return;
+  document.getElementById("ayah").textContent=ayahs[idx].text+" ﴿"+ayahs[idx].numberInSurah+"﴾";
+  document.getElementById("translation").textContent=translations[idx]||"";
+}
+function loadSurah(n){
+  setStatus("در حال دریافت سوره…");
+  Promise.allSettled([
+    fetch("https://api.alquran.cloud/v1/surah/"+n+"/quran-uthmani").then(function(r){return r.json();}),
+    fetch("https://quranenc.com/api/v1/translation/sura/dari_badkhashani/"+n).then(function(r){return r.json();})
+  ]).then(function(res){
+    if(res[0].status!=="fulfilled"||!res[0].value.data){setStatus("سوره دریافت نشد؛ اینترنت تلویزیون را ببینید و دوباره کوشش کنید.");return;}
+    surahMeta=res[0].value.data;ayahs=surahMeta.ayahs;idx=0;
+    translations=(res[1].status==="fulfilled"&&res[1].value.result)?res[1].value.result.map(function(x){return x.translation;}):[];
+    document.getElementById("surahName").textContent=surahMeta.number+" ـ "+surahMeta.name;
+    showAyah();setStatus("آماده است؛ «پخش تلاوت» را با ریموت انتخاب کنید.");
+  });
+}
+fetch("https://api.alquran.cloud/v1/surah").then(function(r){return r.json();}).then(function(j){
+  (j.data||[]).forEach(function(s){var o=document.createElement("option");o.value=s.number;o.textContent=s.number+" ـ "+s.name;surahSel.appendChild(o);});
+  surahSel.value="36";loadSurah(36);
+}).catch(function(){setStatus("فهرست سوره‌ها دریافت نشد؛ اینترنت تلویزیون را ببینید.");});
+function stopAudio(msg){audio.pause();audio.removeAttribute("src");audio.load();stopBtn.hidden=true;playBtn.hidden=false;if(msg)setStatus(msg);}
+function audioUrl(){
+  var n=Number(surahSel.value),r=reciterSel.value;
+  if(r==="barakat")return null;
+  if(r==="husary")return "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/"+("00"+n).slice(-3)+".mp3";
+  return "https://cdn.islamic.network/quran/audio-surah/128/"+(r==="abdulbasit"?"ar.abdulbasitmurattal":"ar.alafasy")+"/"+n+".mp3";
+}
+playBtn.addEventListener("click",function(){
+  if(reciterSel.value==="barakat")audio.src="https://bayyinat.org/Surah/Quran/Juz"+pad(Number(juzSel.value))+".mp3";
+  else audio.src=audioUrl();
+  audio.play().then(function(){playBtn.hidden=true;stopBtn.hidden=false;setStatus("تلاوت در حال پخش است.");stopBtn.focus();})
+  .catch(function(){setStatus("پخش شروع نشد؛ یک بار دیگر «پخش تلاوت» را انتخاب کنید.");});
+});
+stopBtn.addEventListener("click",function(){stopAudio("تلاوت متوقف شد.");playBtn.focus();});
+audio.addEventListener("ended",function(){stopAudio("تلاوت پایان یافت.");});
+audio.addEventListener("error",function(){if(audio.src)stopAudio("صدا دریافت نشد؛ اینترنت تلویزیون را ببینید.");});
+surahSel.addEventListener("change",function(){stopAudio("");loadSurah(Number(surahSel.value));});
+for(var ji=1;ji<=30;ji++){var jo=document.createElement("option");jo.value=ji;jo.textContent="سپاره "+ji;juzSel.appendChild(jo);}
+reciterSel.addEventListener("change",function(){juzSel.hidden=reciterSel.value!=="barakat";if(!audio.paused)stopAudio("قاری تغییر کرد؛ «پخش تلاوت» را انتخاب کنید.");});
+document.getElementById("nextAyah").addEventListener("click",function(){if(idx<ayahs.length-1){idx++;showAyah();}});
+document.getElementById("prevAyah").addEventListener("click",function(){if(idx>0){idx--;showAyah();}});
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowLeft"){if(idx<ayahs.length-1){idx++;showAyah();}}
+  else if(e.key==="ArrowRight"){if(idx>0){idx--;showAyah();}}
+});
+/* Prayer times (Boise area default, same method as the app) */
+var d=new Date(),ds=pad(d.getDate())+"-"+pad(d.getMonth()+1)+"-"+d.getFullYear();
+fetch("https://api.aladhan.com/v1/timings/"+ds+"?latitude=43.615&longitude=-116.202&method=2&school=1")
+.then(function(r){return r.json();}).then(function(j){
+  var t=j.data.timings;
+  document.getElementById("prayer").textContent="اوقات نماز امروز: صبح "+t.Fajr+" · ظهر "+t.Dhuhr+" · عصر "+t.Asr+" · مغرب "+t.Maghrib+" · عشا "+t.Isha;
+}).catch(function(){});
+playBtn.focus();
+})();
+</script>
+</body>
+</html>

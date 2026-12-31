@@ -1,5 +1,5 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-const CACHE = "tadabbur-quran-v177";
+const CACHE = "tadabbur-quran-v178";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -19,6 +19,8 @@ const APP_SHELL = [
   "./short-adhan-playback.js?v=20261230-adhanfix-2",
   "./smart-adhan-location.js?v=1",
   "./adhan-global-settings.js?v=20261230-adhanfix-2",
+  "./tv.html",
+  "./tv-card.js?v=1",
 ];
 
 self.addEventListener("install", event => {
